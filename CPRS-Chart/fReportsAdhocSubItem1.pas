@@ -342,8 +342,17 @@ end;
 
 procedure TfrmReportsAdhocSubItem1.ORComboBox2NeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  ORComboBox2.ForDataUse(HSFileLookup(uFile,StartFrom,Direction));
+  //kt //codex original --> ORComboBox2.ForDataUse(HSFileLookup(uFile,StartFrom,Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    HSFileLookup(uFile, StartFrom, Direction, BrokerResults);
+    ORComboBox2.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmReportsAdhocSubItem1.pnl7ButtonEnter(Sender: TObject);

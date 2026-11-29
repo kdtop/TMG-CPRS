@@ -62,7 +62,8 @@ begin
       ClientHeight := H; pnlBase.Height := H;
       FChanged := False;
       with radSort do {if SortConsultsAscending then ItemIndex := 0 else} ItemIndex := 1;
-      FastAssign(SubSetOfStatus, lstStatus.Items);
+      //kt //codex original --> FastAssign(SubSetOfStatus, lstStatus.Items);
+      SubSetOfStatus(lstStatus.Items); //kt //codex 11/27/26
       CurrentStatus := CurrentContext.Status;
       if CurrentStatus <> '' then with lstStatus do
         begin

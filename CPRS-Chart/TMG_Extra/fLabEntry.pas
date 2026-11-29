@@ -104,7 +104,8 @@ type
     LinkedTIUNote:string;
     function AddToTV(Parent : TTreeNode; Name : string; IEN60 : int64;
                      Store : string; DisplayIndent : string = '') : TTreeNode;
-    function GetComponentLabs(IEN : int64) : TStrings;
+    //kt //codex original -->     function GetComponentLabs(IEN : int64) : TStrings;
+    procedure GetComponentLabs(Dest : TStrings; IEN : int64); //kt //codex 11/28/26
     function LabValuesRowForIEN(IEN60 : int64) : integer;
     function IENAlreadyPresent(IEN60 : int64) : boolean;
     procedure RemoveSelLab(SelLab : TTreeNode);
@@ -247,8 +248,9 @@ end;
 //========================================================================
 function FieldHelp(FileNum, IENS, FieldNum, HelpStyle : string) : string; forward;
 
-function BrokerErrorCheck(var RPCResult : string) : boolean;
-//Result of this function: true  if all OK, or false if error.
+//kt //codex original --> function BrokerErrorCheck(var RPCResult : string) : boolean;
+function LabPostSucceeded(BrokerResults : TStrings) : boolean; //kt //codex 11/28/26
+//Displays FileMan errors and returns True for a successful post. //kt //codex 11/28/26
 
   procedure AddHintIfPossible(ErrorSL : TStrings);
     function GetValue(Key : string) : string;
@@ -283,104 +285,204 @@ function BrokerErrorCheck(var RPCResult : string) : boolean;
     end;
   end;
 
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original -->   var
+//kt //codex original -->     FMErrorForm: TFMErrorForm;
+
+//kt //codex original --> begin
+//kt //codex original -->   Result := (RPCBrokerV.Results.Count> 0);
+//kt //codex original -->   if Result = false then exit;
+//kt //codex original -->   RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+//kt //codex original -->   RPCBrokerV.Results.Delete(0);
+//kt //codex original -->   if piece(RPCResult,'^',1)='-1' then begin
+//kt //codex original -->     Result := false;
+//kt //codex original -->     if RPCBrokerV.Results.Count = 0 then RPCBrokerV.Results.Add(RPCResult);
+//kt //codex original -->     FMErrorForm:= TFMErrorForm.Create(nil);
+//kt //codex original -->     FMErrorForm.Memo.Lines.Assign(RPCBrokerV.Results);
+//kt //codex original -->     FMErrorForm.PrepMessage;
+//kt //codex original -->     AddHintIfPossible(FMErrorForm.Memo.Lines);
+//kt //codex original -->     FMErrorForm.ShowModal;
+//kt //codex original -->     FMErrorForm.Free;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+
+//kt //codex original --> function CallBrokerAndErrorCheck(var RPCResult : string) : boolean;
+//kt //codex original --> //Result of this function: true  if all OK, or false if error.
+
+//kt //codex original --> //copied from rRPCsU, in prep of port over to CPRS
+
+//kt //codex original --> //NOTE: the RPC call must be set up prior to call this function.
+//kt //codex original --> //Also RPCResult is OUT parameter of the RPCBrokerV.Results[0] value
+//kt //codex original --> //ALSO LastRPCHadError variable (global scope) is set to error state call.
+//kt //codex original --> //Results of RPC Call itself will be in RPCBrokerV
+//kt //codex original --> begin
+//kt //codex original -->   RPCBrokerV.Results.Clear;
+//kt //codex original -->   CallBroker;
+//kt //codex original -->   Result := BrokerErrorCheck(RPCResult);
+//kt //codex original --> end;
+
+//kt //codex original --> function TfrmLabEntry.GetComponentLabs(IEN : int64) : TStrings;
+//kt //codex original --> {Return a list of component labs for given IEN in LABORATORY file.
+//kt //codex original -->  E.g. if IEN points to CBC, then this function should return list of WBC, RBC, Hgb, etc.
+//kt //codex original -->    parts that make up the CBC panel}
+//kt //codex original --> //Output format: TStrings[#]=IEN^^Name^Storage
+//kt //codex original --> begin
+//kt //codex original -->   CallV('TMG CPRS GET LAB COMPONENTS', [IEN]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original -->   if Result.Count>0 then Result.Delete(0);  //0'th entry is just number of results returned.
+//kt //codex original --> end;
+
+//kt //codex original --> function SubSetOfTests(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> { returns a pointer to a list of labs (for use in a long list box) -  The return value is
+//kt //codex original -->   a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex original --> begin
+//kt //codex original -->   CallV('TMG CPRS GET LAB LIST', [StartFrom, Direction]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+//kt //codex 11/28/26 -- begin mod --
   var
     FMErrorForm: TFMErrorForm;
+    RPCResult: string;
 
 begin
-  Result := (RPCBrokerV.Results.Count> 0);
-  if Result = false then exit;
-  RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-  RPCBrokerV.Results.Delete(0);
-  if piece(RPCResult,'^',1)='-1' then begin
-    Result := false;
-    if RPCBrokerV.Results.Count = 0 then RPCBrokerV.Results.Add(RPCResult);
-    FMErrorForm:= TFMErrorForm.Create(nil);
-    FMErrorForm.Memo.Lines.Assign(RPCBrokerV.Results);
-    FMErrorForm.PrepMessage;
-    AddHintIfPossible(FMErrorForm.Memo.Lines);
-    FMErrorForm.ShowModal;
-    FMErrorForm.Free;
+  Result := False;
+  if BrokerResults.Count = 0 then begin
+    Exit;
+  end;
+  RPCResult := BrokerResults[0];
+  Result := Piece(RPCResult, '^', 1) = '1';
+  if Piece(RPCResult, '^', 1) = '-1' then begin
+    if BrokerResults.Count > 1 then begin
+      BrokerResults.Delete(0);
+    end;
+    FMErrorForm := TFMErrorForm.Create(nil);
+    try
+      FMErrorForm.Memo.Lines.Assign(BrokerResults);
+      FMErrorForm.PrepMessage;
+      AddHintIfPossible(FMErrorForm.Memo.Lines);
+      FMErrorForm.ShowModal;
+    finally
+      FMErrorForm.Free;
+    end;
   end;
 end;
 
-function CallBrokerAndErrorCheck(var RPCResult : string) : boolean;
-//Result of this function: true  if all OK, or false if error.
-
-//copied from rRPCsU, in prep of port over to CPRS
-
-//NOTE: the RPC call must be set up prior to call this function.
-//Also RPCResult is OUT parameter of the RPCBrokerV.Results[0] value
-//ALSO LastRPCHadError variable (global scope) is set to error state call.
-//Results of RPC Call itself will be in RPCBrokerV
+procedure TfrmLabEntry.GetComponentLabs(Dest : TStrings; IEN : int64);
+{ Returns a panel's component labs as IEN^^Name^Storage. }
 begin
-  RPCBrokerV.Results.Clear;
-  CallBroker;
-  Result := BrokerErrorCheck(RPCResult);
+  tCallV(Dest, 'TMG CPRS GET LAB COMPONENTS', [IEN]);
+  if Dest.Count > 0 then begin
+    Dest.Delete(0);  //The first row reports the number of results.
+  end;
 end;
 
-function TfrmLabEntry.GetComponentLabs(IEN : int64) : TStrings;
-{Return a list of component labs for given IEN in LABORATORY file.
- E.g. if IEN points to CBC, then this function should return list of WBC, RBC, Hgb, etc.
-   parts that make up the CBC panel}
-//Output format: TStrings[#]=IEN^^Name^Storage
+procedure SubSetOfTests(Dest : TStrings; const StartFrom : string; Direction : Integer);
 begin
-  CallV('TMG CPRS GET LAB COMPONENTS', [IEN]);
-  Result := RPCBrokerV.Results;
-  if Result.Count>0 then Result.Delete(0);  //0'th entry is just number of results returned.
+  tCallV(Dest, 'TMG CPRS GET LAB LIST', [StartFrom, Direction]);
 end;
-
-function SubSetOfTests(const StartFrom: string; Direction: Integer): TStrings;
-{ returns a pointer to a list of labs (for use in a long list box) -  The return value is
-  a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
-begin
-  CallV('TMG CPRS GET LAB LIST', [StartFrom, Direction]);
-  Result := RPCBrokerV.Results;
-end;
+//kt //codex 11/28/26 -- end mod --
 
 function FieldHelp(FileNum, IENS, FieldNum, HelpStyle : string) : string;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original -->    (* RPCResult: string; *)
+//kt //codex original -->    ParamStr : string;
+//kt //codex original --> begin
+//kt //codex original -->   Result := '';
+//kt //codex original -->   ParamStr := FileNum + '^' + FieldNum + '^' + HelpStyle + '^' + IENS;
+//kt //codex original -->   CallV('TMG CPRS GET DD HELP', [ParamStr]);
+//kt //codex original -->   if RPCBrokerV.Results.Count > 0 then RPCBrokerV.Results.Delete(0);
+//kt //codex original -->   Result := RPCBrokerV.Results.Text;
+//kt //codex original -->   if Result = '' then Result := ' ';
+//kt //codex original -->   //Maybe later replace text with "Enter F1 for more help."
+//kt //codex original -->   Result := ReplaceText(Result,'Enter ''??'' for more help.','');
+//kt //codex original -->   //kt //codex original --> while Result[Length(Result)] in [#10,#13] do begin
+//kt //codex original -->   while CharInSet(Result[Length(Result)], [#10,#13]) do begin //kt //codex 8/30/26
+//kt //codex original -->     Result := LeftStr(Result,Length(Result)-1);
+//kt //codex original -->   end;
+//kt //codex original --> end;
+
+
+//kt //codex original --> function TfrmLabEntry.PostLabData(LabData : TStringList) : Boolean;
+//kt //codex original --> var i : integer;
+//kt //codex original -->     RPCResult : string;
+//kt //codex original --> begin
+//kt //codex original -->   RPCBrokerV.remoteprocedure := 'TMG CPRS POST LAB VALUES';
+//kt //codex original -->   RPCBrokerV.Param[0].Value := '.X';  // not used
+//kt //codex original -->   RPCBrokerV.param[0].ptype := list;
+//kt //codex original -->   RPCBrokerV.Param[0].Mult.Sorted := false;
+//kt //codex original -->   for i := 0 to LabData.Count-1 do begin
+//kt //codex original -->     RPCBrokerV.Param[0].Mult[IntToStr(i)] := LabData.Strings[i];
+//kt //codex original -->   end;
+//kt //codex original -->   CallBrokerAndErrorCheck(RPCResult);
+//kt //codex original -->   Result := (Piece(RPCResult,'^',1)='1');
+//kt //codex original --> end;
+//kt //codex 11/28/26 -- begin mod --
 var
-   (* RPCResult: string; *)
-   ParamStr : string;
+  BrokerResults : TStringList;
+  ParamStr : string;
 begin
-  Result := '';
   ParamStr := FileNum + '^' + FieldNum + '^' + HelpStyle + '^' + IENS;
-  CallV('TMG CPRS GET DD HELP', [ParamStr]);
-  if RPCBrokerV.Results.Count > 0 then RPCBrokerV.Results.Delete(0);
-  Result := RPCBrokerV.Results.Text;
-  if Result = '' then Result := ' ';
-  //Maybe later replace text with "Enter F1 for more help."
-  Result := ReplaceText(Result,'Enter ''??'' for more help.','');
-  //kt //codex original --> while Result[Length(Result)] in [#10,#13] do begin
-  while CharInSet(Result[Length(Result)], [#10,#13]) do begin //kt //codex 8/30/26
-    Result := LeftStr(Result,Length(Result)-1);
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'TMG CPRS GET DD HELP', [ParamStr]);
+    if BrokerResults.Count > 0 then begin
+      BrokerResults.Delete(0);
+    end;
+    Result := BrokerResults.Text;
+  finally
+    BrokerResults.Free;
+  end;
+  if Result = '' then begin
+    Result := ' ';
+  end;
+  Result := ReplaceText(Result, 'Enter ''??'' for more help.', '');
+  while (Length(Result) > 0) and CharInSet(Result[Length(Result)], [#10, #13]) do begin
+    SetLength(Result, Length(Result) - 1);
   end;
 end;
-
 
 function TfrmLabEntry.PostLabData(LabData : TStringList) : Boolean;
-var i : integer;
-    RPCResult : string;
+var
+  i : Integer;
+  LabParam : TParamRecord;
+  BrokerResults : TStringList;
 begin
-  RPCBrokerV.remoteprocedure := 'TMG CPRS POST LAB VALUES';
-  RPCBrokerV.Param[0].Value := '.X';  // not used
-  RPCBrokerV.param[0].ptype := list;
-  RPCBrokerV.Param[0].Mult.Sorted := false;
-  for i := 0 to LabData.Count-1 do begin
-    RPCBrokerV.Param[0].Mult[IntToStr(i)] := LabData.Strings[i];
+  LabParam := TParamRecord.Create(nil);
+  try
+    LabParam.Value := '.X';  //Unused for a list parameter.
+    LabParam.PType := list;
+    LabParam.Mult.Sorted := False;
+    for i := 0 to LabData.Count - 1 do begin
+      LabParam.Mult[IntToStr(i)] := LabData[i];
+    end;
+    BrokerResults := TStringList.Create;
+    try
+      tCallV(BrokerResults, 'TMG CPRS POST LAB VALUES', [LabParam]);
+      Result := LabPostSucceeded(BrokerResults);
+    finally
+      BrokerResults.Free;
+    end;
+  finally
+    LabParam.Free;
   end;
-  CallBrokerAndErrorCheck(RPCResult);
-  Result := (Piece(RPCResult,'^',1)='1');
 end;
+//kt //codex 11/28/26 -- end mod --
 
 procedure GetDefaultSpecimen(IEN60 : int64; var SpecimenName : string; var SpecimenIEN : int64);
 Var ResultStr : string;
 begin
-  CallV('TMG CPRS LAB DEF SPECIMEN GET', [IEN60]);
-  //Returns IEN61^Name, or  -1^ErrorMessage.
-  ResultStr := '';
-  if RPCBrokerV.Results.Count> 0 then begin
-    ResultStr := RPCBrokerV.Results[0];
-  end;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   CallV('TMG CPRS LAB DEF SPECIMEN GET', [IEN60]);
+  //kt //codex original -->   //Returns IEN61^Name, or  -1^ErrorMessage.
+  //kt //codex original -->   ResultStr := '';
+  //kt //codex original -->   if RPCBrokerV.Results.Count> 0 then begin
+  //kt //codex original -->     ResultStr := RPCBrokerV.Results[0];
+  //kt //codex original -->   end;
+  //kt //codex 11/28/26 -- begin mod --
+  //Returns IEN61^Name or -1^ErrorMessage.
+  ResultStr := sCallV('TMG CPRS LAB DEF SPECIMEN GET', [IEN60]);
+  //kt //codex 11/28/26 -- end mod --
   SpecimenName := piece(ResultStr,'^',2);
   SpecimenIEN := StrToIntDef(piece(ResultStr,'^',1), 0);
   if SpecimenIEN = -1 then begin
@@ -392,10 +494,15 @@ end;
 procedure SetLabDefaultSpecimen(IEN60, IEN61 : int64);
 Var ResultStr : string;
 begin
-  CallV('TMG CPRS LAB DEF SPECIMEN SET', [IEN60,IEN61]);
-  //Returns 1^Success or  -1^ErrorMessage.
-  ResultStr := '';
-  if RPCBrokerV.Results.Count> 0 then ResultStr := RPCBrokerV.Results[0];
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   CallV('TMG CPRS LAB DEF SPECIMEN SET', [IEN60,IEN61]);
+  //kt //codex original -->   //Returns 1^Success or  -1^ErrorMessage.
+  //kt //codex original -->   ResultStr := '';
+  //kt //codex original -->   if RPCBrokerV.Results.Count> 0 then ResultStr := RPCBrokerV.Results[0];
+  //kt //codex 11/28/26 -- begin mod --
+  //Returns 1^Success or -1^ErrorMessage.
+  ResultStr := sCallV('TMG CPRS LAB DEF SPECIMEN SET', [IEN60, IEN61]);
+  //kt //codex 11/28/26 -- end mod --
   if piece(ResultStr,'^',1)='-1' then begin
     MessageDlg('Error: ' + piece(Resultstr,'^',2), mtError, [mbOK], 0);
   end;
@@ -425,7 +532,8 @@ var
 begin
   TestList := TStringList.Create;
   try
-    TestList.Assign(SubSetOfTests(StartFrom, Direction));
+    //kt //codex original -->     TestList.Assign(SubSetOfTests(StartFrom, Direction));
+    SubSetOfTests(TestList, StartFrom, Direction); //kt //codex 11/28/26
     LabsORComboBox.ForDataUse(TestList);
   finally
     TestList.Free;
@@ -567,7 +675,7 @@ var LabNode : tTreeNode;
 begin
   Result := nil;
   if IENAlreadyPresent(IEN60) then exit;
-  ChildList := TStringList.Create;
+  //kt //codex original -->   ChildList := TStringList.Create;
   GetDefaultSpecimen(IEN60, SpecimenName, SpecimenIEN);
   if Assigned(Parent) then begin
     LabNode := tvSelLabs.Items.AddChild(Parent,Name);  //adds to root.
@@ -578,44 +686,61 @@ begin
   Result := LabNode;
   IsPanel := (Store='');
 
-  //10/22/21    Check to see if lab has children in spite of having a store
-  ChildList.Assign(GetComponentLabs(IEN60));
-  if (pos('PROFILE',name)>0) and (assigned(ChildList)) and (ChildList.Count>0) then IsPanel:=True;
-
-  //Add labs into table.
-  if not ((sgLabValues.RowCount=2) and (sgLabValues.Cells[0,1]='')) then begin
-    sgLabValues.RowCount := sgLabValues.RowCount + 1;
-  end;
-  if IsPanel then name := name + ' ' + PANEL_NAME;
-  Row := sgLabValues.RowCount - 1;
-  RowTitle := DisplayIndent + Name;
-  sgLabValues.Cells[0, Row] := RowTitle;
-  TextW := sgLabValues.Canvas.TextWidth(RowTitle);
-  if TextW > sgLabValues.ColWidths[0] then begin
-    sgLabValues.ColWidths[0] := TextW + 5;
-  end;
-  sgLabValues.Objects[0, Row] := pointer(IEN60);
-  sgLabValues.Cells[LAB_DATE_COL,Row] := DefaultDate;
-  sgLabValues.Cells[LAB_SPEC_COL,Row] := SpecimenName;  //DefaultSpec;
-  sgLabValues.Objects[LAB_SPEC_COL, Row] := pointer(SpecimenIEN);  //pointer(DefaultSpecIEN);
-
-
-  if IsPanel then begin  //This happens when lab is a panel.  So need to then add child tests
-    for i := VALUE_COL to REFHI_COL do begin
-      sgLabValues.Cells[i, Row] := BLANK_LINES;
+  //kt //codex 11/28/26 -- begin mod --
+  ChildList := TStringList.Create;
+  try
+    //10/22/21    Check to see if lab has children in spite of having a store
+    //kt //codex original -->   ChildList.Assign(GetComponentLabs(IEN60));
+    GetComponentLabs(ChildList, IEN60);
+    //kt //codex original --> if (pos('PROFILE',name)>0) and (assigned(ChildList)) and (ChildList.Count>0) then IsPanel:=True;
+    if (Pos('PROFILE', Name) > 0) and (ChildList.Count > 0) then begin
+      IsPanel := True;
     end;
-    //ChildList.Assign(GetComponentLabs(IEN60));
-    if assigned(ChildList) then for i := 0 to ChildList.Count-1 do begin
-      DataInfo := ChildList.Strings[i];
-      IEN60 := StrToIntDef(piece(DataInfo, '^',1),-1);
-      if IEN60=-1 then continue;
-      Name := piece(DataInfo, '^',3);
-      Store := piece(DataInfo, '^',4);
-      AddToTV(LabNode, Name, IEN60, Store, DisplayIndent + LAB_CHILD_SYMBOL);
+
+    //Add labs into table.
+    if not ((sgLabValues.RowCount=2) and (sgLabValues.Cells[0,1]='')) then begin
+      sgLabValues.RowCount := sgLabValues.RowCount + 1;
     end;
-    LabNode.Expand(True);
+    //kt //codex original --> if IsPanel then name := name + ' ' + PANEL_NAME;
+    if IsPanel then begin
+      Name := Name + ' ' + PANEL_NAME;
+    end;
+    Row := sgLabValues.RowCount - 1;
+    RowTitle := DisplayIndent + Name;
+    sgLabValues.Cells[0, Row] := RowTitle;
+    TextW := sgLabValues.Canvas.TextWidth(RowTitle);
+    if TextW > sgLabValues.ColWidths[0] then begin
+      sgLabValues.ColWidths[0] := TextW + 5;
+    end;
+    sgLabValues.Objects[0, Row] := pointer(IEN60);
+    sgLabValues.Cells[LAB_DATE_COL,Row] := DefaultDate;
+    sgLabValues.Cells[LAB_SPEC_COL,Row] := SpecimenName;  //DefaultSpec;
+    sgLabValues.Objects[LAB_SPEC_COL, Row] := pointer(SpecimenIEN);  //pointer(DefaultSpecIEN);
+
+
+    if IsPanel then begin  //This happens when lab is a panel.  So need to then add child tests
+      for i := VALUE_COL to REFHI_COL do begin
+        sgLabValues.Cells[i, Row] := BLANK_LINES;
+      end;
+      //kt //codex original -->     //ChildList.Assign(GetComponentLabs(IEN60));
+      //kt //codex original --> if assigned(ChildList) then for i := 0 to ChildList.Count-1 do begin
+      for i := 0 to ChildList.Count - 1 do begin
+        DataInfo := ChildList.Strings[i];
+        IEN60 := StrToIntDef(piece(DataInfo, '^',1),-1);
+        //kt //codex original --> if IEN60=-1 then continue;
+        if IEN60 = -1 then begin
+          Continue;
+        end;
+        Name := piece(DataInfo, '^',3);
+        Store := piece(DataInfo, '^',4);
+        AddToTV(LabNode, Name, IEN60, Store, DisplayIndent + LAB_CHILD_SYMBOL);
+      end;
+      LabNode.Expand(True);
+    end;
+  finally
+    ChildList.Free;
   end;
-  ChildList.Free;
+  //kt //codex 11/28/26 -- end mod --
 end;
 
 

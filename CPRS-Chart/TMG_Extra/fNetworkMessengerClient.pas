@@ -74,25 +74,41 @@ end;
 
 function SendOneMessage(ToUser,FromUser:string;MsgArr:TStrings):string;
 //Public function to send a NetworkMessenger message
-var
-  i : integer;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original -->   i : integer;
+//kt //codex original --> begin
+//kt //codex original -->   RPCBrokerV.remoteprocedure := 'TMG MESSENGER SEND MESSAGE';
+//kt //codex original -->   RPCBrokerV.Param[0].Value := ToUser;  // not used
+//kt //codex original -->   RPCBrokerV.param[0].ptype := literal;
+//kt //codex original -->   RPCBrokerV.Param[1].Value := FromUser;  // not used
+//kt //codex original -->   RPCBrokerV.param[1].ptype := literal;
+//kt //codex original -->   RPCBrokerV.param[2].ptype := list;
+//kt //codex original -->   for I := 0 to MsgArr.Count - 1 do begin
+//kt //codex original -->     RPCBrokerV.Param[2].Mult[inttostr(i)] := MsgArr.Strings[i];
+//kt //codex original -->   end;
+//kt //codex original -->   RPCBrokerV.Param[3].Value := '0';
+//kt //codex original -->   RPCBrokerV.param[3].ptype := literal;
+//kt //codex original -->   RPCBrokerV.Param[4].Value := Patient.DFN;
+//kt //codex original -->   RPCBrokerV.param[4].ptype := literal;
+//kt //codex original -->   CallBroker;
+//kt //codex original -->   Result := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+//kt //codex original --> end;
+var //kt //codex 11/28/26 -- begin mod --
+  MessageParam: TParamRecord;
+  Index: Integer;
 begin
-  RPCBrokerV.remoteprocedure := 'TMG MESSENGER SEND MESSAGE';
-  RPCBrokerV.Param[0].Value := ToUser;  // not used
-  RPCBrokerV.param[0].ptype := literal;
-  RPCBrokerV.Param[1].Value := FromUser;  // not used
-  RPCBrokerV.param[1].ptype := literal;
-  RPCBrokerV.param[2].ptype := list;
-  for I := 0 to MsgArr.Count - 1 do begin
-    RPCBrokerV.Param[2].Mult[inttostr(i)] := MsgArr.Strings[i];
+  MessageParam := TParamRecord.Create(nil);
+  try
+    MessageParam.PType := list;
+    for Index := 0 to MsgArr.Count - 1 do begin
+      MessageParam.Mult[IntToStr(Index)] := MsgArr[Index];
+    end;
+    Result := sCallV('TMG MESSENGER SEND MESSAGE', [ToUser, FromUser, MessageParam, '0', Patient.DFN]);
+  finally
+    MessageParam.Free;
   end;
-  RPCBrokerV.Param[3].Value := '0';
-  RPCBrokerV.param[3].ptype := literal;
-  RPCBrokerV.Param[4].Value := Patient.DFN;
-  RPCBrokerV.param[4].ptype := literal;
-  CallBroker;
-  Result := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-end;
+end; //kt //codex 11/28/26 -- end mod --
 
 function FollowUpMsgRecip(UsrType:string):string;
 //Public function to get the User who is to get a Followup Message

@@ -77,7 +77,8 @@ implementation
 
 {$R *.dfm}
 
-  uses ORNet, ORFn, Trpcb, ORCtrls;
+  //kt //codex original --> uses ORNet, ORFn, Trpcb, ORCtrls;
+  uses ORFn, ORCtrls, rTMGRPCs; //kt //codex 11/28/26
 
   const
     MAX_NUM_IMAGE_INDEX = 15;
@@ -149,35 +150,59 @@ implementation
   end;
 
 
-  function TfrmTMGServerSearch.JobActive(JobNumber : String;
-                                         OUT PercentDone : Integer;
-                                         OUT Comments : string): Boolean;
-  //Check the job status
-  var  cmd, RPCResult  : string;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   function TfrmTMGServerSearch.JobActive(JobNumber : String;
+  //kt //codex original -->                                          OUT PercentDone : Integer;
+  //kt //codex original -->                                          OUT Comments : string): Boolean;
+  //kt //codex original -->   //Check the job status
+  //kt //codex original -->   var  cmd, RPCResult  : string;
+  //kt //codex original -->   begin
+  //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
+  //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';
+  //kt //codex original -->     cmd := 'STATUS';
+  //kt //codex original -->     cmd := cmd + '^' + JobNumber;
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+  //kt //codex original -->     //RPCBrokerV.Call;
+  //kt //codex original -->     CallBroker;
+  //kt //codex original -->     if RPCBrokerV.Results.Count > 0 then begin
+  //kt //codex original -->       RPCResult := RPCBrokerV.Results[0];
+  //kt //codex original -->       //Check piece 1 for -1 that indicates an error...
+  //kt //codex original -->       if Piece(RPCResult,'^',1) = '-1' then begin
+  //kt //codex original -->         result := false;
+  //kt //codex original -->         exit;
+  //kt //codex original -->       end;
+  //kt //codex original -->       PercentDone := StrToIntDef(piece(RPCResult,'^',2),0);
+  //kt //codex original -->       Comments := piece(RPCResult,'^',3);
+  //kt //codex original -->       FoundRecsCount := piece(RPCResult,'^',4);
+  //kt //codex original -->       Result := (Comments <> '#DONE#');
+  //kt //codex original -->     end else begin
+  //kt //codex original -->       result := true;
+  //kt //codex original -->     end;
+  //kt //codex original -->   end;
+  function TfrmTMGServerSearch.JobActive(JobNumber: string; //kt //codex 11/28/26 -- begin mod --
+                                         out PercentDone: Integer;
+                                         out Comments: string): Boolean;
+  var
+    RPCStatus: string;
   begin
-    RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
-    RPCBrokerV.param[0].ptype := list;
-    RPCBrokerV.Param[0].Value := '.X';
-    cmd := 'STATUS';
-    cmd := cmd + '^' + JobNumber;
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    //RPCBrokerV.Call;
-    CallBroker;
-    if RPCBrokerV.Results.Count > 0 then begin
-      RPCResult := RPCBrokerV.Results[0];
-      //Check piece 1 for -1 that indicates an error...
-      if Piece(RPCResult,'^',1) = '-1' then begin
-        result := false;
-        exit;
-      end;
-      PercentDone := StrToIntDef(piece(RPCResult,'^',2),0);
-      Comments := piece(RPCResult,'^',3);
-      FoundRecsCount := piece(RPCResult,'^',4);
-      Result := (Comments <> '#DONE#');
-    end else begin
-      result := true;
+    PercentDone := ProgressBar.Position;
+    Comments := lblMessages.Caption;
+    RPCStatus := SearchCommandStatus('STATUS^' + JobNumber);
+    if RPCStatus = '' then begin
+      Result := True;
+      Exit;
     end;
-  end;
+    if Piece(RPCStatus, U, 1) = '-1' then begin
+      FoundRecsCount := '-1';
+      Result := False;
+      Exit;
+    end;
+    PercentDone := StrToIntDef(Piece(RPCStatus, U, 2), 0);
+    Comments := Piece(RPCStatus, U, 3);
+    FoundRecsCount := Piece(RPCStatus, U, 4);
+    Result := Comments <> '#DONE#';
+  end; //kt //codex 11/28/26 -- end mod --
 
 
 

@@ -342,17 +342,35 @@ end;
 procedure TfrmPtLabelPrint.cboLocationNeedData(Sender: TObject;
                                                const StartFrom: String; 
                                                Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  cboLocation.ForDataUse(SubSetOfNewLocs(StartFrom, Direction));
+  //kt //codex original --> cboLocation.ForDataUse(SubSetOfNewLocs(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfNewLocs(StartFrom, Direction, BrokerResults);
+    cboLocation.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 
 procedure TfrmPtLabelPrint.cboAuthorNeedData(Sender: TObject;
                                              const StartFrom: String; 
                                              Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    (Sender as TORComboBox).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 
@@ -360,9 +378,17 @@ procedure TfrmPtLabelPrint.cboNoteTitleNeedData(Sender: TObject;
                                                const StartFrom: String;
                                                Direction, InsertAt: Integer);
 var  FIDNoteTitlesOnly : boolean;  
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   FIDNoteTitlesOnly := false;
-  cboNoteTitle.ForDataUse(SubSetOfNoteTitles(StartFrom, Direction, FIDNoteTitlesOnly));
+  //kt //codex original --> cboNoteTitle.ForDataUse(SubSetOfNoteTitles(StartFrom, Direction, FIDNoteTitlesOnly));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfNoteTitles(StartFrom, Direction, FIDNoteTitlesOnly, BrokerResults);
+    cboNoteTitle.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 
@@ -399,7 +425,8 @@ begin
   PatientList := TStringList.Create;
   try
     begin
-      PatientList.Assign(SubSetOfPatients(NoAlias, Direction));
+      //kt //codex original --> PatientList.Assign(SubSetOfPatients(NoAlias, Direction));
+      SubSetOfPatients(NoAlias, Direction, PatientList); //kt //codex 11/27/26
       for i := 0 to PatientList.Count-1 do begin  // Add " - Alias" to alias names:
         Patient := PatientList[i];
         // Piece 6 avoids display problems when mixed with "RPL" lists:

@@ -138,6 +138,7 @@ procedure TfrmODRad.SetupDialog(OrderAction: Integer; const ID: string);
 var
   tmpResp: TResponse;
   i: integer;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
   if OrderAction in [ORDER_COPY, ORDER_EDIT, ORDER_QUICK] then with Responses do
@@ -148,7 +149,8 @@ begin
     Changing := True;
     with cboImType do
       begin
-        FastAssign(SubsetOfImagingTypes, cboImType.Items);
+        //kt //codex original --> FastAssign(SubsetOfImagingTypes, cboImType.Items);
+        SubsetOfImagingTypes(cboImType.Items); //kt //codex 11/27/26
         for i := 0 to Items.Count-1 do
           if StrToIntDef(Piece(Items[i],U,4), 0) = DisplayGroup then ItemIndex := i;
         if OrderAction = ORDER_EDIT then
@@ -159,7 +161,14 @@ begin
      end;
     if Self.EvtID>0 then
       FEvtDelayDiv := GetEventDiv1(IntToStr(Self.EvtID));
-    CtrlInits.LoadDefaults(ODForRad(Patient.DFN, FEvtDelayDiv, DisplayGroup));   // ODForRad returns TStrings with defaults
+    //kt //codex original --> CtrlInits.LoadDefaults(ODForRad(Patient.DFN, FEvtDelayDiv, DisplayGroup));   // ODForRad returns TStrings with defaults
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      ODForRad(Patient.DFN, FEvtDelayDiv, DisplayGroup, BrokerResults);
+      CtrlInits.LoadDefaults(BrokerResults);
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
     InitDialog;
     SetControl(cboProcedure,       'ORDERABLE', 1);
     Changing := True;
@@ -499,9 +508,18 @@ end;
 procedure TfrmODRad.cboProcedureNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
 
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited ;
-  cboProcedure.ForDataUse(SubSetOfRadProcs(DisplayGroup, StartFrom, Direction));
+  //kt //codex original --> cboProcedure.ForDataUse(SubSetOfRadProcs(DisplayGroup, StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubsetOfRadProcs(DisplayGroup, StartFrom, Direction, BrokerResults);
+    cboProcedure.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
  end;
 
 procedure TfrmODRad.cboAvailModMouseClick(Sender: TObject);
@@ -666,7 +684,8 @@ begin
   AllowQuickOrder := True;
   Responses.Dialog := 'RA OERR EXAM';              // loads formatting info
   StatusText('Loading Default Values');
-  FastAssign(SubsetOfImagingTypes, cboImType.Items);
+  //kt //codex original --> FastAssign(SubsetOfImagingTypes, cboImType.Items);
+  SubsetOfImagingTypes(cboImType.Items); //kt //codex 11/27/26
   if Self.EvtID>0 then
     FEvtDelayDiv := GetEventDiv1(IntToStr(Self.EvtID));
   PreserveControl(cboImType);
@@ -865,6 +884,8 @@ begin
 end;
 
 procedure TfrmODRad.ImageTypeChange;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   if not ImageTypeChanged then Exit;
   ImageTypeChanged := false;
@@ -873,7 +894,14 @@ begin
   if Changing or (cboImtype.ItemIndex = -1) then exit;
   with cboImType do DisplayGroup := StrToIntDef(Piece(Items[ItemIndex], U, 4), 0) ;
   if DisplayGroup = 0 then exit;
-  CtrlInits.LoadDefaults(ODForRad(Patient.DFN, FEvtDelayDiv, DisplayGroup));   // ODForRad returns TStrings with defaults
+  //kt //codex original --> CtrlInits.LoadDefaults(ODForRad(Patient.DFN, FEvtDelayDiv, DisplayGroup));   // ODForRad returns TStrings with defaults
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    ODForRad(Patient.DFN, FEvtDelayDiv, DisplayGroup, BrokerResults);
+    CtrlInits.LoadDefaults(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   FPredefineOrder := False;
   InitDialog;
 end;

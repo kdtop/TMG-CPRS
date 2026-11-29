@@ -3233,6 +3233,7 @@ var
   SavedLocationName, SavedLocationText: string; //kt //codex 11/16/26
   SavedVisitCategory: Char; //kt //codex 11/16/26
   SavedInpatient, SavedStandAlone: Boolean; //kt //codex 11/16/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 
   procedure RestorePriorEncounter;
   //kt //codex added entire procedure 11/16/26
@@ -3447,7 +3448,14 @@ begin
       NF_CONSULT_PROC_INTERPRETATION   : NextPage := CT_CONSULTS;
       NF_IMAGING_REQUEST_CHANGED       :
           begin
-             ReportBox(GetNotificationFollowUpText(Patient.DFN, Notifications.FollowUp, Notifications.AlertData), Pieces(Piece(Notifications.RecordID, U, 1), ':', 2, 3), True);
+             //kt //codex original --> ReportBox(GetNotificationFollowUpText(Patient.DFN, Notifications.FollowUp, Notifications.AlertData), Pieces(Piece(Notifications.RecordID, U, 1), ':', 2, 3), True);
+             BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+             try
+               GetNotificationFollowUpText(Patient.DFN, Notifications.FollowUp, Notifications.AlertData, BrokerResults);
+               ReportBox(BrokerResults, Pieces(Piece(Notifications.RecordID, U, 1), ':', 2, 3), True);
+             finally
+               BrokerResults.Free;
+             end; //kt //codex 11/27/26 -- end mod --
              Notifications.Delete;
           end;
       NF_LAB_THRESHOLD_EXCEEDED        : NextPage := CT_LABS;
@@ -7109,7 +7117,14 @@ begin
         end;
       end;
     3:begin
-        ReportBox(DetailPrimaryCare(Patient.DFN), 'Primary Care', True);
+        //kt //codex original --> ReportBox(DetailPrimaryCare(Patient.DFN), 'Primary Care', True);
+        ReportString := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+        try
+          DetailPrimaryCare(Patient.DFN, ReportString);
+          ReportBox(ReportString, 'Primary Care', True);
+        finally
+          ReportString.Free;
+        end; //kt //codex 11/27/26 -- end mod --
       end;
     4:begin
         if laMHV.Caption = 'MHV' then begin
@@ -7264,13 +7279,16 @@ begin
     try
       case action of
         ERX_ACTION_ORDER:
-          CallV('C0P ERX ORDER RPC', [User.DUZ, Patient.DFN]);
+          //kt //codex original --> CallV('C0P ERX ORDER RPC', [User.DUZ, Patient.DFN]);
+          tCallV(results, 'C0P ERX ORDER RPC', [User.DUZ, Patient.DFN]); //kt //codex 11/28/26
         ERX_ACTION_ALERT:
-          CallV('C0P ERX ALERT RPC', [User.DUZ, Patient.DFN, 1, Notifications.RecordID]);
+          //kt //codex original --> CallV('C0P ERX ALERT RPC', [User.DUZ, Patient.DFN, 1, Notifications.RecordID]);
+          tCallV(results, 'C0P ERX ALERT RPC', [User.DUZ, Patient.DFN, 1, Notifications.RecordID]); //kt //codex 11/28/26
         Else
           Exit;
       end; {case}
-      s := AnsiReplaceStr(RPCBrokerV.Results.Text, '^M', sLineBreak);
+      //kt //codex original --> s := AnsiReplaceStr(RPCBrokerV.Results.Text, '^M', sLineBreak);
+      s := AnsiReplaceStr(results.Text, '^M', sLineBreak); //kt //codex 11/28/26
 
       results.Text := s;
       //results.SaveToFile('rpcresults.txt');
@@ -7330,25 +7348,41 @@ begin
 end;
 
 
-function TfrmFrame.CheckForRPC(RPCName: string): boolean;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> function TfrmFrame.CheckForRPC(RPCName: string): boolean;
+//kt //codex original --> //kt 9/11 added
+//kt //codex original --> var
+//kt //codex original -->     RPCResult              : string;
+//kt //codex original --> begin
+//kt //codex original -->   RPCBrokerV.remoteprocedure := 'XWB IS RPC AVAILABLE';
+//kt //codex original -->   RPCBrokerV.Param[0].Value := RPCName;
+//kt //codex original -->   RPCBrokerV.Param[0].ptype := literal;
+//kt //codex original -->   RPCBrokerV.Param[1].Value := 'R';
+//kt //codex original -->   RPCBrokerV.Param[1].ptype := literal;
+//kt //codex original -->   CallBroker;
+//kt //codex original -->   if RPCBrokerV.Results.Count>0 then begin
+//kt //codex original -->     RPCResult := RPCBrokerV.Results.Strings[0];
+//kt //codex original -->     result := (StrToInt(RPCResult) = 1);
+//kt //codex original -->   end else begin
+//kt //codex original -->     result := False;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+function TfrmFrame.CheckForRPC(RPCName: string): boolean; //kt //codex 11/28/26 -- begin mod --
 //kt 9/11 added
 var
-    RPCResult              : string;
-
+  BrokerResults: TStringList;
 begin
-  RPCBrokerV.remoteprocedure := 'XWB IS RPC AVAILABLE';
-  RPCBrokerV.Param[0].Value := RPCName;
-  RPCBrokerV.Param[0].ptype := literal;
-  RPCBrokerV.Param[1].Value := 'R';
-  RPCBrokerV.Param[1].ptype := literal;
-  CallBroker;
-  if RPCBrokerV.Results.Count>0 then begin
-    RPCResult := RPCBrokerV.Results.Strings[0];
-    result := (StrToInt(RPCResult) = 1);
-  end else begin
-    result := False;
+  Result := False;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'XWB IS RPC AVAILABLE', [RPCName, 'R']);
+    if BrokerResults.Count > 0 then begin
+      Result := StrToInt(BrokerResults[0]) = 1;
+    end;
+  finally
+    BrokerResults.Free;
   end;
-end;
+end; //kt //codex 11/28/26 -- end mod --
 
 procedure TfrmFrame.mnuEditDemographicsClick(Sender: TObject);
 //kt 9/11 added

@@ -141,19 +141,27 @@ type
     procedure ORBoxNeedData(Sender: TObject; const StartFrom: String;
                             Direction, InsertAt: Integer);
     procedure FileBoxChange(Sender: TObject);
-    function SubSetOfAllowedFiles(SimpleMode : boolean;
-                                  FileNum: string; const StartFrom: string;
-                                  Direction: Integer       ): TStrings;
-    function SubSetOfFile(FileNum: string; const StartFrom: string;
-                          Direction: Integer       ): TStrings;
+    //kt //codex 11/28/26 -- prior code below --
+    //kt //codex original -->     function SubSetOfAllowedFiles(SimpleMode : boolean;
+    //kt //codex original -->                                   FileNum: string; const StartFrom: string;
+    //kt //codex original -->                                   Direction: Integer       ): TStrings;
+    //kt //codex original -->     function SubSetOfFile(FileNum: string; const StartFrom: string;
+    //kt //codex original -->                           Direction: Integer       ): TStrings;
+    procedure SubSetOfAllowedFiles(SimpleMode: Boolean; FileNum: string; //kt //codex 11/28/26 -- begin mod --
+      const StartFrom: string; Direction: Integer; Dest: TStrings);
+    procedure SubSetOfFile(FileNum: string; const StartFrom: string;
+      Direction: Integer; Dest: TStrings); //kt //codex 11/28/26 -- end mod --
     procedure FieldBoxChange(Sender: TObject);
     procedure RecordPickerBoxChange(Sender: TObject);
     procedure DatePickerChange(Sender: TObject);
     procedure OperatorBoxChange(Sender: TObject);
     procedure EditBoxChange(Sender: TObject);
     procedure SetPickerChange(Sender: TObject);
-    function SubSetOfFields(SimpleMode : boolean; FileNum: string;
-                            const StartFrom: string; Direction: Integer): TStrings;
+    //kt //codex 11/28/26 -- prior code below --
+    //kt //codex original -->     function SubSetOfFields(SimpleMode : boolean; FileNum: string;
+    //kt //codex original -->                             const StartFrom: string; Direction: Integer): TStrings;
+    procedure SubSetOfFields(SimpleMode: Boolean; FileNum: string; //kt //codex 11/28/26 -- begin mod --
+      const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/28/26 -- end mod --
     function ExtractNum (S : String; StartPos : integer) : string;
     procedure EnsureProperValueFieldVisible;
     function IsWPField(FileNum,FieldNum : string) : boolean;
@@ -258,7 +266,8 @@ type
 
 implementation
 
-  uses FMErrorU;
+  //kt //codex original --> uses FMErrorU;
+  uses FMErrorU, rTMGRPCs; //kt //codex 11/28/26
 //-----------------------------------------------------------------------
 //TLogicRow
 //-----------------------------------------------------------------------
@@ -646,33 +655,70 @@ implementation
      CmbBox.Text := 'AND';
   end;
 
-  procedure TLogicRow.ORBoxNeedData(Sender: TObject; const StartFrom: String;
-                                      Direction, InsertAt: Integer);
-  var  Result : TStrings;
-       FileNum : string;
-       ORComboBox : TORComboBox;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   procedure TLogicRow.ORBoxNeedData(Sender: TObject; const StartFrom: String;
+  //kt //codex original -->                                       Direction, InsertAt: Integer);
+  //kt //codex original -->   var  Result : TStrings;
+  //kt //codex original -->        FileNum : string;
+  //kt //codex original -->        ORComboBox : TORComboBox;
+  //kt //codex original -->   begin
+  //kt //codex original -->     ORComboBox := TORComboBox(Sender);
+  //kt //codex original -->     Case ORComboBox.Tag of
+  //kt //codex original -->       TAG_FILE_BOX  : begin
+  //kt //codex original -->                         FileNum := FSearchFileNumber;
+  //kt //codex original -->                         Result := SubSetOfAllowedFiles(FSimpleMode,FileNum,
+  //kt //codex original -->                                                        StartFrom, Direction);
+  //kt //codex original -->                       end;
+  //kt //codex original -->       TAG_FIELD_BOX : begin
+  //kt //codex original -->                         if FileBox.Items.count = 0 then exit;
+  //kt //codex original -->                         if FileBox.ItemIndex = -1 then FileBox.ItemIndex := 0;
+  //kt //codex original -->                         FileNum := piece(FileBox.Items[FileBox.ItemIndex],'^',1);
+  //kt //codex original -->                         Result := SubSetOfFields(FSimpleMode, FileNum, StartFrom, Direction);
+  //kt //codex original -->                       end;
+  //kt //codex original -->       TAG_RECORD_BOX: begin
+  //kt //codex original -->                         FileNum := ExtractNum (FCurFieldDef,Pos('P',FCurFieldDef)+1);
+  //kt //codex original -->                         Result := SubSetOfFile(FileNum, StartFrom, Direction);
+  //kt //codex original -->                       end;
+  //kt //codex original -->       else            Exit;
+  //kt //codex original -->     end; {case}
+  //kt //codex original -->     ORComboBox.ForDataUse(Result);
+  //kt //codex original -->   end;
+  procedure TLogicRow.ORBoxNeedData(Sender: TObject; const StartFrom: string; //kt //codex 11/28/26 -- begin mod --
+    Direction, InsertAt: Integer);
+  var
+    Reply: TStringList;
+    FileNum: string;
+    ORComboBox: TORComboBox;
   begin
     ORComboBox := TORComboBox(Sender);
-    Case ORComboBox.Tag of
-      TAG_FILE_BOX  : begin
-                        FileNum := FSearchFileNumber;
-                        Result := SubSetOfAllowedFiles(FSimpleMode,FileNum,
-                                                       StartFrom, Direction);
-                      end;
-      TAG_FIELD_BOX : begin
-                        if FileBox.Items.count = 0 then exit;
-                        if FileBox.ItemIndex = -1 then FileBox.ItemIndex := 0;
-                        FileNum := piece(FileBox.Items[FileBox.ItemIndex],'^',1);
-                        Result := SubSetOfFields(FSimpleMode, FileNum, StartFrom, Direction);
-                      end;
-      TAG_RECORD_BOX: begin
-                        FileNum := ExtractNum (FCurFieldDef,Pos('P',FCurFieldDef)+1);
-                        Result := SubSetOfFile(FileNum, StartFrom, Direction);
-                      end;
-      else            Exit;
-    end; {case}
-    ORComboBox.ForDataUse(Result);
-  end;
+    Reply := TStringList.Create;
+    try
+      case ORComboBox.Tag of
+        TAG_FILE_BOX: begin
+          SubSetOfAllowedFiles(FSimpleMode, FSearchFileNumber, StartFrom, Direction, Reply);
+        end;
+        TAG_FIELD_BOX: begin
+          if FileBox.Items.Count = 0 then begin
+            Exit;
+          end;
+          if FileBox.ItemIndex = -1 then begin
+            FileBox.ItemIndex := 0;
+          end;
+          FileNum := Piece(FileBox.Items[FileBox.ItemIndex], U, 1);
+          SubSetOfFields(FSimpleMode, FileNum, StartFrom, Direction, Reply);
+        end;
+        TAG_RECORD_BOX: begin
+          FileNum := ExtractNum(FCurFieldDef, Pos('P', FCurFieldDef) + 1);
+          SubSetOfFile(FileNum, StartFrom, Direction, Reply);
+        end;
+      else
+        Exit;
+      end;
+      ORComboBox.ForDataUse(Reply);
+    finally
+      Reply.Free;
+    end;
+  end; //kt //codex 11/28/26 -- end mod --
 
   procedure TLogicRow.FileBoxChange(Sender: TObject);
   begin
@@ -994,75 +1040,113 @@ implementation
   end;
 
 
-  function TLogicRow.SubSetOfFields(SimpleMode : Boolean; FileNum: string;
-                                    const StartFrom: string; Direction: Integer): TStrings;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   function TLogicRow.SubSetOfFields(SimpleMode : Boolean; FileNum: string;
+  //kt //codex original -->                                     const StartFrom: string; Direction: Integer): TStrings;
 
-  { returns a pointer to a list of file entries (for use in a long list box) -
-    The return value is a pointer to RPCBrokerV.Results, so the data must
-    be used BEFORE the next broker call! }
-  var
-    cmd,RPCResult,GetSimple : string;
+  //kt //codex original -->   { returns a pointer to a list of file entries (for use in a long list box) -
+  //kt //codex original -->     The return value is a pointer to RPCBrokerV.Results, so the data must
+  //kt //codex original -->     be used BEFORE the next broker call! }
+  //kt //codex original -->   var
+  //kt //codex original -->     cmd,RPCResult,GetSimple : string;
+  //kt //codex original -->   begin
+  //kt //codex original -->     Result := nil; //default
+  //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
+  //kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';  // not used
+  //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->     cmd := 'FIELD LIST SUBSET';
+  //kt //codex original -->     if SimpleMode then GetSimple :='1' else GetSimple :='0';
+  //kt //codex original -->     cmd := cmd + '^' + FileNum + '^' + StartFrom + '^' + IntToStr(Direction) + '^^' + GetSimple;
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+  //kt //codex original -->     //RPCBrokerV.Call;
+  //kt //codex original -->     CallBroker;
+  //kt //codex original -->     if RPCBrokerV.Results.Count > 0 then begin
+  //kt //codex original -->       RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+  //kt //codex original -->       if piece(RPCResult,'^',1)='-1' then begin
+  //kt //codex original -->        // handle error...
+  //kt //codex original -->       end else begin
+  //kt //codex original -->         RPCBrokerV.Results.Delete(0);
+  //kt //codex original -->         if RPCBrokerV.Results.Count=0 then begin
+  //kt //codex original -->           //RPCBrokerV.Results.Add('0^<NO DATA>');
+  //kt //codex original -->         end;
+  //kt //codex original -->       end;
+  //kt //codex original -->       Result := RPCBrokerV.Results;
+  //kt //codex original -->     end;
+  //kt //codex original -->   end;
+  procedure TLogicRow.SubSetOfFields(SimpleMode: Boolean; FileNum: string; //kt //codex 11/28/26 -- begin mod --
+    const StartFrom: string; Direction: Integer; Dest: TStrings);
   begin
-    Result := nil; //default
-    RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
-    RPCBrokerV.Param[0].Value := '.X';  // not used
-    RPCBrokerV.param[0].ptype := list;
-    cmd := 'FIELD LIST SUBSET';
-    if SimpleMode then GetSimple :='1' else GetSimple :='0';
-    cmd := cmd + '^' + FileNum + '^' + StartFrom + '^' + IntToStr(Direction) + '^^' + GetSimple;
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    //RPCBrokerV.Call;
-    CallBroker;
-    if RPCBrokerV.Results.Count > 0 then begin
-      RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-      if piece(RPCResult,'^',1)='-1' then begin
-       // handle error...
-      end else begin
-        RPCBrokerV.Results.Delete(0);
-        if RPCBrokerV.Results.Count=0 then begin
-          //RPCBrokerV.Results.Add('0^<NO DATA>');
-        end;
-      end;
-      Result := RPCBrokerV.Results;
-    end;
-  end;
+    GetSearchPage('FIELD LIST SUBSET^' + FileNum + '^' + StartFrom + '^' +
+      IntToStr(Direction) + '^^' + IntToStr(Ord(SimpleMode)), Dest);
+  end; //kt //codex 11/28/26 -- end mod --
 
   procedure TLogicRow.DelButtonClick(Sender : TObject);
   begin
     FParentSet.DeleteRow(Self);
   end;
 
-  function TLogicRow.IsWPField(FileNum,FieldNum : string) : boolean;
-  var RPCResult : string;
-      SrchStr : string;
-      //Idx: integer;
-      FMErrorForm: TFMErrorForm;
-  begin
-    SrchStr := FileNum + '^' +  FieldNum + '^';
-    //Idx := CachedWPField.IndexOf(SrchStr + 'YES');
-    //if Idx > -1 then begin Result := true; exit; end;
-    //Idx := CachedWPField.IndexOf(SrchStr + 'NO');
-    //if Idx > -1 then begin Result := false; exit; end;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   function TLogicRow.IsWPField(FileNum,FieldNum : string) : boolean;
+  //kt //codex original -->   var RPCResult : string;
+  //kt //codex original -->       SrchStr : string;
+  //kt //codex original -->       //Idx: integer;
+  //kt //codex original -->       FMErrorForm: TFMErrorForm;
+  //kt //codex original -->   begin
+  //kt //codex original -->     SrchStr := FileNum + '^' +  FieldNum + '^';
+  //kt //codex original -->     //Idx := CachedWPField.IndexOf(SrchStr + 'YES');
+  //kt //codex original -->     //if Idx > -1 then begin Result := true; exit; end;
+  //kt //codex original -->     //Idx := CachedWPField.IndexOf(SrchStr + 'NO');
+  //kt //codex original -->     //if Idx > -1 then begin Result := false; exit; end;
 
-    result := false;
-    RPCBrokerV.remoteprocedure := 'TMG CHANNEL';
-    RPCBrokerV.param[0].ptype := list;
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := 'IS WP FIELD^' + FileNum + '^' + FieldNum;
-    //RPCBrokerV.Call;
-    CallBroker;
-    RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-    if piece(RPCResult,'^',1)='-1' then begin
-      FMErrorForm:= TFMErrorForm.Create(nil);
-      FMErrorForm.Memo.Lines.Assign(RPCBrokerV.Results);
-      FMErrorForm.PrepMessage;
-      FMErrorForm.ShowModal;
-      FMErrorForm.Free;
-    end else begin
-      RPCResult := piece(RPCResult,'^',3);
-      result := (RPCResult = 'YES');
-      //CachedWPField.Add(SrchStr + RPCResult);
+  //kt //codex original -->     result := false;
+  //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG CHANNEL';
+  //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := 'IS WP FIELD^' + FileNum + '^' + FieldNum;
+  //kt //codex original -->     //RPCBrokerV.Call;
+  //kt //codex original -->     CallBroker;
+  //kt //codex original -->     RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+  //kt //codex original -->     if piece(RPCResult,'^',1)='-1' then begin
+  //kt //codex original -->       FMErrorForm:= TFMErrorForm.Create(nil);
+  //kt //codex original -->       FMErrorForm.Memo.Lines.Assign(RPCBrokerV.Results);
+  //kt //codex original -->       FMErrorForm.PrepMessage;
+  //kt //codex original -->       FMErrorForm.ShowModal;
+  //kt //codex original -->       FMErrorForm.Free;
+  //kt //codex original -->     end else begin
+  //kt //codex original -->       RPCResult := piece(RPCResult,'^',3);
+  //kt //codex original -->       result := (RPCResult = 'YES');
+  //kt //codex original -->       //CachedWPField.Add(SrchStr + RPCResult);
+  //kt //codex original -->     end;
+  //kt //codex original -->   end;
+  function TLogicRow.IsWPField(FileNum, FieldNum: string): Boolean; //kt //codex 11/28/26 -- begin mod --
+  var
+    Reply: TStringList;
+    RPCStatus: string;
+    ErrorForm: TFMErrorForm;
+  begin
+    Result := False;
+    Reply := TStringList.Create;
+    try
+      SendChannel('IS WP FIELD', [FileNum, FieldNum], Reply);
+      if Reply.Count = 0 then begin
+        Exit;
+      end;
+      RPCStatus := Reply[0];
+      if Piece(RPCStatus, U, 1) = '-1' then begin
+        ErrorForm := TFMErrorForm.Create(nil);
+        try
+          ErrorForm.Memo.Lines.Assign(Reply);
+          ErrorForm.PrepMessage;
+          ErrorForm.ShowModal;
+        finally
+          ErrorForm.Free;
+        end;
+      end else begin
+        Result := Piece(RPCStatus, U, 3) = 'YES';
+      end;
+    finally
+      Reply.Free;
     end;
-  end;
+  end; //kt //codex 11/28/26 -- end mod --
 
   function TLogicRow.IsValid() : boolean;
   var
@@ -1100,69 +1184,85 @@ implementation
   end;
 
 
-  function TLogicRow.SubSetOfAllowedFiles(SimpleMode : boolean; FileNum: string;
-                                         const StartFrom: string;
-                                         Direction: Integer       ): TStrings;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   function TLogicRow.SubSetOfAllowedFiles(SimpleMode : boolean; FileNum: string;
+  //kt //codex original -->                                          const StartFrom: string;
+  //kt //codex original -->                                          Direction: Integer       ): TStrings;
 
-  { returns a pointer to a list of file entries (for use in a long list box) -
-    The return value is a pointer to RPCBrokerV.Results, so the data must
-    be used BEFORE the next broker call! }
-  var
-    cmd,RPCResult,GetSimple : string;
+  //kt //codex original -->   { returns a pointer to a list of file entries (for use in a long list box) -
+  //kt //codex original -->     The return value is a pointer to RPCBrokerV.Results, so the data must
+  //kt //codex original -->     be used BEFORE the next broker call! }
+  //kt //codex original -->   var
+  //kt //codex original -->     cmd,RPCResult,GetSimple : string;
 
+  //kt //codex original -->   begin
+  //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
+  //kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';  // not used
+  //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->     cmd := 'ALLOWED FILES ENTRY SUBSET';
+  //kt //codex original -->     if SimpleMode then GetSimple :='1' else GetSimple :='0';
+  //kt //codex original -->     cmd := cmd + '^' + FileNum + '^' + StartFrom + '^' + IntToStr(Direction) + '^^' + GetSimple;
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+  //kt //codex original -->     //RPCBrokerV.Call;
+  //kt //codex original -->     CallBroker;
+  //kt //codex original -->     if RPCBrokerV.Results.Count > 0 then begin
+  //kt //codex original -->       RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+  //kt //codex original -->       if piece(RPCResult,'^',1)='-1' then begin
+  //kt //codex original -->        // handle error...
+  //kt //codex original -->       end else begin
+  //kt //codex original -->         RPCBrokerV.Results.Delete(0);
+  //kt //codex original -->         if RPCBrokerV.Results.Count=0 then begin
+  //kt //codex original -->           //RPCBrokerV.Results.Add('0^<NO DATA>');
+  //kt //codex original -->         end;
+  //kt //codex original -->       end;
+  //kt //codex original -->     end;
+  //kt //codex original -->     Result := RPCBrokerV.Results;
+  //kt //codex original -->   end;
+  procedure TLogicRow.SubSetOfAllowedFiles(SimpleMode: Boolean; FileNum: string; //kt //codex 11/28/26 -- begin mod --
+    const StartFrom: string; Direction: Integer; Dest: TStrings);
   begin
-    RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
-    RPCBrokerV.Param[0].Value := '.X';  // not used
-    RPCBrokerV.param[0].ptype := list;
-    cmd := 'ALLOWED FILES ENTRY SUBSET';
-    if SimpleMode then GetSimple :='1' else GetSimple :='0';
-    cmd := cmd + '^' + FileNum + '^' + StartFrom + '^' + IntToStr(Direction) + '^^' + GetSimple;
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    //RPCBrokerV.Call;
-    CallBroker;
-    if RPCBrokerV.Results.Count > 0 then begin
-      RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-      if piece(RPCResult,'^',1)='-1' then begin
-       // handle error...
-      end else begin
-        RPCBrokerV.Results.Delete(0);
-        if RPCBrokerV.Results.Count=0 then begin
-          //RPCBrokerV.Results.Add('0^<NO DATA>');
-        end;
-      end;
-    end;
-    Result := RPCBrokerV.Results;
-  end;
+    GetSearchPage('ALLOWED FILES ENTRY SUBSET^' + FileNum + '^' + StartFrom + '^' +
+      IntToStr(Direction) + '^^' + IntToStr(Ord(SimpleMode)), Dest);
+  end; //kt //codex 11/28/26 -- end mod --
 
-  function TLogicRow.SubSetOfFile(FileNum: string;
-                                  const StartFrom: string;
-                                  Direction: Integer       ): TStrings;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   function TLogicRow.SubSetOfFile(FileNum: string;
+  //kt //codex original -->                                   const StartFrom: string;
+  //kt //codex original -->                                   Direction: Integer       ): TStrings;
 
-  { returns a pointer to a list of file entries (for use in a long list box) -
-    The return value is a pointer to RPCBrokerV.Results, so the data must
-    be used BEFORE the next broker call! }
-  var
-    cmd,RPCResult : string;
+  //kt //codex original -->   { returns a pointer to a list of file entries (for use in a long list box) -
+  //kt //codex original -->     The return value is a pointer to RPCBrokerV.Results, so the data must
+  //kt //codex original -->     be used BEFORE the next broker call! }
+  //kt //codex original -->   var
+  //kt //codex original -->     cmd,RPCResult : string;
+  //kt //codex original -->   begin
+  //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG CHANNEL';
+  //kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';  // not used
+  //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->     cmd := 'FILE ENTRY SUBSET';
+  //kt //codex original -->     cmd := cmd + '^' + FileNum + '^' + StartFrom + '^' + IntToStr(Direction);
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+  //kt //codex original -->     //RPCBrokerV.Call;
+  //kt //codex original -->     CallBroker;
+  //kt //codex original -->     RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+  //kt //codex original -->     if piece(RPCResult,'^',1)='-1' then begin
+  //kt //codex original -->      // handle error...
+  //kt //codex original -->     end else begin
+  //kt //codex original -->       RPCBrokerV.Results.Delete(0);
+  //kt //codex original -->       if RPCBrokerV.Results.Count=0 then begin
+  //kt //codex original -->         //RPCBrokerV.Results.Add('0^<NO DATA>');
+  //kt //codex original -->       end;
+  //kt //codex original -->     end;
+  //kt //codex original -->     Result := RPCBrokerV.Results;
+  //kt //codex original -->   end;
+  procedure TLogicRow.SubSetOfFile(FileNum: string; const StartFrom: string; //kt //codex 11/28/26 -- begin mod --
+    Direction: Integer; Dest: TStrings);
   begin
-    RPCBrokerV.remoteprocedure := 'TMG CHANNEL';
-    RPCBrokerV.Param[0].Value := '.X';  // not used
-    RPCBrokerV.param[0].ptype := list;
-    cmd := 'FILE ENTRY SUBSET';
-    cmd := cmd + '^' + FileNum + '^' + StartFrom + '^' + IntToStr(Direction);
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    //RPCBrokerV.Call;
-    CallBroker;
-    RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-    if piece(RPCResult,'^',1)='-1' then begin
-     // handle error...
-    end else begin
-      RPCBrokerV.Results.Delete(0);
-      if RPCBrokerV.Results.Count=0 then begin
-        //RPCBrokerV.Results.Add('0^<NO DATA>');
-      end;
+    SendChannel('FILE ENTRY SUBSET', [FileNum, StartFrom, IntToStr(Direction)], Dest);
+    if (Dest.Count > 0) and (Piece(Dest[0], U, 1) <> '-1') then begin
+      Dest.Delete(0);
     end;
-    Result := RPCBrokerV.Results;
-  end;
+  end; //kt //codex 11/28/26 -- end mod --
 
 
   procedure TLogicRow.InitORComboBox(ORComboBox: TORComboBox; initValue : string; boxtype : string);

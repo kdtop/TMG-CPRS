@@ -56,6 +56,7 @@ type
     procedure ShowEditor(ACol, ARow: Integer; AChar: Char);
   public
     { Public declarations }
+    destructor Destroy; override; //kt //codex 11/28/26
   end;
 var
   frmOptionsReportsCustom: TfrmOptionsReportsCustom;
@@ -123,6 +124,13 @@ end;
 procedure TfrmOptionsReportsCustom.FormCreate(Sender: TObject);
 begin
   rptList := TStringList.Create;
+end;
+
+destructor TfrmOptionsReportsCustom.Destroy;
+//kt //codex added entire procedure 11/28/26
+begin
+  rptList.Free;
+  inherited;
 end;
 
 procedure TfrmOptionsReportsCustom.ShowEditor(ACol, ARow: Integer; AChar: Char);
@@ -592,10 +600,12 @@ var
 begin
     today := FMToday;
     signal := 0;
-    rptList := TStringList.Create;
-    CallV('ORWTPD GETSETS',[nil]);
-    MixedCaseList( RPCBrokerV.Results );
-    rptList := TStringList(RPCBrokerV.Results);
+    //kt //codex original --> rptList := TStringList.Create;
+    //kt //codex original --> CallV('ORWTPD GETSETS',[nil]);
+    //kt //codex original --> MixedCaseList( RPCBrokerV.Results );
+    //kt //codex original --> rptList := TStringList(RPCBrokerV.Results);
+    tCallV(rptList, 'ORWTPD GETSETS', [nil]); //kt //codex 11/28/26
+    MixedCaseList(rptList); //kt //codex 11/28/26
     SortByPiece(rptList,'^',2);
     rowNum := rptList.Count;
     grdReport.RowCount := rowNum + 1;

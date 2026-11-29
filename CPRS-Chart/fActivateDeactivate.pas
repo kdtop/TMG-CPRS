@@ -118,14 +118,30 @@ begin
         end;
 end;
 
-procedure TfrmActivateDeactive.GetOriginalOrders(OrderID: TStringList; var OriginalOrder: TORStringList);
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> procedure TfrmActivateDeactive.GetOriginalOrders(OrderID: TStringList; var OriginalOrder: TORStringList);
+//kt //codex original --> var
+//kt //codex original --> i: integer;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWDX1 DCREN', [OrderID]);
+//kt //codex original -->   for i := 0 to RPCBrokerV.Results.Count-1 do
+//kt //codex original -->     OriginalOrder.Add(RPCBrokerV.Results.Strings[i]);
+//kt //codex original --> end;
+procedure TfrmActivateDeactive.GetOriginalOrders(OrderID: TStringList; var OriginalOrder: TORStringList); //kt //codex 11/28/26 -- begin mod --
 var
-i: integer;
+  i: Integer;
+  BrokerResults: TStringList;
 begin
-  CallV('ORWDX1 DCREN', [OrderID]);
-  for i := 0 to RPCBrokerV.Results.Count-1 do
-    OriginalOrder.Add(RPCBrokerV.Results.Strings[i]);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWDX1 DCREN', [OrderID]);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      OriginalOrder.Add(BrokerResults[i]);
+    end;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/28/26 -- end mod --
 
 function TfrmActivateDeactive.PromptForm(Text: String): String;
 begin

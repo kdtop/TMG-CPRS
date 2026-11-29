@@ -112,12 +112,32 @@ end;
 
 procedure TfrmPCEProvider.cboPrimaryNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   if(FPCEData.VisitCategory = 'E') then
-    cboPrimary.ForDataUse(SubSetOfPersons(StartFrom, Direction))
+    //kt //codex original --> cboPrimary.ForDataUse(SubSetOfPersons(StartFrom, Direction))
+    begin //kt //codex 11/27/26 -- begin mod --
+      BrokerResults := TStringList.Create;
+      try
+        SubSetOfPersons(StartFrom, Direction, BrokerResults);
+        cboPrimary.ForDataUse(BrokerResults);
+      finally
+        BrokerResults.Free;
+      end;
+    end //kt //codex 11/27/26 -- end mod --
   else
-    cboPrimary.ForDataUse(SubSetOfUsersWithClass(StartFrom, Direction,
-                                                 FloatToStr(FPCEData.PersonClassDate)));
+    //kt //codex original --> cboPrimary.ForDataUse(SubSetOfUsersWithClass(StartFrom, Direction,
+    //kt //codex original --> FloatToStr(FPCEData.PersonClassDate)));
+    begin //kt //codex 11/27/26 -- begin mod --
+      BrokerResults := TStringList.Create;
+      try
+        SubSetOfUsersWithClass(StartFrom, Direction, FloatToStr(FPCEData.PersonClassDate), BrokerResults);
+        cboPrimary.ForDataUse(BrokerResults);
+      finally
+        BrokerResults.Free;
+      end;
+    end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmPCEProvider.cboPrimaryChange(Sender: TObject);

@@ -285,9 +285,18 @@ end;
 
 procedure TfrmNotePrint.cboDeviceNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  cboDevice.ForDataUse(SubsetOfDevices(StartFrom, Direction));
+  //kt //codex original --> cboDevice.ForDataUse(SubsetOfDevices(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfDevices(StartFrom, Direction, BrokerResults);
+    cboDevice.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmNotePrint.cboDeviceChange(Sender: TObject);
@@ -359,14 +368,16 @@ begin
     //----------------------------------------------
     begin
       TempLines := TStringList.Create;
-      TempLines.Assign(GetFormattedNote(FNote, ChartCopy));
+      //kt //codex original --> TempLines.Assign(GetFormattedNote(FNote, ChartCopy));
+      GetFormattedNote(FNote, ChartCopy, TempLines); //kt //codex 11/27/26
       if uHTMLTools.IsHTML(TempLines) = false then begin
         //NOTE: If HTML, then bypass this printer dialog, because it will be
         //      replaced by a printer dialog that internet explorer uses.
         if dlgWinPrinter.Execute then begin
           //FReportText.Lines.Assign(TempLines);
           FReportText := CreateReportTextComponent(Self);
-          FastAssign(GetFormattedNote(FNote, ChartCopy), FReportText.Lines);
+          //kt //codex original --> FastAssign(GetFormattedNote(FNote, ChartCopy), FReportText.Lines);
+          GetFormattedNote(FNote, ChartCopy, FReportText.Lines); //kt //codex 11/27/26
           PrintWindowsReport(FReportText, PAGE_BREAK, Self.Caption, ErrMsg);
         end;
       end else begin

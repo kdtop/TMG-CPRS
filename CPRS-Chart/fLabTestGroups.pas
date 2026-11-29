@@ -155,8 +155,17 @@ end;
 
 procedure TfrmLabTestGroups.cboTestsNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboTests.ForDataUse(ChemTest(StartFrom, Direction));
+  //kt //codex original --> cboTests.ForDataUse(ChemTest(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    ChemTest(BrokerResults, StartFrom, Direction);
+    cboTests.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmLabTestGroups.cmdOKClick(Sender: TObject);
@@ -258,19 +267,38 @@ end;
 
 procedure TfrmLabTestGroups.cboUsersNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboUsers.ForDataUse(Users(StartFrom, Direction));
+  //kt //codex original --> cboUsers.ForDataUse(Users(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    Users(BrokerResults, StartFrom, Direction);
+    cboUsers.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmLabTestGroups.cboSpecimenNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboSpecimen.ForDataUse(Specimens(StartFrom, Direction));
+  //kt //codex original --> cboSpecimen.ForDataUse(Specimens(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    Specimens(BrokerResults, StartFrom, Direction);
+    cboSpecimen.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmLabTestGroups.cboUsersClick(Sender: TObject);
 begin
-  FastAssign(TestGroups(cboUsers.ItemIEN), lstTestGroups.Items);
+  //kt //codex original --> FastAssign(TestGroups(cboUsers.ItemIEN), lstTestGroups.Items);
+  TestGroups(lstTestGroups.Items, cboUsers.ItemIEN); //kt //codex 11/27/26
   TestGroupEnable;
 end;
 
@@ -300,10 +328,19 @@ begin
 end;
 
 procedure TfrmLabTestGroups.lstTestGroupsChange(Sender: TObject);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   if lstTestGroups.ItemIEN > 0 then
   begin
-    AddTests(ATestGroup(lstTestGroups.ItemIEN, cboUsers.ItemIEN));
+    //kt //codex original --> AddTests(ATestGroup(lstTestGroups.ItemIEN, cboUsers.ItemIEN));
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      ATestGroup(BrokerResults, lstTestGroups.ItemIEN, cboUsers.ItemIEN);
+      AddTests(BrokerResults);
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
   end;
 end;
 
@@ -401,8 +438,17 @@ begin
 end;
 
 procedure TfrmLabTestGroups.cmdAddTestClick(Sender: TObject);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  AddTests(ATest(cboTests.ItemIEN));
+  //kt //codex original --> AddTests(ATest(cboTests.ItemIEN));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    ATest(BrokerResults, cboTests.ItemIEN);
+    AddTests(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmLabTestGroups.pnlUpButtonEnter(Sender: TObject);

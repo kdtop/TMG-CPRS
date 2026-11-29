@@ -70,7 +70,8 @@ type
     procedure AddSizesToStrList(theList: TStringList);
   end;
 
-function DetailPrimaryCare(const DFN: string): TStrings;  //*DFN*
+//kt //codex original --> function DetailPrimaryCare(const DFN: string): TStrings;  //*DFN*
+procedure DetailPrimaryCare(const DFN: string; Dest: TStrings); //kt //codex 11/27/26
 procedure GetToolMenu;
 procedure ListSymbolTable(Dest: TStrings);
 function MScalar(const x: string): string;
@@ -106,10 +107,12 @@ uses TRPCB, fOrders, math;
 var
   uBounds, uWidths, uColumns: TStringList;
 
-function DetailPrimaryCare(const DFN: string): TStrings;  //*DFN*
+//kt //codex original --> function DetailPrimaryCare(const DFN: string): TStrings;  //*DFN*
+procedure DetailPrimaryCare(const DFN: string; Dest: TStrings); //kt //codex 11/27/26
 begin
-  CallV('ORWPT1 PCDETAIL', [DFN]);
-  Result := RPCBrokerV.Results;
+  //kt //codex original --> CallV('ORWPT1 PCDETAIL', [DFN]);
+  //kt //codex original --> Result := RPCBrokerV.Results;
+  tCallV(Dest, 'ORWPT1 PCDETAIL', [DFN]); //kt //codex 11/27/26
 end;
 
 const
@@ -128,17 +131,26 @@ var
   caption, action: string;
   CurrentMenuID: string;
   MenuIDs: TStringList;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   if not assigned(uToolMenuItems) then
     uToolMenuItems := TObjectList.Create
   else
     uToolMenuItems.Clear;
-  CallV('ORWU TOOLMENU', [nil]);
-  MenuIDs := TStringList.Create;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original --> CallV('ORWU TOOLMENU', [nil]);
+  //kt //codex original --> MenuIDs := TStringList.Create;
+  //kt //codex original --> try
+  //kt //codex original -->   for i := 0 to RPCBrokerV.Results.Count - 1 do
+  //kt //codex original -->   begin
+  //kt //codex original -->     x := Piece(RPCBrokerV.Results[i], U, 1);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  MenuIDs := nil;
   try
-    for i := 0 to RPCBrokerV.Results.Count - 1 do
-    begin
-      x := Piece(RPCBrokerV.Results[i], U, 1);
+    tCallV(BrokerResults, 'ORWU TOOLMENU', [nil]);
+    MenuIDs := TStringList.Create;
+    for i := 0 to BrokerResults.Count - 1 do begin
+      x := Piece(BrokerResults[i], U, 1); //kt //codex 11/27/26 -- end mod --
       item := TToolMenuItem.Create;
       Caption := Piece(x, '=', 1);
       Action := Copy(x, Pos('=', x) + 1, Length(x));
@@ -192,7 +204,8 @@ begin
     i := 0;
     LastItem := nil;
     MenuCount := 0;
-    repeat
+    //kt //codex original --> repeat
+    while i < uToolMenuItems.Count do begin //kt //codex 11/27/26
       item := TToolMenuItem(uToolMenuItems[i]);
       if item.SubMenuID = '' then
       begin
@@ -215,10 +228,12 @@ begin
         LastItem := item;
       end;
       inc(i);
-    until i >= uToolMenuItems.Count;
+    //kt //codex original --> until i >= uToolMenuItems.Count;
+    end; //kt //codex 11/27/26
 
   finally
     MenuIDs.Free;
+    BrokerResults.Free; //kt //codex 11/27/26
   end;
 end;
 
@@ -226,31 +241,51 @@ procedure ListSymbolTable(Dest: TStrings);
 var
   i: Integer;
   x: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   Dest.Clear;
-  CallV('ORWUX SYMTAB', [nil]);
-  i := 0;
-  with RPCBrokerV.Results do while i < Count do
-  begin
-    x := Strings[i] + '=';
-    Inc(i);
-    if i < Count then x := x + Strings[i];
-    Dest.Add(x);
-    Inc(i);
-  end;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWUX SYMTAB', [nil]);
+  //kt //codex original -->   i := 0;
+  //kt //codex original -->   with RPCBrokerV.Results do while i < Count do
+  //kt //codex original -->   begin
+  //kt //codex original -->     x := Strings[i] + '=';
+  //kt //codex original -->     Inc(i);
+  //kt //codex original -->     if i < Count then x := x + Strings[i];
+  //kt //codex original -->     Dest.Add(x);
+  //kt //codex original -->     Inc(i);
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWUX SYMTAB', [nil]);
+    i := 0;
+    while i < BrokerResults.Count do begin
+      x := BrokerResults[i] + '=';
+      Inc(i);
+      if i < BrokerResults.Count then begin
+        x := x + BrokerResults[i];
+      end;
+      Dest.Add(x);
+      Inc(i);
+    end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function MScalar(const x: string): string;
 begin
-  with RPCBrokerV do
-  begin
-    ClearParameters := True;
-    RemoteProcedure := 'XWB GET VARIABLE VALUE';
-    Param[0].Value := x;
-    Param[0].PType := reference;
-    CallBroker;
-    Result := Results[0];
-  end;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original --> with RPCBrokerV do
+  //kt //codex original --> begin
+  //kt //codex original -->   ClearParameters := True;
+  //kt //codex original -->   RemoteProcedure := 'XWB GET VARIABLE VALUE';
+  //kt //codex original -->   Param[0].Value := x;
+  //kt //codex original -->   Param[0].PType := reference;
+  //kt //codex original -->   CallBroker;
+  //kt //codex original -->   Result := Results[0];
+  //kt //codex original --> end;
+  Result := sCallV('XWB GET VARIABLE VALUE', [MRef(x)]); //kt //codex 11/27/26
 end;
 
 function ServerHasPatch(const x: string): Boolean;
@@ -277,23 +312,41 @@ end;
 procedure LoadSizes;
 var
   i, p: Integer;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   uBounds  := TStringList.Create;
   uWidths  := TStringList.Create;
   uColumns := TStringList.Create;
-  CallV('ORWCH LOADALL', [nil]);
-  with RPCBrokerV do
-  begin
-    for i := 0 to Results.Count - 1 do    // change '^' to '='
-    begin
-      p := Pos(U, Results[i]);
-      if p > 0 then Results[i] := Copy(Results[i], 1, p - 1) + '=' +
-                                  Copy(Results[i], p + 1, Length(Results[i]));
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWCH LOADALL', [nil]);
+  //kt //codex original -->   with RPCBrokerV do
+  //kt //codex original -->   begin
+  //kt //codex original -->     for i := 0 to Results.Count - 1 do    // change '^' to '='
+  //kt //codex original -->     begin
+  //kt //codex original -->       p := Pos(U, Results[i]);
+  //kt //codex original -->       if p > 0 then Results[i] := Copy(Results[i], 1, p - 1) + '=' +
+  //kt //codex original -->                                   Copy(Results[i], p + 1, Length(Results[i]));
+  //kt //codex original -->     end;
+  //kt //codex original -->     ExtractItems(uBounds,  RPCBrokerV.Results, 'Bounds');
+  //kt //codex original -->     ExtractItems(uWidths,  RPCBrokerV.Results, 'Widths');
+  //kt //codex original -->     ExtractItems(uColumns, RPCBrokerV.Results, 'Columns');
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWCH LOADALL', [nil]);
+    for i := 0 to BrokerResults.Count - 1 do begin // change '^' to '='
+      p := Pos(U, BrokerResults[i]);
+      if p > 0 then begin
+        BrokerResults[i] := Copy(BrokerResults[i], 1, p - 1) + '=' +
+                            Copy(BrokerResults[i], p + 1, Length(BrokerResults[i]));
+      end;
     end;
-    ExtractItems(uBounds,  RPCBrokerV.Results, 'Bounds');
-    ExtractItems(uWidths,  RPCBrokerV.Results, 'Widths');
-    ExtractItems(uColumns, RPCBrokerV.Results, 'Columns');
-  end;
+    ExtractItems(uBounds, BrokerResults, 'Bounds');
+    ExtractItems(uWidths, BrokerResults, 'Widths');
+    ExtractItems(uColumns, BrokerResults, 'Columns');
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure SetShareNode(const DFN: string; AHandle: HWND);  //*DFN*

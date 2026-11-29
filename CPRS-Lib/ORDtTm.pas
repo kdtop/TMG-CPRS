@@ -260,8 +260,9 @@ var
 
 function ActiveBroker: Boolean;
 begin
-  Result := False;
-  if (RPCBrokerV <> nil) and RPCBrokerV.Connected then Result := True;
+  //kt //codex original --> Result := False;
+  //kt //codex original --> if (RPCBrokerV <> nil) and RPCBrokerV.Connected then Result := True;
+  Result := BrokerConnected;  //kt //codex 11/28/26
 end;
 
 function ServerFMNow: TFMDateTime;

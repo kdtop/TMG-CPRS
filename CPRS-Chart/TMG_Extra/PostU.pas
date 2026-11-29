@@ -127,36 +127,43 @@ uses
   end;  
 
   procedure TPostForm.PostBtnClick(Sender: TObject);
-  (* RPCResult : string; *)
-       (* i : integer; *)
-  begin
-    if rTMGRPCs.PostChanges(FChanges) = true then begin
-      PostResults.Assign(RPCBrokerV.Results);
-      FPosted := true;
-    end else begin
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   (* RPCResult : string; *)
+  //kt //codex original -->        (* i : integer; *)
+  //kt //codex original -->   begin
+  //kt //codex original -->     if rTMGRPCs.PostChanges(FChanges) = true then begin
+  //kt //codex original -->       PostResults.Assign(RPCBrokerV.Results);
+  //kt //codex original -->       FPosted := true;
+  //kt //codex original -->     end else begin
+  //kt //codex original -->       ModalResult := mrNo;
+  //kt //codex original -->     end;
+  //kt //codex original -->     {RPCBrokerV.remoteprocedure := 'TMG CHANNEL';
+  //kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';  // not used
+  //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := 'POST DATA';
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult.Sorted := false;
+  //kt //codex original -->     for i := 0 to FChanges.Count-1 do begin
+  //kt //codex original -->       // FileNum^IENS^FieldNum^FieldName^newValue^oldValue
+  //kt //codex original -->       RPCBrokerV.Param[0].Mult[IntToStr(i)] := FChanges.Strings[i];
+  //kt //codex original -->     end;
+  //kt //codex original -->     //RPCBrokerV.Call;
+  //kt //codex original -->     CallBroker;
+  //kt //codex original -->     RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+  //kt //codex original -->     if piece(RPCResult,'^',1)='1' then begin
+  //kt //codex original -->       FPosted := true;
+  //kt //codex original -->       PostResults.Assign(RPCBrokerV.Results);
+  //kt //codex original -->     end else begin
+  //kt //codex original -->       FMErrorForm.Memo.Text := RPCBrokerV.Results[1];
+  //kt //codex original -->       FMErrorForm.ShowModal;
+  //kt //codex original -->       ModalResult := mrNO;  //signal error.
+  //kt //codex original -->     end;   }
+  //kt //codex original -->   end;  //form will close here because of modalresult set for button
+  begin //kt //codex 11/28/26 -- begin mod --
+    FPosted := rTMGRPCs.PostChanges(FChanges, PostResults);
+    if not FPosted then begin
       ModalResult := mrNo;
     end;
-    {RPCBrokerV.remoteprocedure := 'TMG CHANNEL';
-    RPCBrokerV.Param[0].Value := '.X';  // not used
-    RPCBrokerV.param[0].ptype := list;
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := 'POST DATA';
-    RPCBrokerV.Param[0].Mult.Sorted := false;
-    for i := 0 to FChanges.Count-1 do begin
-      // FileNum^IENS^FieldNum^FieldName^newValue^oldValue
-      RPCBrokerV.Param[0].Mult[IntToStr(i)] := FChanges.Strings[i];
-    end;
-    //RPCBrokerV.Call;
-    CallBroker;
-    RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-    if piece(RPCResult,'^',1)='1' then begin
-      FPosted := true;
-      PostResults.Assign(RPCBrokerV.Results);
-    end else begin
-      FMErrorForm.Memo.Text := RPCBrokerV.Results[1];
-      FMErrorForm.ShowModal;
-      ModalResult := mrNO;  //signal error.
-    end;   }
-  end;  //form will close here because of modalresult set for button
+  end;  //form will close here because of modalresult set for button //kt //codex 11/28/26 -- end mod --
 
   function TPostForm.GetNewIENS(oldIENS: string) : string;
   //If posted data had IENS of +1 (or +5 etc) then there should be returned

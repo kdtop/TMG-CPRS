@@ -491,8 +491,17 @@ begin
 end;
 
 procedure TfrmEditTaskEvents.cboResponsiblePersonNeedData(Sender: TObject; const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    (Sender as TORComboBox).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmEditTaskEvents.ClearData(ADataList : TTaskEventDataList);
@@ -1048,8 +1057,9 @@ end;
 
 procedure TfrmEditTaskEvents.CallReadPRC(Results : TStringList; SDT, EDT : TFMDateTime);
 begin
-  CallV('TMG TASK EVENT GET LIST', [Patient.DFN, SDT, EDT]);
-  Results.assign(RPCBrokerV.Results);
+  //kt //codex original --> CallV('TMG TASK EVENT GET LIST', [Patient.DFN, SDT, EDT]);
+  //kt //codex original --> Results.assign(RPCBrokerV.Results);
+  tCallV(Results, 'TMG TASK EVENT GET LIST', [Patient.DFN, SDT, EDT]); //kt //codex 11/28/26
 end;
 
 function TfrmEditTaskEvents.CallPostPRC(DataSL : TStringList) : string;

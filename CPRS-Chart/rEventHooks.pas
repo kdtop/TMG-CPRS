@@ -7,7 +7,8 @@ uses
   
 function GetPatientChangeGUIDs: string;
 function GetOrderAcceptGUIDs(DisplayGroup: integer): string;
-function GetAllActiveCOMObjects: TStrings;
+//kt //codex original --> function GetAllActiveCOMObjects: TStrings;
+procedure GetAllActiveCOMObjects(Dest: TStrings); //kt //codex 11/27/26
 function GetCOMObjectDetails(IEN: integer): string;
 
 implementation
@@ -22,10 +23,12 @@ begin
   Result := sCallV('ORWCOM ORDEROBJ', [DisplayGroup]);
 end;
 
-function GetAllActiveCOMObjects: TStrings;
+//kt //codex original --> function GetAllActiveCOMObjects: TStrings;
+procedure GetAllActiveCOMObjects(Dest: TStrings); //kt //codex 11/27/26
 begin
-  CallV('ORWCOM GETOBJS', []);
-  Result := RPCBrokerV.Results;
+  //kt //codex original --> CallV('ORWCOM GETOBJS', []);
+  //kt //codex original --> Result := RPCBrokerV.Results;
+  tCallV(Dest, 'ORWCOM GETOBJS', []); //kt //codex 11/27/26
 end;
 
 function GetCOMObjectDetails(IEN: integer): string;

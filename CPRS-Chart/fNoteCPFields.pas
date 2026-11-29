@@ -134,8 +134,17 @@ end;
 
 procedure TfrmNoteCPFields.cboAuthorNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    (Sender as TORComboBox).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 end.

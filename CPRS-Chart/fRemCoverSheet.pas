@@ -188,7 +188,8 @@ type
     function ListHasData(Seq: string; SubIdx: integer): boolean;
     procedure SaveData(FromApply: boolean);
     function RPad(Str: String): String;
-    function GetCoverSheetLvlData(ALevel, AClass: string): TStrings;
+    //kt //codex original --> function GetCoverSheetLvlData(ALevel, AClass: string): TStrings;
+    procedure GetCoverSheetLvlData(ALevel, AClass: string; Dest: TStrings); //kt //codex 11/27/26
     procedure LockButtonUpdate(data, FNAME, hint: string);
   public
      procedure Init(AsUser: boolean);
@@ -313,7 +314,8 @@ begin
   FUsers := TORStringList.Create;
   FMasterList := TORStringList.Create;
   //FMasterList.Assign(GetAllRemindersAndCategories);
-  FastAssign(GetAllRemindersAndCategories, FMasterList);
+  //kt //codex original --> FastAssign(GetAllRemindersAndCategories, FMasterList);
+  GetAllRemindersAndCategories(FMasterList); //kt //codex 11/27/26
   for i := 0 to FMasterList.Count-1 do
   begin
     tmp := FMasterList[i];
@@ -421,26 +423,62 @@ end;
 
 procedure TfrmRemCoverSheet.cbxLocationNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  TORComboBox(Sender).ForDataUse(SubSetOfLocations(StartFrom, Direction));
+  //kt //codex original --> TORComboBox(Sender).ForDataUse(SubSetOfLocations(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfLocations(StartFrom, Direction, BrokerResults);
+    TORComboBox(Sender).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmRemCoverSheet.cbxServiceNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cbxService.ForDataUse(ServiceSearch(StartFrom, Direction, TRUE));
+  //kt //codex original --> cbxService.ForDataUse(ServiceSearch(StartFrom, Direction, TRUE));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    ServiceSearch(BrokerResults, StartFrom, Direction, TRUE);
+    cbxService.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmRemCoverSheet.cbxUserNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cbxUser.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> cbxUser.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    cbxUser.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmRemCoverSheet.cbxClassNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cbxClass.ForDataUse(SubSetOfUserClasses(StartFrom, Direction));
+  //kt //codex original --> cbxClass.ForDataUse(SubSetOfUserClasses(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfUserClasses(StartFrom, Direction, BrokerResults);
+    cbxClass.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmRemCoverSheet.FormDestroy(Sender: TObject);
@@ -466,7 +504,8 @@ begin
   begin
     FUser := AUser;
     //FUserInfo.Assign(UserDivClassInfo(FUser));
-    FastAssign(UserDivClassInfo(FUser), FUserInfo);
+    //kt //codex original --> FastAssign(UserDivClassInfo(FUser), FUserInfo);
+    UserDivClassInfo(FUser, FUserInfo); //kt //codex 11/27/26
   end;
 end;
 
@@ -501,7 +540,8 @@ begin
       tmpSL := TORStringList.Create;
       try
         //tmpSL.Assign(GetCoverSheetLvlData(lvl, cls));
-        FastAssign(GetCoverSheetLvlData(lvl, cls),  tmpSL);
+        //kt //codex original --> FastAssign(GetCoverSheetLvlData(lvl, cls),  tmpSL);
+        GetCoverSheetLvlData(lvl, cls, tmpSL); //kt //codex 11/27/26
         if (not Add) and (tmpSL.Count = 0) then
           FreeAndNil(tmpSL);
         //kt //codex original -->         idx := FData.AddObject(DataCode[Level] + IntToStr(IEN), tmpSL);
@@ -1024,20 +1064,41 @@ begin
   begin
     Result := TORStringList.Create;
     try
-      tmpSL := GetCategoryItems(StrToIntDef(CatIEN,0));
-      for i := 0 to tmpSL.Count-1 do
-      begin
-        tmp := copy(tmpSL[i],1,1);
-        if tmp = CVCatCode then
-          idx := 3
-        else
-          idx := 4;
-        tmp := tmp + Piece(tmpSL[i],U,2) + U + Piece(tmpSL[i],U,idx);
-        j := FMasterList.IndexOfPiece(piece(tmp,U,1));
-        if j >= 0 then
-          tmp := tmp + piece(FMasterList[j],U,3);
-        Result.Add(tmp);
-      end;
+      //kt //codex 11/27/26 -- prior code below --
+      //kt //codex original -->       tmpSL := GetCategoryItems(StrToIntDef(CatIEN,0));
+      //kt //codex original -->       for i := 0 to tmpSL.Count-1 do
+      //kt //codex original -->       begin
+      //kt //codex original -->         tmp := copy(tmpSL[i],1,1);
+      //kt //codex original -->         if tmp = CVCatCode then
+      //kt //codex original -->           idx := 3
+      //kt //codex original -->         else
+      //kt //codex original -->           idx := 4;
+      //kt //codex original -->         tmp := tmp + Piece(tmpSL[i],U,2) + U + Piece(tmpSL[i],U,idx);
+      //kt //codex original -->         j := FMasterList.IndexOfPiece(piece(tmp,U,1));
+      //kt //codex original -->         if j >= 0 then
+      //kt //codex original -->           tmp := tmp + piece(FMasterList[j],U,3);
+      //kt //codex original -->         Result.Add(tmp);
+      //kt //codex original -->       end;
+      tmpSL := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+      try
+        GetCategoryItems(StrToIntDef(CatIEN, 0), tmpSL);
+        for i := 0 to tmpSL.Count - 1 do begin
+          tmp := copy(tmpSL[i],1,1);
+          if tmp = CVCatCode then begin
+            idx := 3;
+          end else begin
+            idx := 4;
+          end;
+          tmp := tmp + Piece(tmpSL[i],U,2) + U + Piece(tmpSL[i],U,idx);
+          j := FMasterList.IndexOfPiece(piece(tmp,U,1));
+          if j >= 0 then begin
+            tmp := tmp + piece(FMasterList[j],U,3);
+          end;
+          Result.Add(tmp);
+        end;
+      finally
+        tmpSL.Free;
+      end; //kt //codex 11/27/26 -- end mod --
       FCatInfo.AddObject(CatIEN, Result);
     except
       Result.Free;
@@ -1885,22 +1946,38 @@ begin
     TORComboBox(Sender).DroppedDown := FALSE;
 end;
 
-function TfrmRemCoverSheet.GetCoverSheetLvlData(ALevel,
-  AClass: string): TStrings;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function TfrmRemCoverSheet.GetCoverSheetLvlData(ALevel,
+//kt //codex original -->   AClass: string): TStrings;
+//kt //codex original --> var
+//kt //codex original -->   IEN: string;
+//kt //codex original -->   i, j: integer;
+//kt //codex original -->
+//kt //codex original --> begin
+//kt //codex original -->   Result := GetCoverSheetLevelData(ALevel, AClass);
+//kt //codex original -->   for i := 0 to Result.Count-1 do
+//kt //codex original -->   begin
+//kt //codex original -->     IEN := copy(piece(Result[i],U,2),2,MaxInt);
+//kt //codex original -->     j := FMasterList.IndexOfPiece(IEN);
+//kt //codex original -->     if j >= 0 then
+//kt //codex original -->       Result[i] := Result[i] + piece(FMasterList[j],U,3);
+//kt //codex original -->   end;
+//kt //codex original --> end;
+procedure TfrmRemCoverSheet.GetCoverSheetLvlData(ALevel, AClass: string; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 var
   IEN: string;
   i, j: integer;
 
 begin
-  Result := GetCoverSheetLevelData(ALevel, AClass);
-  for i := 0 to Result.Count-1 do
-  begin
-    IEN := copy(piece(Result[i],U,2),2,MaxInt);
+  GetCoverSheetLevelData(ALevel, AClass, Dest);
+  for i := 0 to Dest.Count - 1 do begin
+    IEN := copy(piece(Dest[i],U,2),2,MaxInt);
     j := FMasterList.IndexOfPiece(IEN);
-    if j >= 0 then
-      Result[i] := Result[i] + piece(FMasterList[j],U,3);
+    if j >= 0 then begin
+      Dest[i] := Dest[i] + piece(FMasterList[j],U,3);
+    end;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure TfrmRemCoverSheet.SetButtonHints;
 {This procedure sets the Lock, Add, and Remove button hints based on the

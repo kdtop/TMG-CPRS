@@ -85,14 +85,32 @@ end;
 
 procedure TfrmLabTest.cboListNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboList.ForDataUse(AtomicTests(StartFrom, Direction));
+  //kt //codex original --> cboList.ForDataUse(AtomicTests(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    AtomicTests(BrokerResults, StartFrom, Direction);
+    cboList.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmLabTest.cboSpecimenNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboSpecimen.ForDataUse(Specimens(StartFrom, Direction));
+  //kt //codex original --> cboSpecimen.ForDataUse(Specimens(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    Specimens(BrokerResults, StartFrom, Direction);
+    cboSpecimen.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmLabTest.cmdOKClick(Sender: TObject);

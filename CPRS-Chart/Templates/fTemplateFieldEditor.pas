@@ -518,7 +518,8 @@ var
 begin
   tmp := TORStringList.Create;
   try
-    FastAssign(SubSetOfTemplateFields(StartFrom, Direction), tmp);
+    //kt //codex original --> FastAssign(SubSetOfTemplateFields(StartFrom, Direction), tmp);
+    SubSetOfTemplateFields(StartFrom, Direction, tmp); //kt //codex 11/27/26
     for i := 0 to FDeleted.Count-1 do
     begin
       idx := tmp.IndexOfPiece(Piece(FDeleted[i],U,1), U, 1);

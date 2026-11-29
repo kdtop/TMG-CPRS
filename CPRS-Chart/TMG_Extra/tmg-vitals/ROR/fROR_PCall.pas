@@ -68,12 +68,13 @@ type
     rpcSilent,          // Do not show any error messages
                         // (only return the error codes)
 
-    rpcNoResChk         // Do not check the Results array for the errors
+    rpcNoResChk,        // Do not check the Results array for the errors  //kt //codex 11/28/26
                         // returned by the remote procedure. This flag must be
                         // used for the remote procedures that do not conform
                         // to the error reporting format supported by the
                         // CheckRPCError function.
 
+    rpcReturnTransportError  // Include Broker exception rows in the caller's reply.  //kt //codex 11/28/26
   );
 
   TRPCErrorForm = class(TForm)
@@ -87,11 +88,11 @@ type
   end;
 
 function  CallRemoteProc( Broker: TRPCBroker; RemoteProcedure: String;
-            Parameters: array of String; MultList: TStringList = nil;
+            const Parameters: array of String; MultList: TStringList = nil;  //kt //codex 11/28/26
             RPCMode: TRPCMode = []; RetList: TStrings = nil ): Boolean;
 
 function  CallRemoteProcLog( Broker: TRPCBroker; RemoteProcedure: String;
-            Parameters: array of String; MultList: TStringList = nil;
+            const Parameters: array of String; MultList: TStringList = nil;  //kt //codex 11/28/26
             RPCMode: TRPCMode = []; RetList: TStrings = nil ): Boolean;
 
 function  CheckRPCError( RPCName: String; Results: TStrings;
@@ -117,11 +118,12 @@ uses
 {$R *.DFM}
 
 function CallRemoteProc(Broker: TRPCBroker; RemoteProcedure: String;
-           Parameters: array of String; MultList: TStringList = nil;
+           const Parameters: array of String; MultList: TStringList = nil;  //kt //codex 11/28/26
            RPCMode: TRPCMode = []; RetList: TStrings = nil): Boolean;
 var
   s,ss: String;
   i, j: Integer;
+  LocalResults: TStringList;  //kt //codex 11/28/26
 
   procedure CheckBroker(aFlag:Boolean;aString:String='');
   begin
@@ -150,7 +152,7 @@ begin
   PrevRPC := RemoteProcedure;
 
   Broker.Param.Clear;
-  Broker.Results.Clear;
+  //kt //codex original --> Broker.Results.Clear;
 
   i := 0;
   while i <= High(Parameters) do
@@ -176,47 +178,84 @@ begin
         Broker.Param[i].PType := List;
       end;
 
-  try
-    Result := True;
-    if RetList <> nil then
-      begin
-        RetList.Clear;
-        Broker.lstCall(RetList);
-      end
-    else
-      begin
-        Broker.Call;
-        RetList := Broker.Results;
-      end;
-
-  CheckBroker(CheckBrokerFlag,'CallRemoteProc - Out');
-
-    if Not (rpcNoResChk in RPCMode) then
-      if CheckRPCError(RemoteProcedure, RetList, RPCMode) <> 0 then
-        Result := False;
-
-  except
-    on e: EBrokerError do
-    begin
-      if Not (rpcSilent in RPCMode) then
-        MessageDialog('RPC Error',
-          'Error encountered retrieving VistA data.' + #13 +
-          'Server: ' + Broker.Server + #13 +
-          'Listener port: ' + IntToStr(Broker.ListenerPort) + #13 +
-          'Remote procedure: ' + Broker.RemoteProcedure + #13 +
-          'Error is: ' + #13 +
-          e.Message, mtError, [mbOK], mrOK, e.HelpContext);
-      with Broker do
-      begin
-        Results.Clear;
-        Results.Add('-1000^1');
-        Results.Add('-1000^' + e.Message);
-      end;
-      Result := False;
-    end;
-  else
-    raise;
+  //kt //codex 11/28/26 -- prior code below --
+  //   try
+  //     Result := True;
+  //     if RetList <> nil then
+  //       begin
+  //         RetList.Clear;
+  //         Broker.lstCall(RetList);
+  //       end
+  //     else
+  //       begin
+  //         Broker.Call;
+  //         RetList := Broker.Results;
+  //       end;
+  //
+  //   CheckBroker(CheckBrokerFlag,'CallRemoteProc - Out');
+  //
+  //     if Not (rpcNoResChk in RPCMode) then
+  //       if CheckRPCError(RemoteProcedure, RetList, RPCMode) <> 0 then
+  //         Result := False;
+  //
+  //   except
+  //     on e: EBrokerError do
+  //     begin
+  //       if Not (rpcSilent in RPCMode) then
+  //         MessageDialog('RPC Error',
+  //           'Error encountered retrieving VistA data.' + #13 +
+  //           'Server: ' + Broker.Server + #13 +
+  //           'Listener port: ' + IntToStr(Broker.ListenerPort) + #13 +
+  //           'Remote procedure: ' + Broker.RemoteProcedure + #13 +
+  //           'Error is: ' + #13 +
+  //           e.Message, mtError, [mbOK], mrOK, e.HelpContext);
+  //       with Broker do
+  //       begin
+  //         Results.Clear;
+  //         Results.Add('-1000^1');
+  //         Results.Add('-1000^' + e.Message);
+  //       end;
+  //       Result := False;
+  //     end;
+  //   else
+  //     raise;
+  //   end;
+  LocalResults := nil;  //kt //codex 11/28/26 -- begin mod --
+  if RetList = nil then begin
+    LocalResults := TStringList.Create;
+    RetList := LocalResults;
   end;
+  try
+    try
+      RetList.Clear;
+      Broker.lstCall(RetList);
+      CheckBroker(CheckBrokerFlag, 'CallRemoteProc - Out');
+      Result := True;
+      if not (rpcNoResChk in RPCMode) then begin
+        Result := CheckRPCError(RemoteProcedure, RetList, RPCMode) = 0;
+      end;
+    except
+      on E: EBrokerError do begin
+        if not (rpcSilent in RPCMode) then begin
+          MessageDialog('RPC Error',
+            'Error encountered retrieving VistA data.' + #13 +
+            'Server: ' + Broker.Server + #13 +
+            'Listener port: ' + IntToStr(Broker.ListenerPort) + #13 +
+            'Remote procedure: ' + Broker.RemoteProcedure + #13 +
+            'Error is: ' + #13 +
+            E.Message, mtError, [mbOK], mrOK, E.HelpContext);
+        end;
+        if rpcReturnTransportError in RPCMode then begin
+          RetList.Clear;
+          RetList.Add('-1000^1');
+          RetList.Add('-1000^' + E.Message);
+        end;
+        Result := False;
+      end;
+    end;
+  finally
+    LocalResults.Free;
+  end;  //kt //codex 11/28/26 -- end mod --
 end;
 
 procedure LogString(ll: String);
@@ -234,7 +273,7 @@ begin
 end;
 
 function CallRemoteProcLog(Broker: TRPCBroker; RemoteProcedure: String;
-           Parameters: array of String; MultList: TStringList = nil;
+           const Parameters: array of String; MultList: TStringList = nil;  //kt //codex 11/28/26
            RPCMode: TRPCMode = []; RetList: TStrings = nil): Boolean;
 var
   i: integer;

@@ -539,6 +539,7 @@ function UserTemplateAccessLevel: TTemplateAccess;
 var
   i: integer;
 
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   if(TemplateAccessLevelChecked and
     (LastTemplateLocation = Encounter.Location)) then
@@ -550,19 +551,35 @@ begin
     if(not assigned(RootTemplate)) then
     begin
       Result := taAll;
-      GetTemplateRoots;
-      for i := 0 to RPCBrokerV.Results.Count-1 do
-      begin
-        //kt //codex original -->         if(Piece(RPCBrokerV.Results[i],U,2)=TemplateTypeCodes[ttRoot]) then
-        if Piece(RPCBrokerV.Results[i], U, 2) = string(TemplateTypeCodes[ttRoot]) then //kt //codex 8/30/26
-        begin
-          Result := TTemplateAccess(GetTemplateAccess(Piece(RPCBrokerV.Results[i],U,1)));
-          LastTemplateLocation := Encounter.Location;
-          TemplateAccessLevelChecked := TRUE;
-          TemplateAccessLevelValue := Result;
-          Break;
+      //kt //codex 11/27/26 -- prior code below --
+      //kt //codex original -->       GetTemplateRoots;
+      //kt //codex original -->       for i := 0 to RPCBrokerV.Results.Count-1 do
+      //kt //codex original -->       begin
+      //kt //codex original -->         //kt //codex original -->         if(Piece(RPCBrokerV.Results[i],U,2)=TemplateTypeCodes[ttRoot]) then
+      //kt //codex original -->         if Piece(RPCBrokerV.Results[i], U, 2) = string(TemplateTypeCodes[ttRoot]) then //kt //codex 8/30/26
+      //kt //codex original -->         begin
+      //kt //codex original -->           Result := TTemplateAccess(GetTemplateAccess(Piece(RPCBrokerV.Results[i],U,1)));
+      //kt //codex original -->           LastTemplateLocation := Encounter.Location;
+      //kt //codex original -->           TemplateAccessLevelChecked := TRUE;
+      //kt //codex original -->           TemplateAccessLevelValue := Result;
+      //kt //codex original -->           Break;
+      //kt //codex original -->         end;
+      //kt //codex original -->       end;
+      BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+      try
+        GetTemplateRoots(BrokerResults);
+        for i := 0 to BrokerResults.Count - 1 do begin
+          if Piece(BrokerResults[i], U, 2) = string(TemplateTypeCodes[ttRoot]) then begin
+            Result := TTemplateAccess(GetTemplateAccess(Piece(BrokerResults[i], U, 1)));
+            LastTemplateLocation := Encounter.Location;
+            TemplateAccessLevelChecked := True;
+            TemplateAccessLevelValue := Result;
+            Break;
+          end;
         end;
-      end;
+      finally
+        BrokerResults.Free;
+      end; //kt //codex 11/27/26 -- end mod --
     end
     else
     begin
@@ -629,8 +646,9 @@ begin
       TmpSL := TStringList.Create;
       NeededDxs := TStringList.Create; //kt
       try
-        GetTemplateRoots;
-        FastAssign(RPCBrokerV.Results, TmpSL);
+        //kt //codex original --> GetTemplateRoots;
+        //kt //codex original --> FastAssign(RPCBrokerV.Results, TmpSL);
+        GetTemplateRoots(TmpSL); //kt //codex 11/27/26
         for i := 0 to TmpSL.Count-1 do begin
           AddTemplate(TmpSL[i]);
         end;
@@ -663,11 +681,14 @@ begin
         NeededDxs := TStringList.Create;  //kt
         try
           if VEFATemplateMode = cptemCarePlan then begin          //kt
-            GetCarePlanChildren(tmpl.FID, VEFAFilteringICDCode);  //kt
+            //kt //codex original --> GetCarePlanChildren(tmpl.FID, VEFAFilteringICDCode);  //kt
+            GetCarePlanChildren(tmpl.FID, VEFAFilteringICDCode, TmpSL); //kt //codex 11/27/26
           end else begin                                          //kt
-            GetTemplateChildren(tmpl.FID);                        //<-- original line.
+            //kt //codex original --> GetTemplateChildren(tmpl.FID);
+            //kt //codex original --> FastAssign(RPCBrokerV.Results, TmpSL);
+            GetTemplateChildren(tmpl.FID, TmpSL); //kt //codex 11/27/26
           end;                                                    //kt
-          FastAssign(RPCBrokerV.Results, TmpSL);
+          //kt //codex original --> FastAssign(RPCBrokerV.Results, TmpSL);
           //kt for i := 0 to TmpSL.Count-1 do
           //kt   AddTemplate(TmpSL[i], tmpl);
           //kt --- start mod ----------
@@ -1077,10 +1098,13 @@ var
   New: TTemplate;
   Errors: TStringList;
   First, ChildErr: boolean;
+  BrokerResults: TStringList; //kt //codex 11/28/26
 
 begin
   Errors := TStringList.Create;
+  BrokerResults := nil; //kt //codex 11/28/26
   try
+    BrokerResults := TStringList.Create; //kt //codex 11/28/26
     if(assigned(Templates)) then begin
       if(not assigned(TempSL)) then begin
         TempSL := TStringList.Create;
@@ -1100,16 +1124,21 @@ begin
             for k := 0 to New.Items.Count-1 do begin
               TempSL.Add(TTemplate(New.Items[k]).FID);
             end;
-            UpdateChildren(New.ID, TempSL);
+            //kt //codex original --> UpdateChildren(New.ID, TempSL);
+            UpdateChildren(New.ID, TempSL, BrokerResults); //kt //codex 11/28/26
             ChildErr := FALSE;
-            for k := 0 to RPCBrokerV.Results.Count-1 do begin
-              if(RPCBrokerV.Results[k] <> IntToStr(k+1)) then begin
+            //kt //codex original --> for k := 0 to RPCBrokerV.Results.Count-1 do begin
+              //kt //codex original --> if(RPCBrokerV.Results[k] <> IntToStr(k+1)) then begin
+            for k := 0 to BrokerResults.Count - 1 do begin //kt //codex 11/28/26
+              if BrokerResults[k] <> IntToStr(k + 1) then begin //kt //codex 11/28/26
                 if(First) then begin
                   Errors.Add('Errors Encountered Saving Children:');
                   First := FALSE;
                 end;
-                Errors.Add(New.ID+' Item #'+IntToStr(k+1)+'('+
-                       TTemplate(New.Items[k]).FID+')'+'='+RPCBrokerV.Results[k]);
+                //kt //codex original --> Errors.Add(New.ID+' Item #'+IntToStr(k+1)+'('+
+                       //kt //codex original --> TTemplate(New.Items[k]).FID+')'+'='+RPCBrokerV.Results[k]);
+                Errors.Add(New.ID+' Item #'+IntToStr(k+1)+'('+ //kt //codex 11/28/26
+                       TTemplate(New.Items[k]).FID+')'+'='+BrokerResults[k]); //kt //codex 11/28/26
                 ChildErr := TRUE;
               end;
             end;
@@ -1131,6 +1160,7 @@ begin
   finally
     Result := (Errors.Count = 0);
     Errors.Free;
+    BrokerResults.Free; //kt //codex 11/28/26
   end;
 end;
 
@@ -2040,6 +2070,8 @@ begin
 end;
 
 function TTemplate.GetBoilerplate: string;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin   //kt NOTE: This returns template text with objects UNRESOLVED (E.G. |NAME|)
   Result := '';
   if FIsReminderDialog or FIsCOMObject then exit;
@@ -2051,8 +2083,15 @@ begin   //kt NOTE: This returns template text with objects UNRESOLVED (E.G. |NAM
       //messagedlg('Updating',mtInformation,[mbOK],0);
       StatusText('Loading Template Boilerplate...');
       try
-        GetTemplateBoilerplate(FID);
-        FBoilerplate := RPCBrokerV.Results.Text;
+        //kt //codex original --> GetTemplateBoilerplate(FID);
+        //kt //codex original --> FBoilerplate := RPCBrokerV.Results.Text;
+        BrokerResults := TStringList.Create; //kt //codex 11/27/26
+        try //kt //codex 11/27/26
+          GetTemplateBoilerplate(FID, BrokerResults); //kt //codex 11/27/26
+          FBoilerplate := BrokerResults.Text; //kt //codex 11/27/26
+        finally //kt //codex 11/27/26
+          BrokerResults.Free; //kt //codex 11/27/26
+        end; //kt //codex 11/27/26
         FUppercaseBoilerplate := Uppercase(FBoilerplate); //kt 6/16
         FBoilerPlateLoaded := TRUE;
         ExtractFieldUsedListFromBoilerplate; //kt added
@@ -2545,13 +2584,23 @@ begin
 end;
 
 function TTemplate.GetDescription: string;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   if(not FDescriptionLoaded) then
   begin
     StatusText('Loading Template Boilerplate...');
     try
-      LoadTemplateDescription(FID);
-      FDescription := RPCBrokerV.Results.Text;
+      //kt //codex 11/27/26 -- prior code below --
+      //kt //codex original -->       LoadTemplateDescription(FID);
+      //kt //codex original -->       FDescription := RPCBrokerV.Results.Text;
+      BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+      try
+        LoadTemplateDescription(FID, BrokerResults);
+        FDescription := BrokerResults.Text;
+      finally
+        BrokerResults.Free;
+      end; //kt //codex 11/27/26 -- end mod --
     finally
       StatusText('');
     end;
@@ -3250,13 +3299,24 @@ end;
 procedure UpdatePersonalObjects;
 var
   i: integer;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   if not assigned(uPersonalObjects) then
   begin
     uPersonalObjects := TStringList.Create;
-    GetAllowedPersonalObjects;
-    for i := 0 to RPCBrokerV.Results.Count-1 do
-      uPersonalObjects.Add(Piece(RPCBrokerV.Results[i],U,1));
+    //kt //codex 11/27/26 -- prior code below --
+    //kt //codex original -->     GetAllowedPersonalObjects;
+    //kt //codex original -->     for i := 0 to RPCBrokerV.Results.Count-1 do
+    //kt //codex original -->       uPersonalObjects.Add(Piece(RPCBrokerV.Results[i],U,1));
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      GetAllowedPersonalObjects(BrokerResults);
+      for i := 0 to BrokerResults.Count - 1 do begin
+        uPersonalObjects.Add(Piece(BrokerResults[i], U, 1));
+      end;
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
     uPersonalObjects.Sorted := TRUE;
   end;
 end;

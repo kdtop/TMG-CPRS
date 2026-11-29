@@ -101,14 +101,28 @@ uses
   procedure TFieldLookupForm.ORComboBoxNeedData(Sender: TObject;
                                                 const StartFrom: String;
                                                 Direction, InsertAt: Integer);
-  var
-    Result : TStrings;
-    Screen : string;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   var
+  //kt //codex original -->     Result : TStrings;
+  //kt //codex original -->     Screen : string;
+  //kt //codex original -->   begin
+  //kt //codex original -->     Screen := '[FROM ' + FContainingFileNum + ':' + FContainingFieldNum + ']';
+  //kt //codex original -->     Result := SubSetOfFile(FFileNum, StartFrom, Direction, Screen);
+  //kt //codex original -->     TORComboBox(Sender).ForDataUse(Result);
+  //kt //codex original -->   end;
+  var //kt //codex 11/27/26 -- begin mod --
+    Entries: TStringList;
+    Screen: string;
   begin
     Screen := '[FROM ' + FContainingFileNum + ':' + FContainingFieldNum + ']';
-    Result := SubSetOfFile(FFileNum, StartFrom, Direction, Screen);
-    TORComboBox(Sender).ForDataUse(Result);
-  end;
+    Entries := TStringList.Create;
+    try
+      SubSetOfFile(FFileNum, StartFrom, Direction, Entries, Screen);
+      TORComboBox(Sender).ForDataUse(Entries);
+    finally
+      Entries.Free;
+    end;
+  end; //kt //codex 11/27/26 -- end mod --
 
   procedure TFieldLookupForm.InitORBox(FileNum,InitValue : string);
   begin

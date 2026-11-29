@@ -483,7 +483,8 @@ begin
   Result := TRUE;
   TstData := TStringList.Create;
   try
-    FastAssign(LoadMentalHealthTest(TestName), TstData);
+    //kt //codex original --> FastAssign(LoadMentalHealthTest(TestName), TstData);
+    LoadMentalHealthTest(TestName, TstData); //kt //codex 11/27/26
     if TstData.Strings[0] = '1' then MHA3 := True
     else MHA3 := False;
     Screen.Cursor := crHourGlass;

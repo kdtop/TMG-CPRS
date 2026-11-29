@@ -147,8 +147,17 @@ end;
 
 procedure TfrmOptionsSurrogate.cboSurrogateNeedData(
   Sender: TObject; const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboSurrogate.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> cboSurrogate.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    cboSurrogate.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmOptionsSurrogate.btnOKClick(Sender: TObject);

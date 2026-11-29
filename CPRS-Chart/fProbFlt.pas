@@ -186,7 +186,8 @@ begin
     0:  {out patient view} begin
                              GetClinicList;
                              GetListForOP(Alist, frmProblems.wgProbData);
-                             FastAssign(ClinicFilterList(Alist), cboSource.Items);
+                             //kt //codex original --> FastAssign(ClinicFilterList(Alist), cboSource.Items);
+                             ClinicFilterList(cboSource.Items, Alist); //kt //codex 11/27/26
                              cboSource.InsertSeparator;
                              cboSource.InitLongList('') ;
                              for i := 0 to PLFilters.ClinicList.Count - 1 do
@@ -198,7 +199,8 @@ begin
     1:  {in-patient View}  begin
                              GetServiceList;
                              GetListForIP(Alist, frmProblems.wgProbData);
-                             FastAssign(ServiceFilterList(Alist), cboSource.Items);
+                             //kt //codex original --> FastAssign(ServiceFilterList(Alist), cboSource.Items);
+                             ServiceFilterList(cboSource.Items, Alist); //kt //codex 11/27/26
                              cboSource.InsertSeparator;
                              cboSource.InitLongList('') ;
                              for i := 0 to PLFilters.ServiceList.Count - 1 do
@@ -385,17 +387,46 @@ end;
 
 procedure TfrmPlVuFilt.cboProviderNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboProvider.ForDataUse(SubSetOfActiveAndInactivePersons(StartFrom, Direction));
+  //kt //codex original --> cboProvider.ForDataUse(SubSetOfActiveAndInactivePersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfActiveAndInactivePersons(StartFrom, Direction, BrokerResults);
+    cboProvider.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   cboProvider.Items.insert(0,'0^All');
 end;
 
 procedure TfrmPlVuFilt.cboSourceNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
  case rgVu.itemindex of
-  0:  {out patient view} cboSource.ForDataUse(SubsetOfClinics(StartFrom,Direction));
-  1:  {in-patient View}  cboSource.ForDataUse(ServiceSearch(StartFrom,Direction));
+  //kt //codex original --> 0:  {out patient view} cboSource.ForDataUse(SubsetOfClinics(StartFrom,Direction));
+  0: begin //kt //codex 11/27/26 -- begin mod --
+    BrokerResults := TStringList.Create;
+    try
+      SubSetOfClinics(StartFrom,Direction, BrokerResults);
+      cboSource.ForDataUse(BrokerResults);
+    finally
+      BrokerResults.Free;
+    end;
+  end; //kt //codex 11/27/26 -- end mod --
+  //kt //codex original --> 1:  {in-patient View}  cboSource.ForDataUse(ServiceSearch(StartFrom,Direction));
+  1: begin //kt //codex 11/27/26 -- begin mod --
+    BrokerResults := TStringList.Create;
+    try
+      ServiceSearch(BrokerResults, StartFrom, Direction);
+      cboSource.ForDataUse(BrokerResults);
+    finally
+      BrokerResults.Free;
+    end;
+  end; //kt //codex 11/27/26 -- end mod --
  else {unfiltered view}  GetLocationList;
  end;
 end;

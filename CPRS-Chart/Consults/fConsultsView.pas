@@ -83,7 +83,8 @@ begin
       FChanged := False;
       with radSort do ItemIndex := 1;
       //FastAssign(LoadServiceList(CN_SVC_LIST_DISP), SvcList);                         {RV}
-      FastAssign(LoadServiceListWithSynonyms(CN_SVC_LIST_DISP), SvcList);           {RV}
+      //kt //codex original --> FastAssign(LoadServiceListWithSynonyms(CN_SVC_LIST_DISP), SvcList);           {RV}
+      LoadServiceListWithSynonyms(CN_SVC_LIST_DISP, SvcList);           {RV} //kt //codex 11/27/26
       SortByPiece(TStringList(SvcList), U, 2);                                   {RV}
       for i := 0 to SvcList.Count - 1 do
         if cboService.Items.IndexOf(Trim(Piece(SvcList.Strings[i], U, 2))) = -1 then   {RV}
@@ -103,7 +104,8 @@ begin
           cboservice.SelectByID(CurrentService);
           cboServiceSelect(frmConsultsView);
         end;
-      FastAssign(SubSetOfStatus, lstStatus.Items);
+      //kt //codex original --> FastAssign(SubSetOfStatus, lstStatus.Items);
+      SubSetOfStatus(lstStatus.Items); //kt //codex 11/27/26
       CurrentStatus := CurrentContext.Status;
       if CurrentStatus <> '' then with lstStatus do
         begin

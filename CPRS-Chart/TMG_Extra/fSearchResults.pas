@@ -82,10 +82,12 @@ type
     FFoundRecsInfo : TStringList; //will have 1:1 relationship to order of lstFoundRecs.items
     procedure SetDisplayMode(Mode : TDisplayMode);
     procedure SetDisplayModeForFile(FileNumber : string);
-    function SubSetOfResults(JobNum: string; const StartFrom: string; Direction: Integer): TStrings;
+    //kt //codex original --> function SubSetOfResults(JobNum: string; const StartFrom: string; Direction: Integer): TStrings;
+    procedure SubSetOfResults(JobNum: string; const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/28/26
     procedure ShowDemog(OneDFN: string);
     procedure InitORComboBox(ORComboBox: TORComboBox; initValue : string; boxtype : string);
-    function GetIENDetails(IEN:string) : TStrings;
+    //kt //codex original --> function GetIENDetails(IEN:string) : TStrings;
+    procedure GetIENDetails(const IEN: string; Dest: TStrings); //kt //codex 11/28/26
   public
     { Public declarations }
     SelectedIEN : string;   //used only as OUT parameters
@@ -103,7 +105,8 @@ implementation
 
 {$R *.dfm}
 
-  uses rcore,fPtDocSearch,fPtDemoEdit,uCarePlan;
+  //kt //codex original --> uses rcore,fPtDocSearch,fPtDemoEdit,uCarePlan;
+  uses rcore, fPtDocSearch, fPtDemoEdit, uCarePlan, rTMGRPCs; //kt //codex 11/28/26
 
 
   procedure TfrmSrchResults.FormCreate(Sender: TObject);
@@ -169,7 +172,8 @@ implementation
   function TfrmSrchResults.PrepForm(JobNum, TargetFName, NumMatches, Fields, SearchStr: string) : Boolean;
   //Returns TRUE if OK, and FALSE if error
   var
-    cmd,RPCResult : string;
+    //kt //codex original --> cmd,RPCResult : string;
+    RPCResult: string; //kt //codex 11/28/26
     tempIEN : integer;
   begin
     FJobNum := JobNum;
@@ -180,22 +184,29 @@ implementation
     lblCaption.Caption := 'Select Desired Record from File '+ TargetFName + '   '
                           + NumMatches + ' found.';
 
-    Result := TRUE; //default
-    RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
-    RPCBrokerV.Param[0].Value := '.X';  // not used
-    RPCBrokerV.param[0].ptype := list;
-    cmd := 'PREP SUBSET';
-    cmd := cmd + '^' + JobNum + '^' + Fields;
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    CallBroker;
-    if RPCBrokerV.Results.Count > 0 then begin
-      RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-      if piece(RPCResult,'^',1)='-1' then begin
-        MessageDlg(piece(RPCResult,'^',2),mtInformation,[mbOK],0);
-        Result := false;
-      end;
-    end;
-    if Result=false then exit;
+    //kt //codex 11/28/26 -- prior code below --
+    //kt //codex original -->     Result := TRUE; //default
+    //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
+    //kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';  // not used
+    //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+    //kt //codex original -->     cmd := 'PREP SUBSET';
+    //kt //codex original -->     cmd := cmd + '^' + JobNum + '^' + Fields;
+    //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+    //kt //codex original -->     CallBroker;
+    //kt //codex original -->     if RPCBrokerV.Results.Count > 0 then begin
+    //kt //codex original -->       RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+    //kt //codex original -->       if piece(RPCResult,'^',1)='-1' then begin
+    //kt //codex original -->         MessageDlg(piece(RPCResult,'^',2),mtInformation,[mbOK],0);
+    //kt //codex original -->         Result := false;
+    //kt //codex original -->       end;
+    //kt //codex original -->     end;
+    //kt //codex original -->     if Result=false then exit;
+    RPCResult := SearchCommandStatus('PREP SUBSET^' + JobNum + '^' + Fields); //kt //codex 11/28/26 -- begin mod --
+    Result := Piece(RPCResult, U, 1) <> '-1';
+    if not Result then begin
+      MessageDlg(Piece(RPCResult, U, 2), mtInformation, [mbOK], 0);
+      Exit;
+    end; //kt //codex 11/28/26 -- end mod --
     InitORComboBox(cboResultList,'A','record');
     //Autoselect first entry
     if cboResultList.Items.Count > 0 then begin
@@ -240,62 +251,87 @@ begin
   end;
 end;
 
-function TfrmSrchResults.SubSetOfResults(JobNum: string;
-                                         const StartFrom: string;
-                                         Direction: Integer       ): TStrings;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> function TfrmSrchResults.SubSetOfResults(JobNum: string;
+//kt //codex original -->                                          const StartFrom: string;
+//kt //codex original -->                                          Direction: Integer       ): TStrings;
 
-  { returns a pointer to a list of file entries (for use in a long list box) -
-    The return value is a pointer to RPCBrokerV.Results, so the data must
-    be used BEFORE the next broker call! }
-  var
-    cmd,RPCResult : string;
-  begin
-    RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
-    RPCBrokerV.Param[0].Value := '.X';  // not used
-    RPCBrokerV.param[0].ptype := list;
-    cmd := 'RESULTS LIST SUBSET';
-    cmd := cmd + '^' + JobNum + '^' + StartFrom + '^' + IntToStr(Direction);
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    //RPCBrokerV.Call;
-    CallBroker;
-    if RPCBrokerV.Results.Count > 0 then begin
-      RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-      if piece(RPCResult,'^',1)='-1' then begin
-       // handle error...
-      end else begin
-        RPCBrokerV.Results.Delete(0);
-        if RPCBrokerV.Results.Count=0 then begin
-          //RPCBrokerV.Results.Add('0^<NO DATA>');
-        end;
-      end;
-    end;
-    Result := RPCBrokerV.Results;
-  end;
+//kt //codex original -->   { returns a pointer to a list of file entries (for use in a long list box) -
+//kt //codex original -->     The return value is a pointer to RPCBrokerV.Results, so the data must
+//kt //codex original -->     be used BEFORE the next broker call! }
+//kt //codex original -->   var
+//kt //codex original -->     cmd,RPCResult : string;
+//kt //codex original -->   begin
+//kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
+//kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';  // not used
+//kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+//kt //codex original -->     cmd := 'RESULTS LIST SUBSET';
+//kt //codex original -->     cmd := cmd + '^' + JobNum + '^' + StartFrom + '^' + IntToStr(Direction);
+//kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+//kt //codex original -->     //RPCBrokerV.Call;
+//kt //codex original -->     CallBroker;
+//kt //codex original -->     if RPCBrokerV.Results.Count > 0 then begin
+//kt //codex original -->       RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+//kt //codex original -->       if piece(RPCResult,'^',1)='-1' then begin
+//kt //codex original -->        // handle error...
+//kt //codex original -->       end else begin
+//kt //codex original -->         RPCBrokerV.Results.Delete(0);
+//kt //codex original -->         if RPCBrokerV.Results.Count=0 then begin
+//kt //codex original -->           //RPCBrokerV.Results.Add('0^<NO DATA>');
+//kt //codex original -->         end;
+//kt //codex original -->       end;
+//kt //codex original -->     end;
+//kt //codex original -->     Result := RPCBrokerV.Results;
+//kt //codex original -->   end;
+procedure TfrmSrchResults.SubSetOfResults(JobNum: string; const StartFrom: string; //kt //codex 11/28/26 -- begin mod --
+  Direction: Integer; Dest: TStrings);
+begin
+  GetSearchPage('RESULTS LIST SUBSET^' + JobNum + '^' + StartFrom + '^' + IntToStr(Direction), Dest);
+end; //kt //codex 11/28/26 -- end mod --
 
 
-  procedure TfrmSrchResults.cboResultListNeedData(Sender: TObject;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   procedure TfrmSrchResults.cboResultListNeedData(Sender: TObject;
+  //kt //codex original -->                         const StartFrom: String; Direction, InsertAt: Integer);
+  //kt //codex original -->   var  Result : TStrings;
+  //kt //codex original -->        ORComboBox : TORComboBox;
+  //kt //codex original -->   begin
+  //kt //codex original -->     ORComboBox := TORComboBox(Sender);
+  //kt //codex original -->     Result := SubSetOfResults(FJobNum, StartFrom, Direction);
+  //kt //codex original -->     ORComboBox.ForDataUse(Result);
+  //kt //codex original -->   end;
+  procedure TfrmSrchResults.cboResultListNeedData(Sender: TObject; //kt //codex 11/28/26 -- begin mod --
                         const StartFrom: String; Direction, InsertAt: Integer);
-  var  Result : TStrings;
-       ORComboBox : TORComboBox;
+  var
+    Reply: TStringList;
   begin
-    ORComboBox := TORComboBox(Sender);
-    Result := SubSetOfResults(FJobNum, StartFrom, Direction);
-    ORComboBox.ForDataUse(Result);
-  end;
+    Reply := TStringList.Create;
+    try
+      SubSetOfResults(FJobNum, StartFrom, Direction, Reply);
+      TORComboBox(Sender).ForDataUse(Reply);
+    finally
+      Reply.Free;
+    end;
+  end; //kt //codex 11/28/26 -- end mod --
 
 
-  function TfrmSrchResults.GetIENDetails(IEN : string) : TStrings;
-  var  cmd  : string;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   function TfrmSrchResults.GetIENDetails(IEN : string) : TStrings;
+  //kt //codex original -->   var  cmd  : string;
+  //kt //codex original -->   begin
+  //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
+  //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';
+  //kt //codex original -->     cmd := 'IEN DETAILS';
+  //kt //codex original -->     cmd := cmd + '^' + FJobNum + '^' + IEN;
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+  //kt //codex original -->     CallBroker;
+  //kt //codex original -->     Result := RPCBrokerV.Results;
+  //kt //codex original -->   end;
+  procedure TfrmSrchResults.GetIENDetails(const IEN: string; Dest: TStrings); //kt //codex 11/28/26 -- begin mod --
   begin
-    RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
-    RPCBrokerV.param[0].ptype := list;
-    RPCBrokerV.Param[0].Value := '.X';
-    cmd := 'IEN DETAILS';
-    cmd := cmd + '^' + FJobNum + '^' + IEN;
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    CallBroker;
-    Result := RPCBrokerV.Results;
-  end;
+    GetSearchReply('IEN DETAILS^' + FJobNum + '^' + IEN, Dest);
+  end; //kt //codex 11/28/26 -- end mod --
 
 
   procedure TfrmSrchResults.cboResultListChange(Sender: TObject);
@@ -317,9 +353,14 @@ function TfrmSrchResults.SubSetOfResults(JobNum: string;
     end;
     DetailSet := TStringList.Create;
     try
-      DetailSet.Assign(GetIENDetails(SelectedIEN));
+      //kt //codex original --> DetailSet.Assign(GetIENDetails(SelectedIEN));
+      GetIENDetails(SelectedIEN, DetailSet); //kt //codex 11/28/26
       //showmessage('Details are: '+DetailSet.Text);
-      if Piece(DetailSet[0],'^',1)<>'1' then exit;
+      //kt //codex 11/28/26 -- prior code below --
+      //kt //codex original -->       if Piece(DetailSet[0],'^',1)<>'1' then exit;
+      if (DetailSet.Count = 0) or (Piece(DetailSet[0], U, 1) <> '1') then begin //kt //codex 11/28/26 -- begin mod --
+        Exit;
+      end; //kt //codex 11/28/26 -- end mod --
       for i := 1 to DetailSet.Count - 1 do begin
         ItemStr := DetailSet[i];
         FileNumber := Piece(ItemStr,'^',1);
@@ -416,40 +457,76 @@ procedure TfrmSrchResults.btnSelectRecordClick(Sender: TObject);
     end;
   end;
 
-procedure TfrmSrchResults.AssignRecordToStringGrid(Grid: TSortStringGrid;FileNum,IENS:string);
-var RPCResult: string;
-  cmd : string;
-  i : integer;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> procedure TfrmSrchResults.AssignRecordToStringGrid(Grid: TSortStringGrid;FileNum,IENS:string);
+//kt //codex original --> var RPCResult: string;
+//kt //codex original -->   cmd : string;
+//kt //codex original -->   i : integer;
+//kt //codex original --> begin
+//kt //codex original -->   if (IENS='') then exit;
+//kt //codex original -->   RPCBrokerV.remoteprocedure := 'TMG CHANNEL';
+//kt //codex original -->   RPCBrokerV.Param[0].Value := '.X';  // not used
+//kt //codex original -->   RPCBrokerV.param[0].ptype := list;
+//kt //codex original -->   cmd := 'GET ONE RECORD^' + FileNum + '^' + IENS;
+//kt //codex original -->   RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+//kt //codex original -->   //RPCBrokerV.Call;
+//kt //codex original -->   CallBroker;
+//kt //codex original -->   RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+//kt //codex original -->   if piece(RPCResult,'^',1)='-1' then begin
+//kt //codex original -->     ShowMessage('Error returning results: '+Piece(RPCResult,'^',2));
+//kt //codex original -->   end else begin
+//kt //codex original -->     showmessage(RPCBrokerV.Results.Text);
+//kt //codex original -->     // Store the row data
+//kt //codex original -->     for i := 1 to Grid.RowCount - 1 do
+//kt //codex original -->        Grid.Rows[i].Clear;
+//kt //codex original -->     Grid.RowCount := RPCBrokerV.Results.Count;
+//kt //codex original -->     With Grid do Begin
+//kt //codex original -->       for i:=1 to RPCBrokerV.Results.Count-1 do begin
+//kt //codex original -->         //Rows[i].Delimiter := '^';
+//kt //codex original -->         //Rows[i].DelimitedText:=RPCBrokerV.Results[i];
+//kt //codex original -->         Cells[0,i] := piece(RPCBrokerV.Results[i],'^',3);
+//kt //codex original -->         Cells[1,i] := piece(RPCBrokerV.Results[i],'^',5);
+//kt //codex original -->         Cells[2,i] := piece(RPCBrokerV.Results[i],'^',4);
+//kt //codex original -->       end;
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original -->   SetDisplayMode(tdmGrid);
+//kt //codex original --> end;
+procedure TfrmSrchResults.AssignRecordToStringGrid(Grid: TSortStringGrid; FileNum, IENS: string); //kt //codex 11/28/26 -- begin mod --
+var
+  Reply: TStringList;
+  RPCStatus: string;
+  i: Integer;
 begin
-  if (IENS='') then exit;
-  RPCBrokerV.remoteprocedure := 'TMG CHANNEL';
-  RPCBrokerV.Param[0].Value := '.X';  // not used
-  RPCBrokerV.param[0].ptype := list;
-  cmd := 'GET ONE RECORD^' + FileNum + '^' + IENS;
-  RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-  //RPCBrokerV.Call;
-  CallBroker;
-  RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-  if piece(RPCResult,'^',1)='-1' then begin
-    ShowMessage('Error returning results: '+Piece(RPCResult,'^',2));
-  end else begin
-    showmessage(RPCBrokerV.Results.Text);
-    // Store the row data
-    for i := 1 to Grid.RowCount - 1 do
-       Grid.Rows[i].Clear;
-    Grid.RowCount := RPCBrokerV.Results.Count;
-    With Grid do Begin
-      for i:=1 to RPCBrokerV.Results.Count-1 do begin
-        //Rows[i].Delimiter := '^';
-        //Rows[i].DelimitedText:=RPCBrokerV.Results[i];
-        Cells[0,i] := piece(RPCBrokerV.Results[i],'^',3);
-        Cells[1,i] := piece(RPCBrokerV.Results[i],'^',5);
-        Cells[2,i] := piece(RPCBrokerV.Results[i],'^',4);
+  if IENS = '' then begin
+    Exit;
+  end;
+  Reply := TStringList.Create;
+  try
+    SendChannel('GET ONE RECORD', [FileNum, IENS], Reply);
+    if Reply.Count = 0 then begin
+      Exit;
+    end;
+    RPCStatus := Reply[0];
+    if Piece(RPCStatus, U, 1) = '-1' then begin
+      ShowMessage('Error returning results: ' + Piece(RPCStatus, U, 2));
+    end else begin
+      ShowMessage(Reply.Text);
+      for i := 1 to Grid.RowCount - 1 do begin
+        Grid.Rows[i].Clear;
+      end;
+      Grid.RowCount := Reply.Count;
+      for i := 1 to Reply.Count - 1 do begin
+        Grid.Cells[0, i] := Piece(Reply[i], U, 3);
+        Grid.Cells[1, i] := Piece(Reply[i], U, 5);
+        Grid.Cells[2, i] := Piece(Reply[i], U, 4);
       end;
     end;
+  finally
+    Reply.Free;
   end;
   SetDisplayMode(tdmGrid);
-end;
+end; //kt //codex 11/28/26 -- end mod --
 
 end.
 

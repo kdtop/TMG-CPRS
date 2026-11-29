@@ -46,9 +46,12 @@ function DurToQty(DaysSupply: Integer; const UnitStr, SchedStr: string): Integer
 function DefaultDays(const ADrug, UnitStr, SchedStr: string; OI : Integer): Integer;
 function CalcMaxRefills(const Drug: string; Days, OrdItem: Integer; Discharge: Boolean): Integer;
 function ScheduleRequired(OrdItem: Integer; const ARoute, ADrug: string): Boolean;
-function ODForMedsIn: TStrings;
-function ODForMedsOut: TStrings;
-function OIForMed(AnIEN: Integer; ForInpatient: Boolean; HavePI: boolean = True; PKIActive: Boolean = False): TStrings;
+//kt //codex original --> function ODForMedsIn: TStrings;
+procedure ODForMedsIn(Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function ODForMedsOut: TStrings;
+procedure ODForMedsOut(Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function OIForMed(AnIEN: Integer; ForInpatient: Boolean; HavePI: boolean = True; PKIActive: Boolean = False): TStrings;
+procedure OIForMed(Dest: TStrings; AnIEN: Integer; ForInpatient: Boolean; HavePI: Boolean = True; PKIActive: Boolean = False); //kt //codex 11/27/26
 function GetPickupForLocation(const Loc: string): string;
 function QOHasRouteDefined(AQOID: integer): boolean;
 procedure CheckExistingPI(AOrderId: string; var APtI: string);
@@ -93,21 +96,45 @@ begin
 end;
 
 procedure ListForOrderable(var AListIEN, ACount: Integer; const DGrpNm: string);
+var
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWUL FV4DG', [DGrpNm]);
-  AListIEN := StrToIntDef(Piece(RPCBrokerV.Results[0], U, 1), 0);
-  ACount   := StrToIntDef(Piece(RPCBrokerV.Results[0], U, 2), 0);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original --> CallV('ORWUL FV4DG', [DGrpNm]);
+  //kt //codex original --> AListIEN := StrToIntDef(Piece(RPCBrokerV.Results[0], U, 1), 0);
+  //kt //codex original --> ACount := StrToIntDef(Piece(RPCBrokerV.Results[0], U, 2), 0);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWUL FV4DG', [DGrpNm]);
+    AListIEN := StrToIntDef(Piece(BrokerResults[0], U, 1), 0);
+    ACount := StrToIntDef(Piece(BrokerResults[0], U, 2), 0);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure SubsetOfOrderable(Dest: TStringList; Append: Boolean; ListIEN, First, Last: Integer);
 var
   i: Integer;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWUL FVSUB', [ListIEN, First+1, Last+1]);  // M side not 0-based
-  if Append then FastAddStrings(RPCBrokerV.Results, Dest) else
-  begin
-    for i := Pred(RPCBrokerV.Results.Count) downto 0 do Dest.Insert(0, RPCBrokerV.Results[i]);
-  end;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original --> CallV('ORWUL FVSUB', [ListIEN, First+1, Last+1]);
+  //kt //codex original --> if Append then FastAddStrings(RPCBrokerV.Results, Dest) else
+  //kt //codex original -->   for i := Pred(RPCBrokerV.Results.Count) downto 0 do Dest.Insert(0, RPCBrokerV.Results[i]);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWUL FVSUB', [ListIEN, First+1, Last+1]); // M side not 0-based
+    if Append then begin
+      FastAddStrings(BrokerResults, Dest);
+    end else begin
+      for i := Pred(BrokerResults.Count) downto 0 do begin
+        Dest.Insert(0, BrokerResults[i]);
+      end;
+    end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function IndexOfOrderable(ListIEN: Integer; From: string): Integer;
@@ -131,19 +158,41 @@ begin
 end;
 
 procedure ListForQuickOrders(var AListIEN, ACount: Integer; const DGrpNm: string);
+var
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWUL QV4DG', [DGrpNm]);
-  AListIEN := StrToIntDef(Piece(RPCBrokerV.Results[0], U, 1), 0);
-  ACount   := StrToIntDef(Piece(RPCBrokerV.Results[0], U, 2), 0);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original --> CallV('ORWUL QV4DG', [DGrpNm]);
+  //kt //codex original --> AListIEN := StrToIntDef(Piece(RPCBrokerV.Results[0], U, 1), 0);
+  //kt //codex original --> ACount := StrToIntDef(Piece(RPCBrokerV.Results[0], U, 2), 0);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWUL QV4DG', [DGrpNm]);
+    AListIEN := StrToIntDef(Piece(BrokerResults[0], U, 1), 0);
+    ACount := StrToIntDef(Piece(BrokerResults[0], U, 2), 0);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure SubsetOfQuickOrders(Dest: TStringList; AListIEN, First, Last: Integer);
 var
   i: Integer;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
- CallV('ORWUL QVSUB', [AListIEN,'','']);
- for i := 0 to RPCBrokerV.Results.Count -1 do
-   Dest.Add(RPCBrokerV.Results[i]);
+ //kt //codex 11/27/26 -- prior code below --
+ //kt //codex original --> CallV('ORWUL QVSUB', [AListIEN,'','']);
+ //kt //codex original --> for i := 0 to RPCBrokerV.Results.Count -1 do
+ //kt //codex original -->   Dest.Add(RPCBrokerV.Results[i]);
+ BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+ try
+   tCallV(BrokerResults, 'ORWUL QVSUB', [AListIEN,'','']);
+   for i := 0 to BrokerResults.Count - 1 do begin
+     Dest.Add(BrokerResults[i]);
+   end;
+ finally
+   BrokerResults.Free;
+ end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function IndexOfQuickOrder(AListIEN: Integer; From: string): Integer;
@@ -166,8 +215,9 @@ var
   PtType: Char;
 begin
   if ForInpatient then PtType := 'I' else PtType := 'O';
-  CallV('ORWDPS1 FORMALT', [AnIEN, PtType]);
-  FastAssign(RPCBrokerV.Results, AList);
+  //kt //codex original --> CallV('ORWDPS1 FORMALT', [AnIEN, PtType]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, AList);
+  tCallV(AList, 'ORWDPS1 FORMALT', [AnIEN, PtType]); //kt //codex 11/27/26
 end;
 
 procedure LoadFormularyAltDose(AList: TStringList; DispDrug, OI: Integer; ForInpatient: Boolean);
@@ -175,8 +225,9 @@ var
   PtType: Char;
 begin
   if ForInpatient then PtType := 'I' else PtType := 'O';
-  CallV('ORWDPS1 DOSEALT', [DispDrug, OI, PtType]);
-  FastAssign(RPCBrokerV.Results, AList);
+  //kt //codex original --> CallV('ORWDPS1 DOSEALT', [DispDrug, OI, PtType]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, AList);
+  tCallV(AList, 'ORWDPS1 DOSEALT', [DispDrug, OI, PtType]); //kt //codex 11/27/26
 end;
 
 procedure LoadAdminInfo(const Schedule: string; OrdItem: Integer; var StartText: string;
@@ -201,22 +252,25 @@ end;
 procedure LoadSchedules(Dest: TStrings; IsInptDlg: boolean);
 begin
   // if uMedSchedules = nil then CallV('ORWDPS ALLSCHD', [nil]); uMedSchedules.Assign(...);
-  CallV('ORWDPS1 SCHALL', [patient.dfn, patient.location]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWDPS1 SCHALL', [patient.dfn, patient.location]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWDPS1 SCHALL', [patient.dfn, patient.location]); //kt //codex 11/27/26
   If (Dest.IndexOfName('OTHER') < 0) and IsInptDlg then
     Dest.Add('OTHER');
 end;
 
 procedure LoadAllIVRoutes(Dest: TStrings);
 begin
-  CallV('ORWDPS32 ALLIVRTE', []);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWDPS32 ALLIVRTE', []);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWDPS32 ALLIVRTE', []); //kt //codex 11/27/26
 end;
 
 procedure LoadDosageFormIVRoutes(Dest: TStrings; OrderIDs: TStringList);
 begin
-  CallV('ORWDPS33 IVDOSFRM', [OrderIDs, False]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWDPS33 IVDOSFRM', [OrderIDs, False]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWDPS33 IVDOSFRM', [OrderIDs, False]); //kt //codex 11/27/26
 end;
 
 function GetDefaultAddFreq(OID: integer): string;
@@ -227,8 +281,9 @@ end;
 procedure LoadDOWSchedules(Dest: TStrings);
 begin
   // if uMedSchedules = nil then CallV('ORWDPS ALLSCHD', [nil]); uMedSchedules.Assign(...);
-  CallV('ORWDPS1 DOWSCH', [patient.dfn, patient.location]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWDPS1 DOWSCH', [patient.dfn, patient.location]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWDPS1 DOWSCH', [patient.dfn, patient.location]); //kt //codex 11/27/26
 end;
 
 function QtyToDays(Quantity: Double;   const UnitsPerDose, Schedule, Duration, Drug: string): Integer;
@@ -266,32 +321,66 @@ begin
   Result := sCallV('ORWDPS2 SCHREQ', [OrdItem, ARoute, ADrug]) = '1';
 end;
 
-function ODForMedsIn: TStrings;
-{ Returns init values for inpatient meds dialog.  The results must be used immediately. }
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function ODForMedsIn: TStrings;
+//kt //codex original --> { Returns init values for inpatient meds dialog.  The results must be used immediately. }
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWDPS1 ODSLCT', [PST_UNIT_DOSE, Patient.DFN, Encounter.Location]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure ODForMedsIn(Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORWDPS1 ODSLCT', [PST_UNIT_DOSE, Patient.DFN, Encounter.Location]);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORWDPS1 ODSLCT', [PST_UNIT_DOSE, Patient.DFN, Encounter.Location]);
+end; //kt //codex 11/27/26 -- end mod --
 
-function ODForMedsOut: TStrings;
-{ Returns init values for outpatient meds dialog.  The results must be used immediately. }
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function ODForMedsOut: TStrings;
+//kt //codex original --> { Returns init values for outpatient meds dialog.  The results must be used immediately. }
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWDPS1 ODSLCT', [PST_OUTPATIENT, Patient.DFN, Encounter.Location]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure ODForMedsOut(Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORWDPS1 ODSLCT', [PST_OUTPATIENT, Patient.DFN, Encounter.Location]);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORWDPS1 ODSLCT', [PST_OUTPATIENT, Patient.DFN, Encounter.Location]);
+end; //kt //codex 11/27/26 -- end mod --
 
-function OIForMed(AnIEN: Integer; ForInpatient: Boolean; HavePI: Boolean; PKIActive: Boolean): TStrings;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function OIForMed(AnIEN: Integer; ForInpatient: Boolean; HavePI: Boolean; PKIActive: Boolean): TStrings;
+//kt //codex original --> var
+//kt //codex original -->   PtType: Char;
+//kt //codex original -->   NeedPI: Char;
+//kt //codex original -->   IsPKIActive: Char;
+//kt //codex original --> begin
+//kt //codex original -->   if HavePI then NeedPI := 'Y' else NeedPI := 'N';
+//kt //codex original -->   if ForInpatient then PtType := 'U' else PtType := 'O';
+//kt //codex original -->   if PKIActive then IsPKIActive := 'Y' else IsPKIActive := 'N';
+//kt //codex original -->   CallV('ORWDPS2 OISLCT', [AnIEN, PtType, Patient.DFN, NeedPI, IsPKIActive]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure OIForMed(Dest: TStrings; AnIEN: Integer; ForInpatient, HavePI, PKIActive: Boolean); //kt //codex 11/27/26 -- begin mod --
 var
   PtType: Char;
   NeedPI: Char;
   IsPKIActive: Char;
 begin
-  if HavePI then NeedPI := 'Y' else NeedPI := 'N';
-  if ForInpatient then PtType := 'U' else PtType := 'O';
-  if PKIActive then IsPKIActive := 'Y' else IsPKIActive := 'N';
-  CallV('ORWDPS2 OISLCT', [AnIEN, PtType, Patient.DFN, NeedPI, IsPKIActive]);
-  Result := RPCBrokerV.Results;
-end;
+  if HavePI then begin
+    NeedPI := 'Y';
+  end else begin
+    NeedPI := 'N';
+  end;
+  if ForInpatient then begin
+    PtType := 'U';
+  end else begin
+    PtType := 'O';
+  end;
+  if PKIActive then begin
+    IsPKIActive := 'Y';
+  end else begin
+    IsPKIActive := 'N';
+  end;
+  tCallV(Dest, 'ORWDPS2 OISLCT', [AnIEN, PtType, Patient.DFN, NeedPI, IsPKIActive]);
+end; //kt //codex 11/27/26 -- end mod --
 
 function GetPickupForLocation(const Loc: string): string;
 begin
@@ -314,6 +403,7 @@ function PassDrugTest(OI: integer; OrderType: string; InptOrder: boolean; CheckF
 var
 MessCap, MessText: string;
 i: integer;
+BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   result := false;
   MessText := '';
@@ -321,16 +411,34 @@ begin
   uDrugHasMaxData.MaxSupply := 0;
   uDrugHasMaxData.MaxQuantity := 0;
   uDrugHasMaxData.MaxRefills := 0;
-  CallV('ORALWORD ALLWORD', [Patient.DFN, OI, OrderType, Encounter.Provider]);
-  for i := 0 to RPCBrokerV.Results.Count -1 do
-    begin
-      if i = 0 then
-        begin
-          MessCap := Piece(RPCBrokerV.Results.strings[i],U,1);
-          if Piece(RPCBrokerV.Results.strings[i],U,2) = '1' then uDrugHasMaxData.CaptureMaxData := True;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original --> CallV('ORALWORD ALLWORD', [Patient.DFN, OI, OrderType, Encounter.Provider]);
+  //kt //codex original --> for i := 0 to RPCBrokerV.Results.Count -1 do
+  //kt //codex original --> begin
+  //kt //codex original --> if i = 0 then
+  //kt //codex original --> begin
+  //kt //codex original --> MessCap := Piece(RPCBrokerV.Results.strings[i],U,1);
+  //kt //codex original --> if Piece(RPCBrokerV.Results.strings[i],U,2) = '1' then uDrugHasMaxData.CaptureMaxData := True;
+  //kt //codex original --> end;
+  //kt //codex original --> if i >0 then MessText := MessText + RPCBrokerV.Results.Strings[i] + CRLF;
+  //kt //codex original --> end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORALWORD ALLWORD', [Patient.DFN, OI, OrderType, Encounter.Provider]);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      if i = 0 then begin
+        MessCap := Piece(BrokerResults.Strings[i], U, 1);
+        if Piece(BrokerResults.Strings[i], U, 2) = '1' then begin
+          uDrugHasMaxData.CaptureMaxData := True;
         end;
-      if i >0 then MessText := MessText + RPCBrokerV.Results.Strings[i] + CRLF;
+      end;
+      if i > 0 then begin
+        MessText := MessText + BrokerResults.Strings[i] + CRLF;
+      end;
     end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   if CheckForClozapineOnly = True then
     begin
       Result := uDrugHasMaxData.CaptureMaxData = True;
@@ -344,10 +452,24 @@ begin
           uDrugHasMaxData.CaptureMaxData := false;
           if uInpatientClozapineText.dispText = '' then
             begin
-              CallV('ORDDPAPI CLOZMSG', []);
-              for i := 0 to RPCBrokerV.Results.Count -1 do
-                 if i = 0 then uInpatientClozapineText.dispText := RPCBrokerV.Results.Strings[i]
-                 else uInpatientClozapineText.dispText := uInpatientClozapineText.dispText + CRLF + RPCBrokerV.Results.Strings[i];
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original --> CallV('ORDDPAPI CLOZMSG', []);
+  //kt //codex original --> for i := 0 to RPCBrokerV.Results.Count -1 do
+  //kt //codex original --> if i = 0 then uInpatientClozapineText.dispText := RPCBrokerV.Results.Strings[i]
+  //kt //codex original --> else uInpatientClozapineText.dispText := uInpatientClozapineText.dispText + CRLF + RPCBrokerV.Results.Strings[i];
+              BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+              try
+                tCallV(BrokerResults, 'ORDDPAPI CLOZMSG', []);
+                for i := 0 to BrokerResults.Count - 1 do begin
+                  if i = 0 then begin
+                    uInpatientClozapineText.dispText := BrokerResults.Strings[i];
+                  end else begin
+                    uInpatientClozapineText.dispText := uInpatientClozapineText.dispText + CRLF + BrokerResults.Strings[i];
+                  end;
+                end;
+              finally
+                BrokerResults.Free;
+              end; //kt //codex 11/27/26 -- end mod --
             end;
           if uInpatientClozapineText.dispText <> '' then infoBox(uInpatientClozapineText.dispText, 'Inpatient Drug Warning', MB_OK);
         end;
@@ -359,13 +481,28 @@ end;
 function AdminTimeHelpText(): string;
 var
 i: integer;
+BrokerResults: TStringList; //kt //codex 11/27/26
 begin
       if uAdminTimeHelpText.HelpText = '' then
        begin
-          CallV('ORDDPAPI ADMTIME',[]);
-          for I := 0 to RPCBrokerV.Results.Count - 1 do
-            if I = 0 then uAdminTimeHelpText.HelpText := RPCBrokerV.Results.Strings[i]
-            else uAdminTimeHelpText.HelpText := uAdminTimeHelpText.HelpText + CRLF +RPCBrokerV.Results.Strings[i];
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original --> CallV('ORDDPAPI ADMTIME',[]);
+  //kt //codex original --> for I := 0 to RPCBrokerV.Results.Count - 1 do
+  //kt //codex original --> if I = 0 then uAdminTimeHelpText.HelpText := RPCBrokerV.Results.Strings[i]
+  //kt //codex original --> else uAdminTimeHelpText.HelpText := uAdminTimeHelpText.HelpText + CRLF +RPCBrokerV.Results.Strings[i];
+          BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+          try
+            tCallV(BrokerResults, 'ORDDPAPI ADMTIME', []);
+            for i := 0 to BrokerResults.Count - 1 do begin
+              if i = 0 then begin
+                uAdminTimeHelpText.HelpText := BrokerResults.Strings[i];
+              end else begin
+                uAdminTimeHelpText.HelpText := uAdminTimeHelpText.HelpText + CRLF + BrokerResults.Strings[i];
+              end;
+            end;
+          finally
+            BrokerResults.Free;
+          end; //kt //codex 11/27/26 -- end mod --
        end;
    Result := uAdminTimeHelpText.helpText
 end;

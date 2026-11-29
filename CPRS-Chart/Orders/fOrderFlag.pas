@@ -117,8 +117,17 @@ end;
 
 procedure TfrmFlagOrder.cboAlertRecipientNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-   cboAlertRecipient.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+   //kt //codex original --> cboAlertRecipient.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+   BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+   try
+     SubSetOfPersons(StartFrom, Direction, BrokerResults);
+     cboAlertRecipient.ForDataUse(BrokerResults);
+   finally
+     BrokerResults.Free;
+   end; //kt //codex 11/27/26 -- end mod --
 end;
 
 end.

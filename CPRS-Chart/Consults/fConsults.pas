@@ -1528,9 +1528,18 @@ end;
 
 procedure TfrmConsults.NewPersonNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    (Sender as TORComboBox).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmConsults.memResultChange(Sender: TObject);
@@ -2782,6 +2791,7 @@ procedure TfrmConsults.lstNotesClick(Sender: TObject);
 { loads the text for the selected note or displays the editing panel for the selected note }
 var
   x: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
   Note: TStrings;      //kt
   //Editing: boolean;  //kt
   Mode : TViewModeSet; //kt
@@ -2816,7 +2826,14 @@ begin
       pnlRead.BringToFront;
       memConsult.TabStop := True;
       if Copy(Piece(lstNotes.ItemID, ';', 2), 1, 4)= 'MCAR' then begin
-        QuickCopy(GetDetailedMedicineResults(lstNotes.ItemID), memConsult);
+        //kt //codex original --> QuickCopy(GetDetailedMedicineResults(lstNotes.ItemID), memConsult);
+        BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+        try
+          GetDetailedMedicineResults(lstNotes.ItemID, BrokerResults);
+          QuickCopy(BrokerResults, memConsult);
+        finally
+          BrokerResults.Free;
+        end; //kt //codex 11/27/26 -- end mod --
         x := Piece(Piece(Piece(lstNotes.ItemID, ';', 2), '(', 2), ',', 1) + ';' + Piece(lstNotes.ItemID, ';', 1);
         x := 'MED^' + x;
         SetPiece(x, U, 10, Piece(lstNotes.Items[lstNotes.ItemIndex], U, 11));
@@ -3100,6 +3117,7 @@ end;
 procedure TfrmConsults.mnuActDisplaySF513Click(Sender: TObject);
 var
   Saved: boolean;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
   if lstConsults.ItemIEN = 0 then exit;
@@ -3110,12 +3128,29 @@ begin
   end;
   lstNotes.ItemIndex := -1 ;
   with lstConsults do
-    if ItemIEN > 0 then ReportBox(ShowSF513(ItemIEN),DisplayText[ItemIndex], False)
-    else
-    begin
-      if ItemIEN = 0 then InfoBox(TX_NOCONSULT, TX_NOCSLT_CAP, MB_OK);
-      if lstNotes.ItemIEN < 0 then InfoBox(TX_NOPRT_NEW, TX_NOPRT_NEW_CAP, MB_OK);
-    end;
+    //kt //codex 11/27/26 -- prior code below --
+    //kt //codex original --> if ItemIEN > 0 then ReportBox(ShowSF513(ItemIEN),DisplayText[ItemIndex], False)
+    //kt //codex original --> else
+    //kt //codex original --> begin
+    //kt //codex original --> if ItemIEN = 0 then InfoBox(TX_NOCONSULT, TX_NOCSLT_CAP, MB_OK);
+    //kt //codex original --> if lstNotes.ItemIEN < 0 then InfoBox(TX_NOPRT_NEW, TX_NOPRT_NEW_CAP, MB_OK);
+    //kt //codex original --> end;
+    if ItemIEN > 0 then begin //kt //codex 11/27/26 -- begin mod --
+      BrokerResults := TStringList.Create;
+      try
+        ShowSF513(ItemIEN, BrokerResults);
+        ReportBox(BrokerResults, DisplayText[ItemIndex], False);
+      finally
+        BrokerResults.Free;
+      end;
+    end else begin
+      if ItemIEN = 0 then begin
+        InfoBox(TX_NOCONSULT, TX_NOCSLT_CAP, MB_OK);
+      end;
+      if lstNotes.ItemIEN < 0 then begin
+        InfoBox(TX_NOPRT_NEW, TX_NOPRT_NEW_CAP, MB_OK);
+      end;
+    end; //kt //codex 11/27/26 -- end mod --
   SetResultMenus;
 end;
 
@@ -3326,9 +3361,18 @@ begin
   with lstNotes do
     begin
       if not LockConsultRequestAndNote(ItemIEN) then Exit;
-      Exclusions := GetCurrentSigners(ItemIEN);
-      ARefDate := StrToFloat(Piece(Items[ItemIndex], U, 3));
-      SelectAdditionalSigners(Font.Size, ItemIEN, SigAction, Exclusions, SignerList, CT_CONSULTS, ARefDate);
+      //kt //codex 11/27/26 -- prior code below --
+      //kt //codex original -->       Exclusions := GetCurrentSigners(ItemIEN);
+      //kt //codex original -->       ARefDate := StrToFloat(Piece(Items[ItemIndex], U, 3));
+      //kt //codex original -->       SelectAdditionalSigners(Font.Size, ItemIEN, SigAction, Exclusions, SignerList, CT_CONSULTS, ARefDate);
+      Exclusions := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+      try
+        GetCurrentSigners(ItemIEN, Exclusions);
+        ARefDate := StrToFloat(Piece(Items[ItemIndex], U, 3));
+        SelectAdditionalSigners(Font.Size, ItemIEN, SigAction, Exclusions, SignerList, CT_CONSULTS, ARefDate);
+      finally
+        Exclusions.Free;
+      end; //kt //codex 11/27/26 -- end mod --
     end;
   with SignerList do
     begin
@@ -4986,7 +5030,8 @@ begin
   if NoteIEN <= 0 then exit;
   Signers := TStringList.Create;
   try
-    FastAssign(GetCurrentSigners(NoteIEN), Signers);
+    //kt //codex original --> FastAssign(GetCurrentSigners(NoteIEN), Signers);
+    GetCurrentSigners(NoteIEN, Signers); //kt //codex 11/27/26
     for i := 0 to Signers.Count - 1 do
       if Piece(Signers[i], U, 1) = IntToStr(User.DUZ) then
         begin

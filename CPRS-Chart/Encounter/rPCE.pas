@@ -144,7 +144,8 @@ procedure AddProbsToDiagnoses;
 //GAF
 function GAFOK: boolean;
 function MHClinic(const Location: integer): boolean;
-procedure RecentGAFScores(const Limit: integer);
+//kt //codex original --> procedure RecentGAFScores(const Limit: integer);
+procedure RecentGAFScores(const Limit: integer; Dest: TStrings); //kt //codex 11/27/26
 function SaveGAFScore(const Score: integer; GAFDate: TFMDateTime; Staff: Int64): boolean;
 function GAFURL: string;
 function MHTestsOK: boolean;
@@ -294,14 +295,22 @@ begin
     ExtInt := 1
   else
     ExtInt := 0;
-  if (LexApp = LX_ICD) and AExtend and AI10Active then
-    CallV('TMG ORWLEX GETI10DX', [x, ADate])    //TMG 4/11/2024 THIS WAS ORWLEX GETI10DX
-  //kt TO DO, INSERT WEDGE FOR CPT LOOKUP
-  else if (LexApp = LX_CPT) then   //kt added this block
-    CallV('TMG CPRS GET CPT', [x, ADate])
-  else
-    CallV('ORWPCE4 LEX', [x, CodeSys, ADate, ExtInt, True]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original --> if (LexApp = LX_ICD) and AExtend and AI10Active then
+  //kt //codex original --> CallV('TMG ORWLEX GETI10DX', [x, ADate])    //TMG 4/11/2024 THIS WAS ORWLEX GETI10DX
+  //kt //codex original --> //kt TO DO, INSERT WEDGE FOR CPT LOOKUP
+  //kt //codex original --> else if (LexApp = LX_CPT) then   //kt added this block
+  //kt //codex original --> CallV('TMG CPRS GET CPT', [x, ADate])
+  //kt //codex original --> else
+  //kt //codex original --> CallV('ORWPCE4 LEX', [x, CodeSys, ADate, ExtInt, True]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  if (LexApp = LX_ICD) and AExtend and AI10Active then begin //kt //codex 11/27/26 -- begin mod --
+    tCallV(Dest, 'TMG ORWLEX GETI10DX', [x, ADate]);
+  end else if LexApp = LX_CPT then begin
+    tCallV(Dest, 'TMG CPRS GET CPT', [x, ADate]);
+  end else begin
+    tCallV(Dest, 'ORWPCE4 LEX', [x, CodeSys, ADate, ExtInt, True]);
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 //TODO: Code for I10 mapped alternatives - remove if not reinstated as requirement
@@ -483,18 +492,34 @@ begin
     uVTypeForLoc.Clear;
     if Location = 0 then Exit;
     SectionName := '';
-    CallV('ORWPCE VISIT', [Location, EncDt]);
-    with RPCBrokerV do for i := 0 to Results.Count - 1 do
-    begin
-      x := Results[i];
-      if CharAt(x, 1) = U then begin
-        SectionName := Piece(x, U, 2)
-      //kt end else uVTypeForLoc.Add(Piece(x, U, 1) + U + SectionName + U + Piece(x, U, 2));
-      end else begin
-        Value := Piece(x, U, 1) + U + SectionName + U + Piece(x, U, 2);  //kt done for debugging to see Value at runtime.
-        uVTypeForLoc.Add(Value);   //Fmt:  <CPT Code>^<Section Name>^<Narrative>  //kt
+    //kt //codex 11/27/26 -- prior code below --
+    //kt //codex original --> CallV('ORWPCE VISIT', [Location, EncDt]);
+    //kt //codex original --> with RPCBrokerV do for i := 0 to Results.Count - 1 do
+    //kt //codex original --> begin
+    //kt //codex original --> x := Results[i];
+    //kt //codex original --> if CharAt(x, 1) = U then begin
+    //kt //codex original --> SectionName := Piece(x, U, 2)
+    //kt //codex original --> //kt end else uVTypeForLoc.Add(Piece(x, U, 1) + U + SectionName + U + Piece(x, U, 2));
+    //kt //codex original --> end else begin
+    //kt //codex original --> Value := Piece(x, U, 1) + U + SectionName + U + Piece(x, U, 2);  //kt done for debugging to see Value at runtime.
+    //kt //codex original --> uVTypeForLoc.Add(Value);   //Fmt:  <CPT Code>^<Section Name>^<Narrative>  //kt
+    //kt //codex original --> end;
+    //kt //codex original --> end;
+    SL := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      tCallV(SL, 'ORWPCE VISIT', [Location, EncDt]);
+      for i := 0 to SL.Count - 1 do begin
+        x := SL[i];
+        if CharAt(x, 1) = U then begin
+          SectionName := Piece(x, U, 2);
+        end else begin
+          Value := Piece(x, U, 1) + U + SectionName + U + Piece(x, U, 2);
+          uVTypeForLoc.Add(Value);
+        end;
       end;
-    end;
+    finally
+      SL.Free;
+    end; //kt //codex 11/27/26 -- end mod --
     uVTypeLastLoc := Location;
     uVTypeLastDate := EncDt;
 
@@ -779,23 +804,41 @@ var
   i, idx: integer;
   s, ModIEN: string;
   EncDt: TFMDateTime;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   if not Assigned(uModifiers) then exit;
   EncDT := Trunc(uEncPCEData.VisitDateTime);
   idx := uModifiers.IndexOfPiece(CPTCodeHeader + CPTCode, ';', 1);
   if idx < 0 then begin
-    //kt CallV('ORWPCE CPTMODS', [CPTCode, EncDt]);
-    CallV('TMG ORWPCE CPTMODS', [CPTCode, EncDt]);   //kt
-    s := CPTCodeHeader + CPTCode + ';' + IntToStr(RPCBrokerV.Results.Count) + ';' + U;
-    for i := 0 to RPCBrokerV.Results.Count - 1 do begin
-      ModIEN := piece(RPCBrokerV.Results[i], U, 1);
-      idx := uModifiers.IndexOfPiece(ModIEN);
-      if idx < 0 then begin
-        idx := uModifiers.Add(MixedCaseModifier(RPCBrokerV.Results[i]));
+    //kt //codex 11/27/26 -- prior code below --
+    //kt //codex original --> //kt CallV('ORWPCE CPTMODS', [CPTCode, EncDt]);
+    //kt //codex original --> CallV('TMG ORWPCE CPTMODS', [CPTCode, EncDt]);   //kt
+    //kt //codex original --> s := CPTCodeHeader + CPTCode + ';' + IntToStr(RPCBrokerV.Results.Count) + ';' + U;
+    //kt //codex original --> for i := 0 to RPCBrokerV.Results.Count - 1 do begin
+    //kt //codex original --> ModIEN := piece(RPCBrokerV.Results[i], U, 1);
+    //kt //codex original --> idx := uModifiers.IndexOfPiece(ModIEN);
+    //kt //codex original --> if idx < 0 then begin
+    //kt //codex original --> idx := uModifiers.Add(MixedCaseModifier(RPCBrokerV.Results[i]));
+    //kt //codex original --> end;
+    //kt //codex original --> s := s + IntToStr(idx) + U;
+    //kt //codex original --> end;
+    //kt //codex original --> idx := uModifiers.Add(s);
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      tCallV(BrokerResults, 'TMG ORWPCE CPTMODS', [CPTCode, EncDt]);
+      s := CPTCodeHeader + CPTCode + ';' + IntToStr(BrokerResults.Count) + ';' + U;
+      for i := 0 to BrokerResults.Count - 1 do begin
+        ModIEN := Piece(BrokerResults[i], U, 1);
+        idx := uModifiers.IndexOfPiece(ModIEN);
+        if idx < 0 then begin
+          idx := uModifiers.Add(MixedCaseModifier(BrokerResults[i]));
+        end;
+        s := s + IntToStr(idx) + U;
       end;
-      s := s + IntToStr(idx) + U;
-    end;
-    idx := uModifiers.Add(s);
+      idx := uModifiers.Add(s);
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
   end;
   Result := uModifiers[idx]; //e.g. '<@>99214;42;^0^1^2^3^4^5^6^7^8^9^10^11^12^13^14^15^16^17^18^19^20^21^22^23^24^25^26^27^28^29^30^31^32^33^34^35^36^37^38^39^40^41^'
 end;
@@ -1230,30 +1273,57 @@ end;
 procedure ListSCDisabilities(Dest: TStrings);
 { return text listing a patient's rated disabilities and % service connected }
 begin
-  CallV('ORWPCE SCDIS', [Patient.DFN]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWPCE SCDIS', [Patient.DFN]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWPCE SCDIS', [Patient.DFN]); //kt //codex 11/27/26
 end;
 
 procedure LoadPCEDataForNote(Dest: TStrings; ANoteIEN: Integer; VStr: string);
 begin
-  if(ANoteIEN < 1) then
-    CallV('ORWPCE PCE4NOTE', [ANoteIEN, Patient.DFN, VStr])
-  else
-    CallV('ORWPCE PCE4NOTE', [ANoteIEN]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original --> if(ANoteIEN < 1) then
+  //kt //codex original -->   CallV('ORWPCE PCE4NOTE', [ANoteIEN, Patient.DFN, VStr])
+  //kt //codex original --> else
+  //kt //codex original -->   CallV('ORWPCE PCE4NOTE', [ANoteIEN]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  if ANoteIEN < 1 then begin //kt //codex 11/27/26 -- begin mod --
+    tCallV(Dest, 'ORWPCE PCE4NOTE', [ANoteIEN, Patient.DFN, VStr]);
+  end else begin
+    tCallV(Dest, 'ORWPCE PCE4NOTE', [ANoteIEN]);
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function GetVisitIEN(NoteIEN: Integer): string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> if(NoteIEN < 1) then
+//kt //codex original --> CallV('ORWPCE GET VISIT', [NoteIEN, Patient.DFN, Encounter.VisitStr])
+//kt //codex original --> else
+//kt //codex original --> CallV('ORWPCE GET VISIT', [NoteIEN]);
+//kt //codex original --> if(RPCBrokerV.Results.Count > 0) then
+//kt //codex original --> Result := RPCBrokerV.Results[0]
+//kt //codex original --> else
+//kt //codex original --> Result := '0';
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  if(NoteIEN < 1) then
-    CallV('ORWPCE GET VISIT', [NoteIEN, Patient.DFN, Encounter.VisitStr])
-  else
-    CallV('ORWPCE GET VISIT', [NoteIEN]);
-  if(RPCBrokerV.Results.Count > 0) then
-    Result := RPCBrokerV.Results[0]
-  else
-    Result := '0';
-end;
+  BrokerResults := TStringList.Create;
+  try
+    if NoteIEN < 1 then begin
+      tCallV(BrokerResults, 'ORWPCE GET VISIT', [NoteIEN, Patient.DFN, Encounter.VisitStr]);
+    end else begin
+      tCallV(BrokerResults, 'ORWPCE GET VISIT', [NoteIEN]);
+    end;
+    if BrokerResults.Count > 0 then begin
+      Result := BrokerResults[0];
+    end else begin
+      Result := '0';
+    end;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 //kt procedure SavePCEData(PCEList: TStringList; ANoteIEN, ALocation: integer);
 procedure SavePCEData(PCEList: TStringList; ANoteIEN, ALocation: integer; ForceForegroundSave : boolean = false);  //kt added ForceForegroundSave
@@ -1267,6 +1337,7 @@ function DataHasCPTCodes(AList: TStrings): boolean;
 var
   i: integer;
   vl: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 
 begin
   if(not assigned(uHasCPT)) then
@@ -1287,30 +1358,46 @@ begin
     else
       inc(i);
   end;
-  if(AList.Count > 0) then
-  begin
-    with RPCBrokerV do
-    begin
-      ClearParameters := True;
-      RemoteProcedure := 'ORWPCE HASCPT';
-      Param[0].PType := list;
-      with Param[0] do
-      begin
-        for i := 0 to AList.Count-1 do
-          Mult[inttostr(i+1)] := AList[i];
-      end;
-      CallBroker;
-      for i := 0 to RPCBrokerV.Results.Count-1 do
-      begin
-        if(Piece(RPCBrokerV.Results[i],'=',2) = '1') then
-        begin
-          Result := TRUE;
-          break;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original --> if(AList.Count > 0) then
+  //kt //codex original --> begin
+  //kt //codex original --> with RPCBrokerV do
+  //kt //codex original --> begin
+  //kt //codex original --> ClearParameters := True;
+  //kt //codex original --> RemoteProcedure := 'ORWPCE HASCPT';
+  //kt //codex original --> Param[0].PType := list;
+  //kt //codex original --> with Param[0] do
+  //kt //codex original --> begin
+  //kt //codex original --> for i := 0 to AList.Count-1 do
+  //kt //codex original --> Mult[inttostr(i+1)] := AList[i];
+  //kt //codex original --> end;
+  //kt //codex original --> CallBroker;
+  //kt //codex original --> for i := 0 to RPCBrokerV.Results.Count-1 do
+  //kt //codex original --> begin
+  //kt //codex original --> if(Piece(RPCBrokerV.Results[i],'=',2) = '1') then
+  //kt //codex original --> begin
+  //kt //codex original --> Result := TRUE;
+  //kt //codex original --> break;
+  //kt //codex original --> end;
+  //kt //codex original --> end;
+  //kt //codex original --> FastAddStrings(RPCBrokerV.Results, uHasCPT);
+  //kt //codex original --> end;
+  //kt //codex original --> end;
+  if AList.Count > 0 then begin //kt //codex 11/27/26 -- begin mod --
+    BrokerResults := TStringList.Create;
+    try
+      tCallV(BrokerResults, 'ORWPCE HASCPT', [AList]);
+      for i := 0 to BrokerResults.Count - 1 do begin
+        if Piece(BrokerResults[i], '=', 2) = '1' then begin
+          Result := True;
+          Break;
         end;
       end;
-      FastAddStrings(RPCBrokerV.Results, uHasCPT);
+      FastAddStrings(BrokerResults, uHasCPT);
+    finally
+      BrokerResults.Free;
     end;
-  end;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function GetAskPCE(Loc: integer): TAskPCE;
@@ -1331,14 +1418,28 @@ end;
 
 {-----------------------------------------------------------------------------}
 function CheckActivePerson(provider:String;DateTime:TFMDateTime): boolean;
-var
-  RetVal: String;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original --> RetVal: String;
+//kt //codex original --> begin
+//kt //codex original --> Callv('ORWPCE ACTIVE PROV',[provider,FloatToStr(DateTime)]);
+//kt //codex original --> retval := RPCBrokerV.Results[0];
+//kt //codex original --> if StrToInt(RetVal) = 1 then result := true
+//kt //codex original --> else result := false;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  RetVal: string;
+  BrokerResults: TStringList;
 begin
-  Callv('ORWPCE ACTIVE PROV',[provider,FloatToStr(DateTime)]);
-  retval := RPCBrokerV.Results[0];
-  if StrToInt(RetVal) = 1 then result := true
-  else result := false;
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWPCE ACTIVE PROV', [provider, FloatToStr(DateTime)]);
+    RetVal := BrokerResults[0];
+    Result := StrToInt(RetVal) = 1;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function ForcePCEEntry(Loc: integer): boolean;
 begin
@@ -1355,6 +1456,7 @@ procedure LoadcboOther(Dest: TStrings; Location, fOtherApp: Integer);
 var
   IEN, RPC: string;
   TmpSL: TORStringList;
+  BrokerResults: TStringList; //kt //codex 11/27/26
   i, j, idx, typ: integer;
 
 begin
@@ -1380,27 +1482,51 @@ begin
       end
       else
         tCallV(TmpSL,RPC,[idx]);
-      CallV('ORWPCE GET EXCLUDED', [Location, Typ]);
-      for i := 0 to RPCBrokerV.Results.Count-1 do
-      begin
-        IEN := piece(RPCBrokerV.Results[i],U,2);
-        idx := TmpSL.IndexOfPiece(IEN);
-        if idx >= 0 then
-        begin
-          TmpSL.Delete(idx);
-          if fOtherApp = PCE_HF then
-          begin
-            j := 0;
-            while (j < TmpSL.Count) do
-            begin
-              if IEN = Piece(TmpSL[J],U,4) then
-                TmpSL.Delete(j)
-              else
-                inc(j);
+      //kt //codex 11/27/26 -- prior code below --
+      //kt //codex original --> CallV('ORWPCE GET EXCLUDED', [Location, Typ]);
+      //kt //codex original --> for i := 0 to RPCBrokerV.Results.Count-1 do
+      //kt //codex original --> begin
+      //kt //codex original --> IEN := piece(RPCBrokerV.Results[i],U,2);
+      //kt //codex original --> idx := TmpSL.IndexOfPiece(IEN);
+      //kt //codex original --> if idx >= 0 then
+      //kt //codex original --> begin
+      //kt //codex original --> TmpSL.Delete(idx);
+      //kt //codex original --> if fOtherApp = PCE_HF then
+      //kt //codex original --> begin
+      //kt //codex original --> j := 0;
+      //kt //codex original --> while (j < TmpSL.Count) do
+      //kt //codex original --> begin
+      //kt //codex original --> if IEN = Piece(TmpSL[J],U,4) then
+      //kt //codex original --> TmpSL.Delete(j)
+      //kt //codex original --> else
+      //kt //codex original --> inc(j);
+      //kt //codex original --> end;
+      //kt //codex original --> end;
+      //kt //codex original --> end;
+      //kt //codex original --> end;
+      BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+      try
+        tCallV(BrokerResults, 'ORWPCE GET EXCLUDED', [Location, Typ]);
+        for i := 0 to BrokerResults.Count - 1 do begin
+          IEN := Piece(BrokerResults[i], U, 2);
+          idx := TmpSL.IndexOfPiece(IEN);
+          if idx >= 0 then begin
+            TmpSL.Delete(idx);
+            if fOtherApp = PCE_HF then begin
+              j := 0;
+              while j < TmpSL.Count do begin
+                if IEN = Piece(TmpSL[j], U, 4) then begin
+                  TmpSL.Delete(j);
+                end else begin
+                  Inc(j);
+                end;
+              end;
             end;
           end;
         end;
-      end;
+      finally
+        BrokerResults.Free;
+      end; //kt //codex 11/27/26 -- end mod --
     end;
     FastAssign(TmpSL, Dest);
   finally
@@ -1476,49 +1602,96 @@ begin
     Result := FALSE;
 end;
 
-procedure RecentGAFScores(const Limit: integer);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure RecentGAFScores(const Limit: integer);
+//kt //codex original --> begin
+//kt //codex original -->   if(GAFOK) then
+//kt //codex original -->   begin
+//kt //codex original -->     with RPCBrokerV do
+//kt //codex original -->     begin
+//kt //codex original -->       ClearParameters := True;
+//kt //codex original -->       RemoteProcedure := 'ORWPCE LOADGAF';
+//kt //codex original -->       Param[0].PType := list;
+//kt //codex original -->       with Param[0] do
+//kt //codex original -->       begin
+//kt //codex original -->         Mult['"DFN"'] := Patient.DFN;
+//kt //codex original -->         Mult['"LIMIT"'] := IntToStr(Limit);
+//kt //codex original -->       end;
+//kt //codex original -->       CallBroker;
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+procedure RecentGAFScores(const Limit: integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
+var
+  GAFParam: TParamRecord;
 begin
-  if(GAFOK) then
-  begin
-    with RPCBrokerV do
-    begin
-      ClearParameters := True;
-      RemoteProcedure := 'ORWPCE LOADGAF';
-      Param[0].PType := list;
-      with Param[0] do
-      begin
-        Mult['"DFN"'] := Patient.DFN;
-        Mult['"LIMIT"'] := IntToStr(Limit);
-      end;
-      CallBroker;
-    end;
+  if not GAFOK then begin
+    Dest.Clear;
+    Exit;
   end;
-end;
+  GAFParam := TParamRecord.Create(nil);
+  try
+    GAFParam.PType := list;
+    GAFParam.Mult['"DFN"'] := Patient.DFN;
+    GAFParam.Mult['"LIMIT"'] := IntToStr(Limit);
+    tCallV(Dest, 'ORWPCE LOADGAF', [GAFParam]);
+  finally
+    GAFParam.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function SaveGAFScore(const Score: integer; GAFDate: TFMDateTime; Staff: Int64): boolean;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> Result := FALSE;
+//kt //codex original --> if(GAFOK) then
+//kt //codex original --> begin
+//kt //codex original --> with RPCBrokerV do
+//kt //codex original --> begin
+//kt //codex original --> ClearParameters := True;
+//kt //codex original --> RemoteProcedure := 'ORWPCE SAVEGAF';
+//kt //codex original --> Param[0].PType := list;
+//kt //codex original --> with Param[0] do
+//kt //codex original --> begin
+//kt //codex original --> Mult['"DFN"'] := Patient.DFN;
+//kt //codex original --> Mult['"GAF"'] := IntToStr(Score);
+//kt //codex original --> Mult['"DATE"'] := FloatToStr(GAFDate);
+//kt //codex original --> Mult['"STAFF"'] := IntToStr(Staff);
+//kt //codex original --> end;
+//kt //codex original --> CallBroker;
+//kt //codex original --> end;
+//kt //codex original --> if(RPCBrokerV.Results.Count > 0) and
+//kt //codex original --> (RPCBrokerV.Results[0] = '1') then
+//kt //codex original --> Result := TRUE;
+//kt //codex original --> end;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  GAFParam: TParamRecord;
+  BrokerResults: TStringList;
 begin
-  Result := FALSE;
-  if(GAFOK) then
-  begin
-    with RPCBrokerV do
-    begin
-      ClearParameters := True;
-      RemoteProcedure := 'ORWPCE SAVEGAF';
-      Param[0].PType := list;
-      with Param[0] do
-      begin
-        Mult['"DFN"'] := Patient.DFN;
-        Mult['"GAF"'] := IntToStr(Score);
-        Mult['"DATE"'] := FloatToStr(GAFDate);
-        Mult['"STAFF"'] := IntToStr(Staff);
+  Result := False;
+  if GAFOK then begin
+    GAFParam := TParamRecord.Create(nil);
+    try
+      GAFParam.PType := list;
+      GAFParam.Mult['"DFN"'] := Patient.DFN;
+      GAFParam.Mult['"GAF"'] := IntToStr(Score);
+      GAFParam.Mult['"DATE"'] := FloatToStr(GAFDate);
+      GAFParam.Mult['"STAFF"'] := IntToStr(Staff);
+      BrokerResults := TStringList.Create;
+      try
+        tCallV(BrokerResults, 'ORWPCE SAVEGAF', [GAFParam]);
+        if (BrokerResults.Count > 0) and (BrokerResults[0] = '1') then begin
+          Result := True;
+        end;
+      finally
+        BrokerResults.Free;
       end;
-      CallBroker;
+    finally
+      GAFParam.Free;
     end;
-    if(RPCBrokerV.Results.Count > 0) and
-      (RPCBrokerV.Results[0] = '1') then
-      Result := TRUE;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function GAFURL: string;
 begin
@@ -1646,8 +1819,9 @@ begin
   CallBroker;
   FastAssign(RPCBrokerV.Results, Result);
   }
-  CallV('TMG CPRS ENCOUNTER EDIT',[Data]);
-  FastAssign(RPCBrokerV.Results, Result);
+  //kt //codex original --> CallV('TMG CPRS ENCOUNTER EDIT',[Data]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Result);
+  tCallV(Result, 'TMG CPRS ENCOUNTER EDIT',[Data]); //kt //codex 11/27/26
 end;
 
 function Edit1TMGCommon(Str : string) : string;

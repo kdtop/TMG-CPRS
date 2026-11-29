@@ -65,12 +65,41 @@ end;
 
 procedure TfrmLkUpLocation.cboLocationNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
     case LocType of
-      LOC_ALL:   cboLocation.ForDataUse(SubSetOfLocations(StartFrom, Direction));
-      LOC_OUTP:  cboLocation.ForDataUse(SubSetOfClinics(StartFrom, Direction));
-      LOC_INP:   cboLocation.ForDataUse(SubSetOfInpatientLocations(StartFrom, Direction));
+      //kt //codex original --> LOC_ALL:   cboLocation.ForDataUse(SubSetOfLocations(StartFrom, Direction));
+      LOC_ALL: begin //kt //codex 11/27/26 -- begin mod --
+        BrokerResults := TStringList.Create;
+        try
+          SubSetOfLocations(StartFrom, Direction, BrokerResults);
+          cboLocation.ForDataUse(BrokerResults);
+        finally
+          BrokerResults.Free;
+        end;
+      end; //kt //codex 11/27/26 -- end mod --
+      //kt //codex original --> LOC_OUTP:  cboLocation.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+      LOC_OUTP: begin //kt //codex 11/27/26 -- begin mod --
+        BrokerResults := TStringList.Create;
+        try
+          SubSetOfClinics(StartFrom, Direction, BrokerResults);
+          cboLocation.ForDataUse(BrokerResults);
+        finally
+          BrokerResults.Free;
+        end;
+      end; //kt //codex 11/27/26 -- end mod --
+      //kt //codex original --> LOC_INP:   cboLocation.ForDataUse(SubSetOfInpatientLocations(StartFrom, Direction));
+      LOC_INP: begin //kt //codex 11/27/26 -- begin mod --
+        BrokerResults := TStringList.Create;
+        try
+          SubSetOfInpatientLocations(StartFrom, Direction, BrokerResults);
+          cboLocation.ForDataUse(BrokerResults);
+        finally
+          BrokerResults.Free;
+        end;
+      end; //kt //codex 11/27/26 -- end mod --
     end;
 
 end;

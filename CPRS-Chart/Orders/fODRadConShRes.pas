@@ -54,7 +54,8 @@ begin
       //kt //codex original --> if SrcType in ['C','S'] then with cboSource do
       if CharInSet(SrcType, ['C','S']) then with cboSource do //kt //codex 8/30/26
          begin
-           FastAssign(SubsetOfRadSources(SrcType), cboSource.Items);
+           //kt //codex original --> FastAssign(SubsetOfRadSources(SrcType), cboSource.Items);
+           SubsetOfRadSources(SrcType, cboSource.Items); //kt //codex 11/27/26
            if Items.Count > 0 then
             begin
              txtResearch.Enabled := False;

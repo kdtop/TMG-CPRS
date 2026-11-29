@@ -129,8 +129,17 @@ end;
 
 procedure TfrmTemplateAutoGen.cbxTitlesNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cbxTitles.ForDataUse(SubSetOfBoilerplatedTitles(StartFrom, Direction));
+  //kt //codex original --> cbxTitles.ForDataUse(SubSetOfBoilerplatedTitles(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfBoilerplatedTitles(StartFrom, Direction, BrokerResults);
+    cbxTitles.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmTemplateAutoGen.cbxTitlesDblClick(Sender: TObject);

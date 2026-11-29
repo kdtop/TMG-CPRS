@@ -79,8 +79,17 @@ end;
 
 procedure TfrmLabTests.cboTestsNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboTests.ForDataUse(AllTests(StartFrom, Direction));
+  //kt //codex original --> cboTests.ForDataUse(AllTests(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    AllTests(BrokerResults, StartFrom, Direction);
+    cboTests.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmLabTests.cmdOKClick(Sender: TObject);

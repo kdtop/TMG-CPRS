@@ -100,7 +100,8 @@ begin
   FLastClass := -1;
   with cboDocumentClass do
   begin
-    FastAssign(rpcGetClasses, cboDocumentClass.Items);
+    //kt //codex original --> FastAssign(rpcGetClasses, cboDocumentClass.Items);
+    rpcGetClasses(cboDocumentClass.Items); //kt //codex 11/27/26
     Items.Add(IntToStr(IdentifyConsultsClass) + U + 'Consults');
     for i := 0 to Items.Count - 1 do
       if Piece(Items[i], '^', 2) = 'Progress Notes' then
@@ -138,7 +139,8 @@ begin
   aList := TStringList.Create;
   with lstYourTitles do
   begin
-    FastAssign(rpcGetTitlesForUser(cboDocumentClass.ItemIEN), aList);
+    //kt //codex original --> FastAssign(rpcGetTitlesForUser(cboDocumentClass.ItemIEN), aList);
+    rpcGetTitlesForUser(cboDocumentClass.ItemIEN, aList); //kt //codex 11/27/26
     SortByPiece(aList, '^', 3);
     FastAssign(aList, lstYourTitles.Items);
     defaultIEN := rpcGetTitleDefault(cboDocumentClass.ItemIEN);
@@ -164,11 +166,20 @@ end;
 
 procedure TfrmOptionsTitles.cboDocumentTitlesNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   with cboDocumentTitles do
     begin
       HideSynonyms := (cboDocumentClass.ItemIEN <> CLS_PROGRESS_NOTES);
-      ForDataUse(rpcGetTitlesForClass(cboDocumentClass.ItemIEN, StartFrom, Direction));
+      //kt //codex original --> ForDataUse(rpcGetTitlesForClass(cboDocumentClass.ItemIEN, StartFrom, Direction));
+      BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+      try
+        rpcGetTitlesForClass(cboDocumentClass.ItemIEN, StartFrom, Direction, BrokerResults);
+        ForDataUse(BrokerResults);
+      finally
+        BrokerResults.Free;
+      end; //kt //codex 11/27/26 -- end mod --
     end;
 end;
 

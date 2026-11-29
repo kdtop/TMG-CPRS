@@ -652,24 +652,47 @@ end;
 
 procedure TfrmOptionsLists.lstAddByNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   with lstAddBy do
   begin
     case radAddByType.ItemIndex of
       0: begin
            Pieces := '2';
-           ForDataUse(SubSetOfPatients(StartFrom, Direction));
+           //kt //codex original --> ForDataUse(SubSetOfPatients(StartFrom, Direction));
+           BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+           try
+             SubSetOfPatients(StartFrom, Direction, BrokerResults);
+             ForDataUse(BrokerResults);
+           finally
+             BrokerResults.Free;
+           end; //kt //codex 11/27/26 -- end mod --
          end;
       1: begin
            Pieces := '2';
          end;
       2: begin
            Pieces := '2';
-           ForDataUse(SubSetOfClinics(StartFrom, Direction));
+           //kt //codex original --> ForDataUse(SubSetOfClinics(StartFrom, Direction));
+           BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+           try
+             SubSetOfClinics(StartFrom, Direction, BrokerResults);
+             ForDataUse(BrokerResults);
+           finally
+             BrokerResults.Free;
+           end; //kt //codex 11/27/26 -- end mod --
          end;
       3: begin
            Pieces := '2,3';
-           ForDataUse(SubSetOfProviders(StartFrom, Direction));
+           //kt //codex original --> ForDataUse(SubSetOfProviders(StartFrom, Direction));
+           BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+           try
+             SubSetOfProviders(StartFrom, Direction, BrokerResults);
+             ForDataUse(BrokerResults);
+           finally
+             BrokerResults.Free;
+           end; //kt //codex 11/27/26 -- end mod --
          end;
       4: begin
            Pieces := '2';

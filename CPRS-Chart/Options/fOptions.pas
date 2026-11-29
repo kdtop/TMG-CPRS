@@ -559,8 +559,16 @@ procedure TfrmOptions.LoadNotifications;
 // load Notification tab
 var
   notifydefaults, surrogateinfo, flag, enableerase: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  LoadListView(lvwNotifications, rpcGetNotifications);
+  //kt //codex original --> LoadListView(lvwNotifications, rpcGetNotifications);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    rpcGetNotifications(BrokerResults);
+    LoadListView(lvwNotifications, BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   lvwNotificationsColumnClick(lvwNotifications, lvwNotifications.Column[0]); // make sure sorted
   notifydefaults := rpcGetNotificationDefaults;
   flag := Piece(notifydefaults, '^', 2);
@@ -574,8 +582,17 @@ end;
 
 procedure TfrmOptions.LoadOrderChecks;
 // load Order Check tab
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  LoadListView(lvwOrderChecks, rpcGetOrderChecks);
+  //kt //codex original --> LoadListView(lvwOrderChecks, rpcGetOrderChecks);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    rpcGetOrderChecks(BrokerResults);
+    LoadListView(lvwOrderChecks, BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   lvwOrderChecks.Checkboxes := true;
 end;
 

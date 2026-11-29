@@ -115,12 +115,13 @@ TX_ERR_CAP = 'Print Error';
   end;
 
   procedure TfrmLetterWriter.LoadCBListType;
-  var ListTypes : TStrings;
+  //kt //codex original --> var ListTypes : TStrings;
   begin
     cboPatientListType.clear;
     cboPatientListType.Pieces := '2';
-    ListTypes := GetListTypes;
-    FastAssign(ListTypes, cboPatientListType.Items);
+    //kt //codex original --> ListTypes := GetListTypes;
+    //kt //codex original --> FastAssign(ListTypes, cboPatientListType.Items);
+    GetListTypes(cboPatientListType.Items); //kt //codex 11/27/26
     cboPatientListType.ItemIndex := 0;
    cboPatientListTypeChange(Self);
   end;
@@ -197,7 +198,10 @@ TX_ERR_CAP = 'Print Error';
   var ExpandStr, SelectStr : string;
       FormLetterName : string;
   begin
-    GetLetterPath(FCurrentBoilerplateIEN, ExpandStr, SelectStr);
+    //kt //codex original --> GetLetterPath(FCurrentBoilerplateIEN, ExpandStr, SelectStr);
+    if not GetLetterPath(FCurrentBoilerplateIEN, ExpandStr, SelectStr) then begin //kt //codex 11/27/26
+      Exit; //kt //codex 11/27/26
+    end; //kt //codex 11/27/26
     FormLetterName := cbFormLetters.Text;
 
     EditTemplates(Self, false, '', false, ExpandStr,SelectStr, cptemLetter, nil);
@@ -274,7 +278,8 @@ begin
         //Print note
         if boolWinPrinter then begin
           FReportText := CreateReportTextComponent(Self);
-          FastAssign(GetFormattedNote(strtoint(NewNoteIEN), True), FReportText.Lines);
+          //kt //codex original --> FastAssign(GetFormattedNote(strtoint(NewNoteIEN), True), FReportText.Lines);
+          GetFormattedNote(strtoint(NewNoteIEN), True, FReportText.Lines); //kt //codex 11/27/26
           PrintWindowsReport(FReportText, PAGE_BREAK, Self.Caption, ErrorMsg);
           if Length(ErrorMsg) > 0 then InfoBox(ErrorMsg, TX_ERR_CAP, MB_OK);
         end else begin
@@ -320,8 +325,9 @@ procedure TfrmLetterWriter.SetPreviewIndex(Value : integer);
     end else begin
       Name := FLetterList.Strings[i];
       FCurrentBoilerplateIEN := Piece(Name,'^',1);
-      GetTemplateBoilerplate(FCurrentBoilerplateIEN);
-      FCurrentBoilerplate.Assign(RPCBrokerV.Results);
+      //kt //codex original --> GetTemplateBoilerplate(FCurrentBoilerplateIEN);
+      //kt //codex original --> FCurrentBoilerplate.Assign(RPCBrokerV.Results);
+      GetTemplateBoilerplate(FCurrentBoilerplateIEN, FCurrentBoilerplate); //kt //codex 11/27/26
     end;
     DisplayCurrentPreview;
   end;
@@ -360,11 +366,14 @@ procedure TfrmLetterWriter.SetPreviewIndex(Value : integer);
     cboSelPatientList.Pieces := '2';
     ListTypeIEN := cboPatientListType.ItemIEN;
     if ListTypeIEN>0 then begin
-      FListOfPatientLists.Assign(GetListOfPatientLists(ListTypeIEN));
+      //kt //codex original --> FListOfPatientLists.Assign(GetListOfPatientLists(ListTypeIEN));
+      GetListOfPatientLists(ListTypeIEN, FListOfPatientLists); //kt //codex 11/27/26
     end else begin
-      RPCBrokerV.Results.Clear;
+      //kt //codex original --> RPCBrokerV.Results.Clear;
+      FListOfPatientLists.Clear; //kt //codex 11/27/26
     end;
-    FastAssign(RPCBrokerV.Results, cboSelPatientList.Items);
+    //kt //codex original --> FastAssign(RPCBrokerV.Results, cboSelPatientList.Items);
+    FastAssign(FListOfPatientLists, cboSelPatientList.Items); //kt //codex 11/27/26
   end;
 
 
@@ -376,7 +385,8 @@ procedure TfrmLetterWriter.SetPreviewIndex(Value : integer);
     ListTypeIEN := cboPatientListType.ItemIEN;
 
     if (ListIEN>0) and (ListTypeIEN>0) then begin
-      FPatientList.Assign(GetPatientList(ListTypeIEN, ListIEN));
+      //kt //codex original --> FPatientList.Assign(GetPatientList(ListTypeIEN, ListIEN));
+      GetPatientList(ListTypeIEN, ListIEN, FPatientList); //kt //codex 11/27/26
     end else begin
       FPatientList.Clear;
     end;

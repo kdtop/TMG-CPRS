@@ -77,7 +77,7 @@ type
     procedure btnPrintClick(Sender: TObject);
     procedure cmbWardForCensusChange(Sender: TObject);
     procedure ADTTypeClick(Sender: TObject);
-    procedure btnDischargeClick(Sender: TObject);
+    //kt //codex original --> procedure btnDischargeClick(Sender: TObject);
     procedure cmbWardChange(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure Button1Click(Sender: TObject);
@@ -114,23 +114,24 @@ begin
 end;
 
 
-procedure TfrmADT.btnDischargeClick(Sender: TObject);
-begin
-  with RPCBrokerV do begin
-    ClearParameters := True;
-    RemoteProcedure := 'VEFA ADT DISCHARGE PATIENT';
-    Param[0].PType := list;
-    //[Required,Numeric] Patient IEN
-    Param[0].Mult['"ADMIFN"'] := AdmissionNumber;
-    //[Required, DateTime] Admission date FMDate with time
-    //remove  Param[0].Mult['"DATE"'] := floattostr(dtAdmit.FMDateTime); //(dtAdmit.FMDateTime); //  '3/14/15';
-    Param[0].Mult['"DATE"'] := '3130505.1122';
-    Param[0].Mult['"TYPE"'] := '0';
-  end;
-//PARAM(“DATE”) [Required, DateTime] Discharge date
-//PARAM(“TYPE”) [Required,Numeric] Discharge type (one of the codes returned by LSTDTYP^DGPMAPI7)
-//PARAM(“ADMIFN”) [Required,Numeric] Admission IEN
-end;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> procedure TfrmADT.btnDischargeClick(Sender: TObject);
+//kt //codex original --> begin
+//kt //codex original -->   with RPCBrokerV do begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'VEFA ADT DISCHARGE PATIENT';
+//kt //codex original -->     Param[0].PType := list;
+//kt //codex original -->     //[Required,Numeric] Patient IEN
+//kt //codex original -->     Param[0].Mult['"ADMIFN"'] := AdmissionNumber;
+//kt //codex original -->     //[Required, DateTime] Admission date FMDate with time
+//kt //codex original -->     //remove  Param[0].Mult['"DATE"'] := floattostr(dtAdmit.FMDateTime); //(dtAdmit.FMDateTime); //  '3/14/15';
+//kt //codex original -->     Param[0].Mult['"DATE"'] := '3130505.1122';
+//kt //codex original -->     Param[0].Mult['"TYPE"'] := '0';
+//kt //codex original -->   end;
+//kt //codex original --> //PARAM(“DATE”) [Required, DateTime] Discharge date
+//kt //codex original --> //PARAM(“TYPE”) [Required,Numeric] Discharge type (one of the codes returned by LSTDTYP^DGPMAPI7)
+//kt //codex original --> //PARAM(“ADMIFN”) [Required,Numeric] Admission IEN
+//kt //codex original --> end;
 
 procedure TfrmADT.btnExportClick(Sender: TObject);
     function GetDesktopFolder:string;
@@ -393,102 +394,161 @@ begin
 end;
 
 procedure TfrmADT.SaveADT;
-VAR
-  date:string;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> VAR
+//kt //codex original -->   date:string;
+//kt //codex original --> begin
+//kt //codex original -->   date := FormatFMDateTime('mm/dd/yy@hh:nn', dtAdmit.FMDateTime);
+//kt //codex original -->   if ADTType.ItemIndex=0 then begin
+//kt //codex original -->     with RPCBrokerV do begin
+//kt //codex original -->       ClearParameters := True;
+//kt //codex original -->       RemoteProcedure := 'VEFA ADT ADMIT PATIENT';
+//kt //codex original -->       Param[0].PType := list;
+//kt //codex original -->       //[Required,Numeric] Patient IEN
+//kt //codex original -->       Param[0].Mult['"PATIENT"'] := Patient.DFN;
+//kt //codex original -->       //[Required, DateTime] Admission date FMDate with time
+//kt //codex original -->       //Param[0].Mult['"DATE"'] := floattostr(dtAdmit.FMDateTime); //(dtAdmit.FMDateTime); //  '3/14/15';
+//kt //codex original -->       Param[0].Mult['"DATE"'] := date;
+//kt //codex original -->       //Param[0].Mult['"DATE"'] := '3/14/15';
+//kt //codex original -->       //[Required,Numeric] Admission type
+//kt //codex original -->       if rgrpAdmitType.ItemIndex=0 then
+//kt //codex original -->          Param[0].Mult['"TYPE"'] := '1' //1 (Direct) or 5 (Transfer)
+//kt //codex original -->       else
+//kt //codex original -->          Param[0].Mult['"TYPE"'] := '5';
+//kt //codex original -->             //Need more categories or just hide it say direct and use a free text comment for the census report.
+//kt //codex original -->       //[Required,Numeric] Admitting regulation
+//kt //codex original -->       Param[0].Mult['"ADMREG"'] := '4';  //4 -  17.45
+//kt //codex original -->       //[Required,Numeric] Attending physician
+//kt //codex original -->       Param[0].Mult['"ATNDPHY"'] := piece(cmbPhysicians.items[cmbPhysicians.itemIndex],'^',2); //ToDo;    //Drop down pick list.
+//kt //codex original -->       //[Required,Boolean] Set to 1 if patient wants to be excluded from Facility Directory for this admission
+//kt //codex original -->       Param[0].Mult['"FDEXC"'] := '1';
+//kt //codex original -->       //[Required,String] A brief description of the diagnosis
+//kt //codex original -->       Param[0].Mult['"SHDIAG"'] :=  edtDiag.Text; //ToDo; //Drop down of problem list and pick from problem list.
+//kt //codex original -->       //[Optional,Boolean] Set to 1 if patient is admitted for service connected
+//kt //codex original -->       Param[0].Mult['"ADMSCC"'] := '0';
+//kt //codex original -->       //[Required,Numeric] Facility treating specialty
+//kt //codex original -->       Param[0].Mult['"FTSPEC"'] := piece(cmbFTSPEC.Items[cmbFTSPEC.ItemIndex],'^',2); //ToDo; //PSYCHIATRIC OBSERVATION
+//kt //codex original -->       //[Required,Numeric] Ward location
+//kt //codex original -->       Param[0].Mult['"WARD"'] := piece(cmbWard.Items[cmbWard.ItemIndex],'^',2); //ToDo; //Pick list.
+//kt //codex original -->       //[Optional,Boolean] Set to 1 if patient is admitted for service connected condition
+//kt //codex original -->       Param[0].Mult['"ADMSCC"'] := '3'; // 3 ????
+//kt //codex original -->       //[Optional,Numeric] Source of admission
+//kt //codex original -->       //Param[0].Mult['"ADMSRC"'] := ToDo;
+//kt //codex original -->       //[Optional,Numeric] Admitting eligibility
+//kt //codex original -->       //Param[0].Mult['"ELIGIB"'] := ToDo;
+//kt //codex original -->       //[Optional,Numeric] Primary physician
+//kt //codex original -->       //Param[0].Mult['"PRYMPHY"'] := ToDo; //Ignore.
+//kt //codex original -->       //[Optional,Numeric] Roombed
+//kt //codex original -->       Param[0].Mult['"ROOMBED"'] := piece(cmbRoomBed.Items[cmbRoomBed.ItemIndex],'^',2); //Pick list.
+//kt //codex original -->       //[Optional,Numeric] Admitting Category
+//kt //codex original -->       //Param[0].Mult['"ADMCAT"'] := ToDo; //
+//kt //codex original -->       //[Optional,Boolean] Set to 1 if this admission is a result of a previously scheduled appt
+//kt //codex original -->       //Param[0].Mult['"SCADM"'] := ToDo;
+//kt //codex original -->       //[Optional,String] Array of diagnoses
+//kt //codex original -->       //Param[0].Mult['"DIAG"'] := ToDo;   //;”,#) [Optional,String] Array of diagnoses
+//kt //codex original -->       Param[0].Mult['"REFER"'] := edtReferral.text;
+//kt //codex original -->       CallBroker;
+//kt //codex original -->     end;
+//kt //codex original -->   end else if ADTType.ItemIndex=1 then begin
+//kt //codex original -->     date := FormatFMDateTime('mm/dd/yy@hh:nn', dtAdmit.FMDateTime);
+//kt //codex original -->     with RPCBrokerV do begin
+//kt //codex original -->       ClearParameters := True;
+//kt //codex original -->       RemoteProcedure := 'VEFA ADT TRANSFER PATIENT';
+//kt //codex original -->       Param[0].PType := list;
+//kt //codex original -->       Param[0].Mult['"ADMIFN"'] := AdmissionNumber;
+//kt //codex original -->       Param[0].Mult['"TYPE"'] := piece(cmbMovement.Items[cmbMovement.ItemIndex],'^',2);
+//kt //codex original -->       Param[0].Mult['"DATE"'] := date;
+//kt //codex original -->       Param[0].Mult['"ROOMBED"'] := piece(cmbRoomBed.Items[cmbRoomBed.ItemIndex],'^',2); //Pick list.
+//kt //codex original -->       Param[0].Mult['"WARD"'] := piece(cmbWard.Items[cmbWard.ItemIndex],'^',2); //ToDo; //Pick list.
+//kt //codex original -->       CallBroker;
+//kt //codex original -->       //messagedlg(Results.Text,mtinformation,[mbOK],0);
+//kt //codex original -->     end;
+//kt //codex original -->   end else if ADTType.ItemIndex=2 then begin
+//kt //codex original -->     date := FormatFMDateTime('mm/dd/yy@hh:nn', dtAdmit.FMDateTime);
+//kt //codex original -->     with RPCBrokerV do begin
+//kt //codex original -->       ClearParameters := True;
+//kt //codex original -->       RemoteProcedure := 'VEFA ADT DISCHARGE PATIENT';
+//kt //codex original -->       Param[0].PType := list;
+//kt //codex original -->       //[Required,Numeric] Patient IEN
+//kt //codex original -->      // temp := floattostr(dtAdmit.FMDateTime);
+//kt //codex original -->      // showmessage(temp);
+//kt //codex original -->       Param[0].Mult['"ADMIFN"'] := AdmissionNumber;
+//kt //codex original -->       //[Required, DateTime] Admission date FMDate with time
+//kt //codex original -->       //Param[0].Mult['"DATE"'] := temp;  //floattostr(dtAdmit.FMDateTime); //(dtAdmit.FMDateTime); //  '3/14/15';
+//kt //codex original -->       //temp := '3/14/15'; //'3140611.1122';
+//kt //codex original -->       //temp := FormatFMDateTime('mm/dd/yy', dtAdmit.FMDateTime);
+//kt //codex original -->       //temp := dtAdmit.text;
+//kt //codex original -->       Param[0].Mult['"DATE"'] := date;
+//kt //codex original -->       Param[0].Mult['"TYPE"'] := piece(cmbMovement.Items[cmbMovement.ItemIndex],'^',2);
+//kt //codex original -->       CallBroker;
+//kt //codex original -->       //messagedlg(Results.Text,mtinformation,[mbOK],0);
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original -->   if piece(RPCBrokerV.Results.Strings[0],'^',1)='0' then begin
+//kt //codex original -->     messagedlg(piece(RPCBrokerV.Results.Strings[0],'^',3),mtinformation,[mbOK],0);
+//kt //codex original -->   end else begin
+//kt //codex original -->     frmFrame.UpdatePtInfoOnRefresh;
+//kt //codex original -->     ModalResult := mrOK;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+var //kt //codex 11/28/26 -- begin mod --
+  Request: TParamRecord;
+  MovementDate, Status: string;
 begin
-  date := FormatFMDateTime('mm/dd/yy@hh:nn', dtAdmit.FMDateTime);
-  if ADTType.ItemIndex=0 then begin
-    with RPCBrokerV do begin
-      ClearParameters := True;
-      RemoteProcedure := 'VEFA ADT ADMIT PATIENT';
-      Param[0].PType := list;
-      //[Required,Numeric] Patient IEN
-      Param[0].Mult['"PATIENT"'] := Patient.DFN;
-      //[Required, DateTime] Admission date FMDate with time
-      //Param[0].Mult['"DATE"'] := floattostr(dtAdmit.FMDateTime); //(dtAdmit.FMDateTime); //  '3/14/15';
-      Param[0].Mult['"DATE"'] := date;
-      //Param[0].Mult['"DATE"'] := '3/14/15';
-      //[Required,Numeric] Admission type
-      if rgrpAdmitType.ItemIndex=0 then
-         Param[0].Mult['"TYPE"'] := '1' //1 (Direct) or 5 (Transfer)
-      else
-         Param[0].Mult['"TYPE"'] := '5';
-            //Need more categories or just hide it say direct and use a free text comment for the census report.
-      //[Required,Numeric] Admitting regulation
-      Param[0].Mult['"ADMREG"'] := '4';  //4 -  17.45
-      //[Required,Numeric] Attending physician
-      Param[0].Mult['"ATNDPHY"'] := piece(cmbPhysicians.items[cmbPhysicians.itemIndex],'^',2); //ToDo;    //Drop down pick list.
-      //[Required,Boolean] Set to 1 if patient wants to be excluded from Facility Directory for this admission
-      Param[0].Mult['"FDEXC"'] := '1';
-      //[Required,String] A brief description of the diagnosis
-      Param[0].Mult['"SHDIAG"'] :=  edtDiag.Text; //ToDo; //Drop down of problem list and pick from problem list.
-      //[Optional,Boolean] Set to 1 if patient is admitted for service connected
-      Param[0].Mult['"ADMSCC"'] := '0';
-      //[Required,Numeric] Facility treating specialty
-      Param[0].Mult['"FTSPEC"'] := piece(cmbFTSPEC.Items[cmbFTSPEC.ItemIndex],'^',2); //ToDo; //PSYCHIATRIC OBSERVATION
-      //[Required,Numeric] Ward location
-      Param[0].Mult['"WARD"'] := piece(cmbWard.Items[cmbWard.ItemIndex],'^',2); //ToDo; //Pick list.
-      //[Optional,Boolean] Set to 1 if patient is admitted for service connected condition
-      Param[0].Mult['"ADMSCC"'] := '3'; // 3 ????
-      //[Optional,Numeric] Source of admission
-      //Param[0].Mult['"ADMSRC"'] := ToDo;
-      //[Optional,Numeric] Admitting eligibility
-      //Param[0].Mult['"ELIGIB"'] := ToDo;
-      //[Optional,Numeric] Primary physician
-      //Param[0].Mult['"PRYMPHY"'] := ToDo; //Ignore.
-      //[Optional,Numeric] Roombed
-      Param[0].Mult['"ROOMBED"'] := piece(cmbRoomBed.Items[cmbRoomBed.ItemIndex],'^',2); //Pick list.
-      //[Optional,Numeric] Admitting Category
-      //Param[0].Mult['"ADMCAT"'] := ToDo; //
-      //[Optional,Boolean] Set to 1 if this admission is a result of a previously scheduled appt
-      //Param[0].Mult['"SCADM"'] := ToDo;
-      //[Optional,String] Array of diagnoses
-      //Param[0].Mult['"DIAG"'] := ToDo;   //;”,#) [Optional,String] Array of diagnoses
-      Param[0].Mult['"REFER"'] := edtReferral.text;
-      CallBroker;
+  MovementDate := FormatFMDateTime('mm/dd/yy@hh:nn', dtAdmit.FMDateTime);
+  Request := TParamRecord.Create(nil);
+  try
+    Request.PType := list;
+    case ADTType.ItemIndex of
+      0: begin
+        Request.Mult['"PATIENT"'] := Patient.DFN;
+        Request.Mult['"DATE"'] := MovementDate;
+        if rgrpAdmitType.ItemIndex = 0 then begin
+          Request.Mult['"TYPE"'] := '1'; // Direct admission
+        end else begin
+          Request.Mult['"TYPE"'] := '5'; // Transfer admission
+        end;
+        Request.Mult['"ADMREG"'] := '4';
+        Request.Mult['"ATNDPHY"'] := Piece(cmbPhysicians.Items[cmbPhysicians.ItemIndex], '^', 2);
+        Request.Mult['"FDEXC"'] := '1';
+        Request.Mult['"SHDIAG"'] := edtDiag.Text;
+        Request.Mult['"ADMSCC"'] := '3';
+        Request.Mult['"FTSPEC"'] := Piece(cmbFTSPEC.Items[cmbFTSPEC.ItemIndex], '^', 2);
+        Request.Mult['"WARD"'] := Piece(cmbWard.Items[cmbWard.ItemIndex], '^', 2);
+        Request.Mult['"ROOMBED"'] := Piece(cmbRoomBed.Items[cmbRoomBed.ItemIndex], '^', 2);
+        Request.Mult['"REFER"'] := edtReferral.Text;
+        Status := sCallV('VEFA ADT ADMIT PATIENT', [Request]);
+      end;
+      1: begin
+        Request.Mult['"ADMIFN"'] := AdmissionNumber;
+        Request.Mult['"TYPE"'] := Piece(cmbMovement.Items[cmbMovement.ItemIndex], '^', 2);
+        Request.Mult['"DATE"'] := MovementDate;
+        Request.Mult['"ROOMBED"'] := Piece(cmbRoomBed.Items[cmbRoomBed.ItemIndex], '^', 2);
+        Request.Mult['"WARD"'] := Piece(cmbWard.Items[cmbWard.ItemIndex], '^', 2);
+        Status := sCallV('VEFA ADT TRANSFER PATIENT', [Request]);
+      end;
+      2: begin
+        Request.Mult['"ADMIFN"'] := AdmissionNumber;
+        Request.Mult['"DATE"'] := MovementDate;
+        Request.Mult['"TYPE"'] := Piece(cmbMovement.Items[cmbMovement.ItemIndex], '^', 2);
+        Status := sCallV('VEFA ADT DISCHARGE PATIENT', [Request]);
+      end;
+    else
+      Exit;
     end;
-  end else if ADTType.ItemIndex=1 then begin
-    date := FormatFMDateTime('mm/dd/yy@hh:nn', dtAdmit.FMDateTime);
-    with RPCBrokerV do begin
-      ClearParameters := True;
-      RemoteProcedure := 'VEFA ADT TRANSFER PATIENT';
-      Param[0].PType := list;
-      Param[0].Mult['"ADMIFN"'] := AdmissionNumber;
-      Param[0].Mult['"TYPE"'] := piece(cmbMovement.Items[cmbMovement.ItemIndex],'^',2);
-      Param[0].Mult['"DATE"'] := date;
-      Param[0].Mult['"ROOMBED"'] := piece(cmbRoomBed.Items[cmbRoomBed.ItemIndex],'^',2); //Pick list.
-      Param[0].Mult['"WARD"'] := piece(cmbWard.Items[cmbWard.ItemIndex],'^',2); //ToDo; //Pick list.
-      CallBroker;
-      //messagedlg(Results.Text,mtinformation,[mbOK],0);
-    end;
-  end else if ADTType.ItemIndex=2 then begin
-    date := FormatFMDateTime('mm/dd/yy@hh:nn', dtAdmit.FMDateTime);
-    with RPCBrokerV do begin
-      ClearParameters := True;
-      RemoteProcedure := 'VEFA ADT DISCHARGE PATIENT';
-      Param[0].PType := list;
-      //[Required,Numeric] Patient IEN
-     // temp := floattostr(dtAdmit.FMDateTime);
-     // showmessage(temp);
-      Param[0].Mult['"ADMIFN"'] := AdmissionNumber;
-      //[Required, DateTime] Admission date FMDate with time
-      //Param[0].Mult['"DATE"'] := temp;  //floattostr(dtAdmit.FMDateTime); //(dtAdmit.FMDateTime); //  '3/14/15';
-      //temp := '3/14/15'; //'3140611.1122';
-      //temp := FormatFMDateTime('mm/dd/yy', dtAdmit.FMDateTime);
-      //temp := dtAdmit.text;
-      Param[0].Mult['"DATE"'] := date;
-      Param[0].Mult['"TYPE"'] := piece(cmbMovement.Items[cmbMovement.ItemIndex],'^',2);
-      CallBroker;
-      //messagedlg(Results.Text,mtinformation,[mbOK],0);
-    end;
+  finally
+    Request.Free;
   end;
-  if piece(RPCBrokerV.Results.Strings[0],'^',1)='0' then begin
-    messagedlg(piece(RPCBrokerV.Results.Strings[0],'^',3),mtinformation,[mbOK],0);
+
+  if Status = '' then begin
+    MessageDlg('The server did not return an ADT status.', mtInformation, [mbOK], 0);
+  end else if Piece(Status, '^', 1) = '0' then begin
+    MessageDlg(Piece(Status, '^', 3), mtInformation, [mbOK], 0);
   end else begin
     frmFrame.UpdatePtInfoOnRefresh;
     ModalResult := mrOK;
   end;
-end;
+end; //kt //codex 11/28/26 -- end mod --
 
 end.
 

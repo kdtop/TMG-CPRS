@@ -564,9 +564,11 @@ begin  {processSearch body}
 
     if (v <> '') then begin
       if Extend then begin
-        ProblemList.Assign(ProblemLexiconSearch(v, DateOfInterest, True))
+        //kt //codex original --> ProblemList.Assign(ProblemLexiconSearch(v, DateOfInterest, True))
+        ProblemLexiconSearch(ProblemList, v, DateOfInterest, True) //kt //codex 11/27/26
       end else begin
-        ProblemList.Assign(ProblemLexiconSearch(v, DateOfInterest));
+        //kt //codex original --> ProblemList.Assign(ProblemLexiconSearch(v, DateOfInterest));
+        ProblemLexiconSearch(ProblemList, v, DateOfInterest); //kt //codex 11/27/26
       end;
     end;
     if ProblemList.count > 0 then begin

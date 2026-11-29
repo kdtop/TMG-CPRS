@@ -424,6 +424,7 @@ var
   x : string;
   displayX: string;  //kt //codex 8/27/26
   vitalType : string;  //kt 8/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
   lb := TORListBox(Sender);
@@ -431,74 +432,97 @@ begin
     x := lb.Items[lb.ItemIndex];
     displayX := lb.DisplayText[lb.ItemIndex];  //kt //codex 8/27/26
     aDetail := Uppercase(Piece(x,'^',12));  //kt //codex 8/27/26
-    case lb.Tag of
-      TAG_PROB:
-             if lb.ItemIEN > 0  then begin
-               i := lb.ItemIndex;
-               if Piece(x, U, 13) = '#' then  //kt //codex 8/27/26
-               begin
-                 if Piece(x, U, 16) = '10D' then  //kt //codex 8/27/26
-                   InfoBox(TX_INACTIVE_10DCODE, TC_INACTIVE_10DCODE, MB_ICONWARNING or MB_OK)
-                 else
-                   InfoBox(TX_INACTIVE_ICDCODE, TC_INACTIVE_ICDCODE, MB_ICONWARNING or MB_OK);
-               end
-               else if Piece(x, U, 13) = '$' then  //kt //codex 8/27/26
-                 InfoBox(TX_INACTIVE_SCTCODE, TC_INACTIVE_SCTCODE, MB_ICONWARNING or MB_OK);
-               lb.ItemIndex := i;
-               ReportBox(DetailGeneric(lb.ItemIEN, lb.ItemID, aDetail), displayX, True);  //kt //codex 8/27/26
-             end;
-      TAG_ALLG:
-    { TODO -oRich V. -cART/Allergy : What to do about NKA only via right-click menu?  Add here? }
-             if lb.ItemIEN > 0 then begin
-               if ARTPatchInstalled then begin
-                 AllergyBox(DetailGeneric(lb.ItemIEN, lb.ItemID, aDetail), displayX, True, lb.ItemIEN);  //kt //codex 8/27/26
-                 //TDP - Fixed allergy form focus problem
-                 if (frmARTAllergy <> nil) and frmARTAllergy.Showing then frmARTAllergy.SetFocus;
-               end else begin
-                 ReportBox(DetailGeneric(lb.ItemIEN, lb.ItemID, aDetail), displayX, True);  //kt //codex 8/27/26
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      case lb.Tag of
+        TAG_PROB:
+               if lb.ItemIEN > 0  then begin
+                 i := lb.ItemIndex;
+                 if Piece(x, U, 13) = '#' then  //kt //codex 8/27/26
+                 begin
+                   if Piece(x, U, 16) = '10D' then  //kt //codex 8/27/26
+                     InfoBox(TX_INACTIVE_10DCODE, TC_INACTIVE_10DCODE, MB_ICONWARNING or MB_OK)
+                   else
+                     InfoBox(TX_INACTIVE_ICDCODE, TC_INACTIVE_ICDCODE, MB_ICONWARNING or MB_OK);
+                 end
+                 else if Piece(x, U, 13) = '$' then  //kt //codex 8/27/26
+                   InfoBox(TX_INACTIVE_SCTCODE, TC_INACTIVE_SCTCODE, MB_ICONWARNING or MB_OK);
+                 lb.ItemIndex := i;
+                 //kt //codex original --> ReportBox(DetailGeneric(lb.ItemIEN, lb.ItemID, aDetail), displayX, True);  //kt //codex 8/27/26
+                 DetailGeneric(lb.ItemIEN, lb.ItemID, aDetail, BrokerResults); //kt //codex 11/27/26
+                 ReportBox(BrokerResults, displayX, True); //kt //codex 11/27/26
                end;
-             end;
-      TAG_POST:
-             if displayX = 'Allergies' then begin  //kt //codex 8/27/26
-               ReportBox(DetailPosting('A'), displayX, True);  //kt //codex 8/27/26
-             end else if lb.ItemID <> '' then begin
-               NotifyOtherApps(NAE_REPORT, 'TIU^' + lb.ItemID);
-               ReportBox(DetailPosting(lb.ItemID), displayX, True);  //kt //codex 8/27/26
-             end;
-      TAG_MEDS:
-             if (lb.ItemID <> '') and (lb.ItemID <> '0') then begin
-               ReportBox(DetailMed(lb.ItemID), displayX, True);  //kt //codex 8/27/26
-             end;
-      TAG_RMND:
-             if lb.ItemIEN > 0  then begin
-               ReportBox(DetailReminder(lb.ItemIEN), ClinMaintText + ': ' + displayX, True);  //kt //codex 8/27/26
-             end;
-      TAG_LABS:
-             if (lb.ItemID <> '') and (Piece(lb.ItemID,';',1) <> '0') and
-                (not ContainsAlpha(Piece(lb.ItemID,';',1))) then begin
-               ReportBox(DetailGeneric(lb.ItemIEN, lb.ItemID, aDetail), displayX, True);  //kt //codex 8/27/26
-             end;
-      TAG_VITL:
-             if lb.ItemID <> '' then begin
-               //agp prevent double clicking on Vitals which can cause CPRS to shut down when exiting vitals
-               TORListBox(Sender).Enabled := false;
-               vitaltype := Piece(displayX,Char(9),1);  //kt //codex 8/27/26  //Char(9) = Tab Character
-               SelectVitals(vitalType);  //kt //codex 8/27/26
-               ClearPtData;
-               //agp set InitialRemindersLoaded to False only if reminders are still evaluating. This prevent
-               //a problem with reminders not finishing the evaluation if the Vital DLL is launch and it prevent
-               //an automatic re-evaluation of reminders if reminders are done evaluating.
-               if RemindersEvaluatingInBackground = true then  InitialRemindersLoaded := False;
-               DisplayPage;
-               TORListBox(Sender).Enabled := True;
-             end;
-      TAG_VSIT:
-             if (lb.ItemID <> '') and (lb.ItemID <> '0') then begin
-               ReportBox(DetailGeneric(lb.ItemIEN, lb.ItemID, aDetail), displayX, True);  //kt //codex 8/27/26
-             end
-    else
-      //don't try to display a detail report
-    end;
+        TAG_ALLG:
+      { TODO -oRich V. -cART/Allergy : What to do about NKA only via right-click menu?  Add here? }
+               if lb.ItemIEN > 0 then begin
+                 if ARTPatchInstalled then begin
+                   //kt //codex original --> AllergyBox(DetailGeneric(lb.ItemIEN, lb.ItemID, aDetail), displayX, True, lb.ItemIEN);  //kt //codex 8/27/26
+                   DetailGeneric(lb.ItemIEN, lb.ItemID, aDetail, BrokerResults); //kt //codex 11/27/26
+                   AllergyBox(BrokerResults, displayX, True, lb.ItemIEN); //kt //codex 11/27/26
+                   //TDP - Fixed allergy form focus problem
+                   if (frmARTAllergy <> nil) and frmARTAllergy.Showing then frmARTAllergy.SetFocus;
+                 end else begin
+                   //kt //codex original --> ReportBox(DetailGeneric(lb.ItemIEN, lb.ItemID, aDetail), displayX, True);  //kt //codex 8/27/26
+                   DetailGeneric(lb.ItemIEN, lb.ItemID, aDetail, BrokerResults); //kt //codex 11/27/26
+                   ReportBox(BrokerResults, displayX, True); //kt //codex 11/27/26
+                 end;
+               end;
+        TAG_POST:
+               if displayX = 'Allergies' then begin  //kt //codex 8/27/26
+                 //kt //codex original --> ReportBox(DetailPosting('A'), displayX, True);  //kt //codex 8/27/26
+                 DetailPosting('A', BrokerResults); //kt //codex 11/27/26
+                 ReportBox(BrokerResults, displayX, True); //kt //codex 11/27/26
+               end else if lb.ItemID <> '' then begin
+                 NotifyOtherApps(NAE_REPORT, 'TIU^' + lb.ItemID);
+                 //kt //codex original --> ReportBox(DetailPosting(lb.ItemID), displayX, True);  //kt //codex 8/27/26
+                 DetailPosting(lb.ItemID, BrokerResults); //kt //codex 11/27/26
+                 ReportBox(BrokerResults, displayX, True); //kt //codex 11/27/26
+               end;
+        TAG_MEDS:
+               if (lb.ItemID <> '') and (lb.ItemID <> '0') then begin
+                 //kt //codex original --> ReportBox(DetailMed(lb.ItemID), displayX, True);  //kt //codex 8/27/26
+                 DetailMed(lb.ItemID, BrokerResults); //kt //codex 11/27/26
+                 ReportBox(BrokerResults, displayX, True); //kt //codex 11/27/26
+               end;
+        TAG_RMND:
+               if lb.ItemIEN > 0  then begin
+                 //kt //codex original --> ReportBox(DetailReminder(lb.ItemIEN), ClinMaintText + ': ' + displayX, True);  //kt //codex 8/27/26
+                 DetailReminder(lb.ItemIEN, BrokerResults); //kt //codex 11/27/26
+                 ReportBox(BrokerResults, ClinMaintText + ': ' + displayX, True); //kt //codex 11/27/26
+               end;
+        TAG_LABS:
+               if (lb.ItemID <> '') and (Piece(lb.ItemID,';',1) <> '0') and
+                  (not ContainsAlpha(Piece(lb.ItemID,';',1))) then begin
+                 //kt //codex original --> ReportBox(DetailGeneric(lb.ItemIEN, lb.ItemID, aDetail), displayX, True);  //kt //codex 8/27/26
+                 DetailGeneric(lb.ItemIEN, lb.ItemID, aDetail, BrokerResults); //kt //codex 11/27/26
+                 ReportBox(BrokerResults, displayX, True); //kt //codex 11/27/26
+               end;
+        TAG_VITL:
+               if lb.ItemID <> '' then begin
+                 //agp prevent double clicking on Vitals which can cause CPRS to shut down when exiting vitals
+                 TORListBox(Sender).Enabled := false;
+                 vitaltype := Piece(displayX,Char(9),1);  //kt //codex 8/27/26  //Char(9) = Tab Character
+                 SelectVitals(vitalType);  //kt //codex 8/27/26
+                 ClearPtData;
+                 //agp set InitialRemindersLoaded to False only if reminders are still evaluating. This prevent
+                 //a problem with reminders not finishing the evaluation if the Vital DLL is launch and it prevent
+                 //an automatic re-evaluation of reminders if reminders are done evaluating.
+                 if RemindersEvaluatingInBackground = true then  InitialRemindersLoaded := False;
+                 DisplayPage;
+                 TORListBox(Sender).Enabled := True;
+               end;
+        TAG_VSIT:
+               if (lb.ItemID <> '') and (lb.ItemID <> '0') then begin
+                 //kt //codex original --> ReportBox(DetailGeneric(lb.ItemIEN, lb.ItemID, aDetail), displayX, True);  //kt //codex 8/27/26
+                 DetailGeneric(lb.ItemIEN, lb.ItemID, aDetail, BrokerResults); //kt //codex 11/27/26
+                 ReportBox(BrokerResults, displayX, True); //kt //codex 11/27/26
+               end
+      else
+        //don't try to display a detail report
+      end;
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
   end;
   lb.SetFocus;
   if uInit.TimedOut then                       // Fix for CQ: 8011
@@ -569,9 +593,7 @@ begin
       if (iLabs > -1) and (LabsSL.Count > 0) then FastAssign(LabsSL, (Components[iLabs] as TORListBox).Items);
       if (iVit > -1) and (VitSL.Count > 0) then FastAssign(VitSL, (Components[iVit] as TORListBox).Items);
       if (iVisit > -1) and (VisitSL.Count > 0) then FastAssign(VisitSL, (Components[iVisit] as TORListBox).Items);
-      // since this RPC is connected to a timer, clear the results each time to make sure that
-      // the results aren't passed to another RPC in the case that there is an error
-      RPCBrokerV.ClearResults := True;
+      //kt //codex original --> RPCBrokerV.ClearResults := True;
       if Done then
       begin
         timPoll.Enabled := False;
@@ -599,9 +621,7 @@ begin
     if (iLabs > -1) and (LabsSL.Count > 0) then FastAssign(LabsSL, (Components[iLabs] as TORListBox).Items);
     if (iVit > -1) and (VitSL.Count > 0) then FastAssign(VitSL, (Components[iVit] as TORListBox).Items);
     if (iVisit > -1) and (VisitSL.Count > 0) then FastAssign(VisitSL, (Components[iVisit] as TORListBox).Items);
-    // since this RPC is connected to a timer, clear the results each time to make sure that
-    // the results aren't passed to another RPC in the case that there is an error
-    RPCBrokerV.ClearResults := True;
+    //kt //codex original --> RPCBrokerV.ClearResults := True;
     if Done then
     begin
       timPoll.Enabled := False;

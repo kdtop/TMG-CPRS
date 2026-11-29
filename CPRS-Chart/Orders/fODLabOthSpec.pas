@@ -90,9 +90,18 @@ end;
 
 procedure TfrmODLabOthSpec.cboOtherSpecNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  cboOtherSpec.ForDataUse(SubsetOfSpecimens(StartFrom, Direction));
+  //kt //codex original --> cboOtherSpec.ForDataUse(SubsetOfSpecimens(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubsetOfSpecimens(StartFrom, Direction, BrokerResults);
+    cboOtherSpec.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 end.

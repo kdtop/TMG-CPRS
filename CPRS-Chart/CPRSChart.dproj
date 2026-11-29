@@ -1223,6 +1223,11 @@
             <Form>frmSnapshotTab</Form>
             <FormType>dfm</FormType>
         </DCCReference>
+        <DCCReference Include="TMG_Extra\AnticoagMgmtTool\rRPCsACM.pas"/>
+        <DCCReference Include="TMG_Extra\SubfilesU.pas">
+            <Form>SubfileForm</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

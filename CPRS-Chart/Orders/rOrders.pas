@@ -154,9 +154,12 @@ type
   end;
 
 { Order List functions }
-function DetailOrder(const ID: string): TStrings;
-function ResultOrder(const ID: string): TStrings;
-function ResultOrderHistory(const ID: string): TStrings;
+//kt //codex original --> function DetailOrder(const ID: string): TStrings;
+procedure DetailOrder(const ID: string; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function ResultOrder(const ID: string): TStrings;
+procedure ResultOrder(const ID: string; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function ResultOrderHistory(const ID: string): TStrings;
+procedure ResultOrderHistory(const ID: string; Dest: TStrings); //kt //codex 11/27/26
 function NameOfStatus(IEN: Integer): string;
 function GetOrderStatus(AnOrderId: string): integer;
 function ExpiredOrdersStartDT: TFMDateTime;
@@ -171,7 +174,8 @@ procedure LoadUnsignedOrders(IDList, HaveList: TStrings);
 procedure SaveOrderViewDefault(AView: TOrderView);
 procedure RetrieveOrderFields(OrderList: TList; ATextView: Integer; ACtxtTime: TFMDateTime);
 procedure SetOrderFields(AnOrder: TOrder; const x, y, z: string);
-procedure SetOrderFromResults(AnOrder: TOrder);
+//kt //codex original --> procedure SetOrderFromResults(AnOrder: TOrder);
+procedure SetOrderFromResults(AnOrder: TOrder; Results: TStrings); //kt //codex 11/27/26
 procedure SortOrders(AList: TList; ByGroup, InvChron: Boolean);
 
 { Display Group & List functions }
@@ -454,23 +458,38 @@ end;
 
 { Order List functions }
 
-function DetailOrder(const ID: string): TStrings;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function DetailOrder(const ID: string): TStrings;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORQOR DETAIL', [ID, Patient.DFN]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure DetailOrder(const ID: string; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORQOR DETAIL', [ID, Patient.DFN]);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORQOR DETAIL', [ID, Patient.DFN]);
+end; //kt //codex 11/27/26 -- end mod --
 
-function ResultOrder(const ID: string): TStrings;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function ResultOrder(const ID: string): TStrings;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWOR RESULT', [Patient.DFN,ID,ID]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure ResultOrder(const ID: string; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORWOR RESULT', [Patient.DFN,ID,ID]);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORWOR RESULT', [Patient.DFN,ID,ID]);
+end; //kt //codex 11/27/26 -- end mod --
 
-function ResultOrderHistory(const ID: string): TStrings;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function ResultOrderHistory(const ID: string): TStrings;
+//kt //codex original --> begin
+//kt //codex original -->  CallV('ORWOR RESULT HISTORY', [Patient.DFN,ID,ID]);
+//kt //codex original -->  Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure ResultOrderHistory(const ID: string; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
- CallV('ORWOR RESULT HISTORY', [Patient.DFN,ID,ID]);
- Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORWOR RESULT HISTORY', [Patient.DFN,ID,ID]);
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure LoadDGroupMap;
 begin
@@ -641,43 +660,141 @@ begin
   end;
 end;
 
-procedure LoadOrders(Dest: TList; Filter, Groups: Integer);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure LoadOrders(Dest: TList; Filter, Groups: Integer);
+//kt //codex original --> var
+//kt //codex original -->   x, y, z: string;
+//kt //codex original -->   AnOrder: TOrder;
+//kt //codex original --> begin
+//kt //codex original -->   ClearOrders(Dest);
+//kt //codex original -->   if uDGroupMap = nil then LoadDGroupMap;  // to make sure broker not called while looping thru Results
+//kt //codex original -->   CallV('ORWORR GET', [Patient.DFN, Filter, Groups]);
+//kt //codex original -->   with RPCBrokerV do while Results.Count > 0 do
+//kt //codex original -->   begin
+//kt //codex original -->     x := Results[0];
+//kt //codex original -->     Results.Delete(0);
+//kt //codex original -->     if CharAt(x, 1) <> '~' then Continue;        // only happens if out of synch
+//kt //codex original -->     y := '';
+//kt //codex original -->     while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do
+//kt //codex original -->     begin
+//kt //codex original -->       y := y + Copy(Results[0], 2, Length(Results[0])) + CRLF;
+//kt //codex original -->       Results.Delete(0);
+//kt //codex original -->     end;
+//kt //codex original -->     if Length(y) > 0 then y := Copy(y, 1, Length(y) - 2);  // take off last CRLF
+//kt //codex original -->     z := '';
+//kt //codex original -->     if (Results.Count > 0) and (Results[0] = '|') then
+//kt //codex original -->       begin
+//kt //codex original -->         Results.Delete(0);
+//kt //codex original -->         while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do
+//kt //codex original -->           begin
+//kt //codex original -->             z := z + Copy(Results[0], 2, Length(Results[0]));
+//kt //codex original -->             Results.Delete(0);
+//kt //codex original -->           end;
+//kt //codex original -->       end;
+//kt //codex original -->     AnOrder := TOrder.Create;
+//kt //codex original -->     SetOrderFields(AnOrder, x, y, z);
+//kt //codex original -->     Dest.Add(AnOrder);
+//kt //codex original -->   end;
+//kt //codex original --> end;
+procedure LoadOrders(Dest: TList; Filter, Groups: Integer); //kt //codex 11/27/26 -- begin mod --
 var
   x, y, z: string;
   AnOrder: TOrder;
+  BrokerResults: TStringList;
 begin
   ClearOrders(Dest);
-  if uDGroupMap = nil then LoadDGroupMap;  // to make sure broker not called while looping thru Results
-  CallV('ORWORR GET', [Patient.DFN, Filter, Groups]);
-  with RPCBrokerV do while Results.Count > 0 do
-  begin
-    x := Results[0];
-    Results.Delete(0);
-    if CharAt(x, 1) <> '~' then Continue;        // only happens if out of synch
-    y := '';
-    while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do
-    begin
-      y := y + Copy(Results[0], 2, Length(Results[0])) + CRLF;
-      Results.Delete(0);
-    end;
-    if Length(y) > 0 then y := Copy(y, 1, Length(y) - 2);  // take off last CRLF
-    z := '';
-    if (Results.Count > 0) and (Results[0] = '|') then
-      begin
-        Results.Delete(0);
-        while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do
-          begin
-            z := z + Copy(Results[0], 2, Length(Results[0]));
-            Results.Delete(0);
-          end;
-      end;
-    AnOrder := TOrder.Create;
-    SetOrderFields(AnOrder, x, y, z);
-    Dest.Add(AnOrder);
+  if uDGroupMap = nil then begin  // to make sure broker not called while looping thru BrokerResults
+    LoadDGroupMap;
   end;
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWORR GET', [Patient.DFN, Filter, Groups]);
+    while BrokerResults.Count > 0 do begin
+      x := BrokerResults[0];
+      BrokerResults.Delete(0);
+      if CharAt(x, 1) <> '~' then begin        // only happens if out of synch
+        Continue;
+      end;
+      y := '';
+      while (BrokerResults.Count > 0) and (CharAt(BrokerResults[0], 1) <> '~') and (CharAt(BrokerResults[0], 1) <> '|') do begin
+        y := y + Copy(BrokerResults[0], 2, Length(BrokerResults[0])) + CRLF;
+        BrokerResults.Delete(0);
+      end;
+      if Length(y) > 0 then begin  // take off last CRLF
+        y := Copy(y, 1, Length(y) - 2);
+      end;
+      z := '';
+      if (BrokerResults.Count > 0) and (BrokerResults[0] = '|') then begin
+          BrokerResults.Delete(0);
+          while (BrokerResults.Count > 0) and (CharAt(BrokerResults[0], 1) <> '~') and (CharAt(BrokerResults[0], 1) <> '|') do begin
+              z := z + Copy(BrokerResults[0], 2, Length(BrokerResults[0]));
+              BrokerResults.Delete(0);
+            end;
+        end;
+      AnOrder := TOrder.Create;
+      SetOrderFields(AnOrder, x, y, z);
+      Dest.Add(AnOrder);
+    end;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
-procedure LoadOrdersAbbr(Dest: TList; AView: TOrderView; APtEvtID: string);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure LoadOrdersAbbr(Dest: TList; AView: TOrderView; APtEvtID: string);
+//kt //codex original --> //Filter, Specialty, Groups: Integer; var TextView: Integer;
+//kt //codex original --> //  var CtxtTime: TFMDateTime);
+//kt //codex original --> var
+//kt //codex original -->   i: Integer;
+//kt //codex original -->   AnOrder: TOrder;
+//kt //codex original -->   FilterTS: string;
+//kt //codex original -->   AlertedUserOnly: boolean;
+//kt //codex original --> begin
+//kt //codex original -->   ClearOrders(Dest);
+//kt //codex original -->   if uDGroupMap = nil then LoadDGroupMap;  // to make sure broker not called while looping thru Results
+//kt //codex original -->   FilterTS := IntToStr(AView.Filter) + U + IntToStr(AView.EventDelay.Specialty);
+//kt //codex original -->   AlertedUserOnly := (Notifications.Active and (AView.Filter = 12));
+//kt //codex original -->   CallV('ORWORR AGET', [Patient.DFN, FilterTS, AView.DGroup, AView.TimeFrom, AView.TimeThru, APtEvtID, AlertedUserOnly]);
+//kt //codex original -->   if ((Piece(RPCBrokerV.Results[0], U, 1) = '0') or (Piece(RPCBrokerV.Results[0], U, 1) = '')) and (AView.Filter = 5) then      // if no expiring orders found display expired orders)
+//kt //codex original -->   begin
+//kt //codex original -->     CallV('ORWORR AGET', [Patient.DFN, '27^0', AView.DGroup, ExpiredOrdersStartDT, FMNow, APtEvtID]);
+//kt //codex original -->     AView.ViewName := 'Recently Expired Orders (No Expiring Orders Found) -' + Piece(AView.ViewName, '-', 2);
+//kt //codex original -->   end;
+//kt //codex original -->   {if (Piece(RPCBrokerV.Results[0], U, 1) = '0') or (Piece(RPCBrokerV.Results[0], U, 1) = '') then      // if no orders found (0 element is count)
+//kt //codex original -->   begin
+//kt //codex original -->     AnOrder := TOrder.Create;
+//kt //codex original -->     with AnOrder do
+//kt //codex original -->     begin
+//kt //codex original -->       ID := '0';
+//kt //codex original -->       DGroup := 0;
+//kt //codex original -->       OrderTime := FMNow;
+//kt //codex original -->       Status := 97;
+//kt //codex original -->       Text := 'No orders found.';
+//kt //codex original -->       Retrieved := True;
+//kt //codex original -->     end;
+//kt //codex original -->     Dest.Add(AnOrder);
+//kt //codex original -->     Exit;
+//kt //codex original -->   end;}
+//kt //codex original -->   AView.TextView := StrToIntDef(Piece(RPCBrokerV.Results[0], U, 2), 0);
+//kt //codex original -->   AView.CtxtTime := MakeFMDateTime(Piece(RPCBrokerV.Results[0], U, 3));
+//kt //codex original -->   with RPCBrokerV do for i := 1 to Results.Count - 1 do   // if orders found (skip 0 element)
+//kt //codex original -->   begin
+//kt //codex original -->     if (Piece(RPCBrokerV.Results[i], U, 1) = '0') or (Piece(RPCBrokerV.Results[i], U, 1) = '') then Continue;
+//kt //codex original -->     if (DelimCount(Results[i],U) = 2) then Continue;
+//kt //codex original -->     AnOrder := TOrder.Create;
+//kt //codex original -->     with AnOrder do
+//kt //codex original -->     begin
+//kt //codex original -->       ID := Piece(Results[i], U, 1);
+//kt //codex original -->       DGroup := StrToIntDef(Piece(Results[i], U, 2), 0);
+//kt //codex original -->       OrderTime := MakeFMDateTime(Piece(Results[i], U, 3));
+//kt //codex original -->       EventPtr  := Piece(Results[i],U,4);
+//kt //codex original -->       EventName := Piece(Results[i],U,5);
+//kt //codex original -->       DGroupSeq  := SeqOfDGroup(DGroup);
+//kt //codex original -->     end;
+//kt //codex original -->     Dest.Add(AnOrder);
+//kt //codex original -->   end;
+//kt //codex original --> end;
+procedure LoadOrdersAbbr(Dest: TList; AView: TOrderView; APtEvtID: string); //kt //codex 11/27/26 -- begin mod --
 //Filter, Specialty, Groups: Integer; var TextView: Integer;
 //  var CtxtTime: TFMDateTime);
 var
@@ -685,125 +802,220 @@ var
   AnOrder: TOrder;
   FilterTS: string;
   AlertedUserOnly: boolean;
+  BrokerResults: TStringList;
 begin
   ClearOrders(Dest);
-  if uDGroupMap = nil then LoadDGroupMap;  // to make sure broker not called while looping thru Results
+  if uDGroupMap = nil then begin  // to make sure broker not called while looping thru BrokerResults
+    LoadDGroupMap;
+  end;
   FilterTS := IntToStr(AView.Filter) + U + IntToStr(AView.EventDelay.Specialty);
   AlertedUserOnly := (Notifications.Active and (AView.Filter = 12));
-  CallV('ORWORR AGET', [Patient.DFN, FilterTS, AView.DGroup, AView.TimeFrom, AView.TimeThru, APtEvtID, AlertedUserOnly]);
-  if ((Piece(RPCBrokerV.Results[0], U, 1) = '0') or (Piece(RPCBrokerV.Results[0], U, 1) = '')) and (AView.Filter = 5) then      // if no expiring orders found display expired orders)
-  begin
-    CallV('ORWORR AGET', [Patient.DFN, '27^0', AView.DGroup, ExpiredOrdersStartDT, FMNow, APtEvtID]);
-    AView.ViewName := 'Recently Expired Orders (No Expiring Orders Found) -' + Piece(AView.ViewName, '-', 2);
-  end;
-  {if (Piece(RPCBrokerV.Results[0], U, 1) = '0') or (Piece(RPCBrokerV.Results[0], U, 1) = '') then      // if no orders found (0 element is count)
-  begin
-    AnOrder := TOrder.Create;
-    with AnOrder do
-    begin
-      ID := '0';
-      DGroup := 0;
-      OrderTime := FMNow;
-      Status := 97;
-      Text := 'No orders found.';
-      Retrieved := True;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWORR AGET', [Patient.DFN, FilterTS, AView.DGroup, AView.TimeFrom, AView.TimeThru, APtEvtID, AlertedUserOnly]);
+    if ((Piece(BrokerResults[0], U, 1) = '0') or (Piece(BrokerResults[0], U, 1) = '')) and (AView.Filter = 5) then begin // if no expiring orders found display expired orders)
+      tCallV(BrokerResults, 'ORWORR AGET', [Patient.DFN, '27^0', AView.DGroup, ExpiredOrdersStartDT, FMNow, APtEvtID]);
+      AView.ViewName := 'Recently Expired Orders (No Expiring Orders Found) -' + Piece(AView.ViewName, '-', 2);
     end;
-    Dest.Add(AnOrder);
-    Exit;
-  end;}
-  AView.TextView := StrToIntDef(Piece(RPCBrokerV.Results[0], U, 2), 0);
-  AView.CtxtTime := MakeFMDateTime(Piece(RPCBrokerV.Results[0], U, 3));
-  with RPCBrokerV do for i := 1 to Results.Count - 1 do   // if orders found (skip 0 element)
-  begin
-    if (Piece(RPCBrokerV.Results[i], U, 1) = '0') or (Piece(RPCBrokerV.Results[i], U, 1) = '') then Continue;  
-    if (DelimCount(Results[i],U) = 2) then Continue;  
-    AnOrder := TOrder.Create;
-    with AnOrder do
+    {if (Piece(BrokerResults[0], U, 1) = '0') or (Piece(BrokerResults[0], U, 1) = '') then      // if no orders found (0 element is count)
     begin
-      ID := Piece(Results[i], U, 1);
-      DGroup := StrToIntDef(Piece(Results[i], U, 2), 0);
-      OrderTime := MakeFMDateTime(Piece(Results[i], U, 3));
-      EventPtr  := Piece(Results[i],U,4);
-      EventName := Piece(Results[i],U,5);
-      DGroupSeq  := SeqOfDGroup(DGroup);
+      AnOrder := TOrder.Create;
+      with AnOrder do
+      begin
+        ID := '0';
+        DGroup := 0;
+        OrderTime := FMNow;
+        Status := 97;
+        Text := 'No orders found.';
+        Retrieved := True;
+      end;
+      Dest.Add(AnOrder);
+      Exit;
+    end;}
+    AView.TextView := StrToIntDef(Piece(BrokerResults[0], U, 2), 0);
+    AView.CtxtTime := MakeFMDateTime(Piece(BrokerResults[0], U, 3));
+    for i := 1 to BrokerResults.Count - 1 do begin // skip the header
+      if (Piece(BrokerResults[i], U, 1) = '0') or (Piece(BrokerResults[i], U, 1) = '') then begin
+        Continue;
+      end;
+      if (DelimCount(BrokerResults[i],U) = 2) then begin
+        Continue;
+      end;
+      AnOrder := TOrder.Create;
+      with AnOrder do
+      begin
+        ID := Piece(BrokerResults[i], U, 1);
+        DGroup := StrToIntDef(Piece(BrokerResults[i], U, 2), 0);
+        OrderTime := MakeFMDateTime(Piece(BrokerResults[i], U, 3));
+        EventPtr  := Piece(BrokerResults[i],U,4);
+        EventName := Piece(BrokerResults[i],U,5);
+        DGroupSeq  := SeqOfDGroup(DGroup);
+      end;
+      Dest.Add(AnOrder);
     end;
-    Dest.Add(AnOrder);
+  finally
+    BrokerResults.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
-procedure LoadOrdersAbbr(DestDC,DestRL: TList; AView: TOrderView; APtEvtID: string);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure LoadOrdersAbbr(DestDC,DestRL: TList; AView: TOrderView; APtEvtID: string);
+//kt //codex original --> var
+//kt //codex original -->   i: Integer;
+//kt //codex original -->   AnOrder: TOrder;
+//kt //codex original -->   FilterTS: string;
+//kt //codex original -->   DCStart: boolean;
+//kt //codex original --> begin
+//kt //codex original -->   DCStart := False;
+//kt //codex original -->   if uDGroupMap = nil then LoadDGroupMap;
+//kt //codex original -->   FilterTS := IntToStr(AView.Filter) + U + IntToStr(AView.EventDelay.Specialty);
+//kt //codex original -->   CallV('ORWORR RGET', [Patient.DFN, FilterTS, AView.DGroup, AView.TimeFrom, AView.TimeThru, APtEvtID]);
+//kt //codex original -->   if RPCBrokerV.Results[0] = '0' then   // if no orders found (0 element is count)
+//kt //codex original -->   begin
+//kt //codex original -->     AnOrder := TOrder.Create;
+//kt //codex original -->     with AnOrder do
+//kt //codex original -->     begin
+//kt //codex original -->       ID := '0';
+//kt //codex original -->       DGroup := 0;
+//kt //codex original -->       OrderTime := FMNow;
+//kt //codex original -->       Status := 97;
+//kt //codex original -->       Text := 'No orders found.';
+//kt //codex original -->       Retrieved := True;
+//kt //codex original -->     end;
+//kt //codex original -->     DestDC.Add(AnOrder);
+//kt //codex original -->     Exit;
+//kt //codex original -->   end;
+//kt //codex original -->   AView.TextView := StrToIntDef(Piece(RPCBrokerV.Results[0], U, 2), 0);
+//kt //codex original -->   AView.CtxtTime := MakeFMDateTime(Piece(RPCBrokerV.Results[0], U, 3));
+//kt //codex original -->   with RPCBrokerV do for i := 1 to Results.Count - 1 do   // if orders found (skip 0 element)
+//kt //codex original -->   begin
+//kt //codex original -->     if AnsiCompareText('DC START', Results[i]) = 0 then
+//kt //codex original -->     begin
+//kt //codex original -->       DCStart := True;
+//kt //codex original -->       Continue;
+//kt //codex original -->     end;
+//kt //codex original -->     AnOrder := TOrder.Create;
+//kt //codex original -->     with AnOrder do
+//kt //codex original -->     begin
+//kt //codex original -->       ID := Piece(Results[i], U, 1);
+//kt //codex original -->       DGroup := StrToIntDef(Piece(Results[i], U, 2), 0);
+//kt //codex original -->       OrderTime := MakeFMDateTime(Piece(Results[i], U, 3));
+//kt //codex original -->       EventPtr  := Piece(Results[i],U,4);
+//kt //codex original -->       EventName := Piece(Results[i],U,5);
+//kt //codex original -->       DGroupSeq  := SeqOfDGroup(DGroup);
+//kt //codex original -->     end;
+//kt //codex original -->     if DCStart then
+//kt //codex original -->       DestDC.Add(AnOrder)
+//kt //codex original -->     else
+//kt //codex original -->       DestRL.Add(AnOrder);
+//kt //codex original -->   end;
+//kt //codex original --> end;
+procedure LoadOrdersAbbr(DestDC,DestRL: TList; AView: TOrderView; APtEvtID: string); //kt //codex 11/27/26 -- begin mod --
 var
   i: Integer;
   AnOrder: TOrder;
   FilterTS: string;
   DCStart: boolean;
+  BrokerResults: TStringList;
 begin
   DCStart := False;
-  if uDGroupMap = nil then LoadDGroupMap;
+  if uDGroupMap = nil then begin
+    LoadDGroupMap;
+  end;
   FilterTS := IntToStr(AView.Filter) + U + IntToStr(AView.EventDelay.Specialty);
-  CallV('ORWORR RGET', [Patient.DFN, FilterTS, AView.DGroup, AView.TimeFrom, AView.TimeThru, APtEvtID]);
-  if RPCBrokerV.Results[0] = '0' then   // if no orders found (0 element is count)
-  begin
-    AnOrder := TOrder.Create;
-    with AnOrder do
-    begin
-      ID := '0';
-      DGroup := 0;
-      OrderTime := FMNow;
-      Status := 97;
-      Text := 'No orders found.';
-      Retrieved := True;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWORR RGET', [Patient.DFN, FilterTS, AView.DGroup, AView.TimeFrom, AView.TimeThru, APtEvtID]);
+    if BrokerResults[0] = '0' then begin // if no orders found (0 element is count)
+      AnOrder := TOrder.Create;
+      with AnOrder do
+      begin
+        ID := '0';
+        DGroup := 0;
+        OrderTime := FMNow;
+        Status := 97;
+        Text := 'No orders found.';
+        Retrieved := True;
+      end;
+      DestDC.Add(AnOrder);
+      Exit;
     end;
-    DestDC.Add(AnOrder);
-    Exit;
+    AView.TextView := StrToIntDef(Piece(BrokerResults[0], U, 2), 0);
+    AView.CtxtTime := MakeFMDateTime(Piece(BrokerResults[0], U, 3));
+    for i := 1 to BrokerResults.Count - 1 do begin // skip the header
+      if AnsiCompareText('DC START', BrokerResults[i]) = 0 then begin
+        DCStart := True;
+        Continue;
+      end;
+      AnOrder := TOrder.Create;
+      with AnOrder do
+      begin
+        ID := Piece(BrokerResults[i], U, 1);
+        DGroup := StrToIntDef(Piece(BrokerResults[i], U, 2), 0);
+        OrderTime := MakeFMDateTime(Piece(BrokerResults[i], U, 3));
+        EventPtr  := Piece(BrokerResults[i],U,4);
+        EventName := Piece(BrokerResults[i],U,5);
+        DGroupSeq  := SeqOfDGroup(DGroup);
+      end;
+      if DCStart then begin
+        DestDC.Add(AnOrder);
+      end else begin
+        DestRL.Add(AnOrder);
+      end;
+    end;
+  finally
+    BrokerResults.Free;
   end;
-  AView.TextView := StrToIntDef(Piece(RPCBrokerV.Results[0], U, 2), 0);
-  AView.CtxtTime := MakeFMDateTime(Piece(RPCBrokerV.Results[0], U, 3));
-  with RPCBrokerV do for i := 1 to Results.Count - 1 do   // if orders found (skip 0 element)
-  begin
-    if AnsiCompareText('DC START', Results[i]) = 0 then
-    begin
-      DCStart := True;
-      Continue;
-    end;
-    AnOrder := TOrder.Create;
-    with AnOrder do
-    begin
-      ID := Piece(Results[i], U, 1);
-      DGroup := StrToIntDef(Piece(Results[i], U, 2), 0);
-      OrderTime := MakeFMDateTime(Piece(Results[i], U, 3));
-      EventPtr  := Piece(Results[i],U,4);
-      EventName := Piece(Results[i],U,5);
-      DGroupSeq  := SeqOfDGroup(DGroup);
-    end;
-    if DCStart then
-      DestDC.Add(AnOrder)
-    else
-      DestRL.Add(AnOrder);
-  end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure LoadOrderSheets(Dest: TStrings);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWOR SHEETS', [Patient.DFN]);
-  MixedCaseByPiece(RPCBrokerV.Results, U, 2);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWOR SHEETS', [Patient.DFN]);
+  //kt //codex original --> MixedCaseByPiece(RPCBrokerV.Results, U, 2);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWOR SHEETS', [Patient.DFN]);
+    MixedCaseByPiece(BrokerResults, U, 2);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
  end;
 
 procedure LoadOrderSheetsED(Dest: TStrings);
 var
   i: integer;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('OREVNTX PAT', [Patient.DFN]);
-  MixedCaseByPiece(RPCBrokerV.Results, U, 2);
-  Dest.Add('C;O^Current View');
-  if RPCBrokerV.Results.Count > 1 then
-  begin
-    RPCBrokerV.Results.Delete(0);
-    for i := 0 to RPCbrokerV.Results.Count - 1 do
-      RPCBrokerV.Results[i] := RPCBrokerV.Results[i] + ' Orders';
-    FastAddStrings(RPCBrokerV.Results, Dest);
-  end;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('OREVNTX PAT', [Patient.DFN]);
+  //kt //codex original -->   MixedCaseByPiece(RPCBrokerV.Results, U, 2);
+  //kt //codex original -->   Dest.Add('C;O^Current View');
+  //kt //codex original -->   if RPCBrokerV.Results.Count > 1 then
+  //kt //codex original -->   begin
+  //kt //codex original -->     RPCBrokerV.Results.Delete(0);
+  //kt //codex original -->     for i := 0 to RPCbrokerV.Results.Count - 1 do
+  //kt //codex original -->       RPCBrokerV.Results[i] := RPCBrokerV.Results[i] + ' Orders';
+  //kt //codex original -->     FastAddStrings(RPCBrokerV.Results, Dest);
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'OREVNTX PAT', [Patient.DFN]);
+    MixedCaseByPiece(BrokerResults, U, 2);
+    Dest.Add('C;O^Current View');
+    if BrokerResults.Count > 1 then
+    begin
+      BrokerResults.Delete(0);
+      for i := 0 to BrokerResults.Count - 1 do
+        BrokerResults[i] := BrokerResults[i] + ' Orders';
+      FastAddStrings(BrokerResults, Dest);
+    end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure LoadOrderViewDefault(AView: TOrderView);
@@ -829,72 +1041,148 @@ begin
   end;
 end;
 
-procedure LoadUnsignedOrders(IDList, HaveList: TStrings);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure LoadUnsignedOrders(IDList, HaveList: TStrings);
+//kt //codex original --> var
+//kt //codex original -->   i: Integer;
+//kt //codex original --> begin
+//kt //codex original -->   with RPCBrokerV do
+//kt //codex original -->   begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'ORWOR UNSIGN';
+//kt //codex original -->     Param[0].PType := literal;
+//kt //codex original -->     Param[0].Value := Patient.DFN;
+//kt //codex original -->     Param[1].PType := list;
+//kt //codex original -->     Param[1].Mult['0'] := '';  // (to prevent broker from hanging if empty list)
+//kt //codex original -->     for i := 0 to Pred(HaveList.Count) do Param[1].Mult['"' + HaveList[i] + '"'] := '';
+//kt //codex original -->     CallBroker;
+//kt //codex original -->     FastAssign(RPCBrokerV.Results,IDList);
+//kt //codex original -->   end;
+//kt //codex original --> end;
+procedure LoadUnsignedOrders(IDList, HaveList: TStrings); //kt //codex 11/27/26 -- begin mod --
 var
   i: Integer;
+  RPCParam: TParamRecord;
 begin
-  with RPCBrokerV do
-  begin
-    ClearParameters := True;
-    RemoteProcedure := 'ORWOR UNSIGN';
-    Param[0].PType := literal;
-    Param[0].Value := Patient.DFN;
-    Param[1].PType := list;
-    Param[1].Mult['0'] := '';  // (to prevent broker from hanging if empty list)
-    for i := 0 to Pred(HaveList.Count) do Param[1].Mult['"' + HaveList[i] + '"'] := '';
-    CallBroker;
-    FastAssign(RPCBrokerV.Results,IDList);
+  RPCParam := TParamRecord.Create(nil);
+  try
+    RPCParam.PType := list;
+    RPCParam.Mult['0'] := ''; // The broker expects a list entry even when HaveList is empty.
+    for i := 0 to HaveList.Count - 1 do begin
+      RPCParam.Mult['"' + HaveList[i] + '"'] := '';
+    end;
+    tCallV(IDList, 'ORWOR UNSIGN', [Patient.DFN, RPCParam]);
+  finally
+    RPCParam.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
-procedure RetrieveOrderFields(OrderList: TList; ATextView: Integer; ACtxtTime: TFMDateTime);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure RetrieveOrderFields(OrderList: TList; ATextView: Integer; ACtxtTime: TFMDateTime);
+//kt //codex original --> var
+//kt //codex original -->   i, OrderIndex: Integer;
+//kt //codex original -->   x, y, z: string;
+//kt //codex original -->   AnOrder: TOrder;
+//kt //codex original -->   IDList: TStringList;
+//kt //codex original --> begin
+//kt //codex original -->   IDList := TStringList.Create;
+//kt //codex original -->   try
+//kt //codex original -->     with OrderList do for i := 0 to Count - 1 do IDList.Add(TOrder(Items[i]).ID);
+//kt //codex original -->     CallV('ORWORR GET4LST', [ATextView, ACtxtTime, IDList]);
+//kt //codex original -->   finally
+//kt //codex original -->     IDList.Free;
+//kt //codex original -->   end;
+//kt //codex original -->   OrderIndex := -1;
+//kt //codex original -->   with RPCBrokerV do while Results.Count > 0 do
+//kt //codex original -->   begin
+//kt //codex original -->     Inc(OrderIndex);
+//kt //codex original -->     if (OrderIndex >= OrderList.Count) then
+//kt //codex original -->     begin
+//kt //codex original -->       Results.Delete(0);
+//kt //codex original -->       Continue;
+//kt //codex original -->     end;
+//kt //codex original -->     AnOrder := TOrder(OrderList.Items[OrderIndex]);
+//kt //codex original -->     x := Results[0];
+//kt //codex original -->     Results.Delete(0);
+//kt //codex original -->     if CharAt(x, 1) <> '~' then Continue;                  // only happens if out of synch
+//kt //codex original -->     if Piece(x, U, 1) <> '~' + AnOrder.ID then Continue;   // only happens if out of synch
+//kt //codex original -->     y := '';
+//kt //codex original -->     while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do
+//kt //codex original -->     begin
+//kt //codex original -->       y := y + Copy(Results[0], 2, Length(Results[0])) + CRLF;
+//kt //codex original -->       Results.Delete(0);
+//kt //codex original -->     end;
+//kt //codex original -->     if Length(y) > 0 then y := Copy(y, 1, Length(y) - 2);  // take off last CRLF
+//kt //codex original -->     z := '';
+//kt //codex original -->     if (Results.Count > 0) and (Results[0] = '|') then
+//kt //codex original -->       begin
+//kt //codex original -->         Results.Delete(0);
+//kt //codex original -->         while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do
+//kt //codex original -->           begin
+//kt //codex original -->             z := z + Copy(Results[0], 2, Length(Results[0]));
+//kt //codex original -->             Results.Delete(0);
+//kt //codex original -->           end;
+//kt //codex original -->       end;
+//kt //codex original -->     SetOrderFields(AnOrder, x, y, z);
+//kt //codex original -->   end;
+//kt //codex original --> end;
+procedure RetrieveOrderFields(OrderList: TList; ATextView: Integer; ACtxtTime: TFMDateTime); //kt //codex 11/27/26 -- begin mod --
 var
   i, OrderIndex: Integer;
   x, y, z: string;
   AnOrder: TOrder;
   IDList: TStringList;
+  BrokerResults: TStringList;
 begin
-  IDList := TStringList.Create;
+  BrokerResults := TStringList.Create;
   try
-    with OrderList do for i := 0 to Count - 1 do IDList.Add(TOrder(Items[i]).ID);
-    CallV('ORWORR GET4LST', [ATextView, ACtxtTime, IDList]);
-  finally
-    IDList.Free;
-  end;
-  OrderIndex := -1;
-  with RPCBrokerV do while Results.Count > 0 do
-  begin
-    Inc(OrderIndex);
-    if (OrderIndex >= OrderList.Count) then
-    begin
-      Results.Delete(0);
-      Continue;
-    end;
-    AnOrder := TOrder(OrderList.Items[OrderIndex]);
-    x := Results[0];
-    Results.Delete(0);
-    if CharAt(x, 1) <> '~' then Continue;                  // only happens if out of synch
-    if Piece(x, U, 1) <> '~' + AnOrder.ID then Continue;   // only happens if out of synch
-    y := '';
-    while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do
-    begin
-      y := y + Copy(Results[0], 2, Length(Results[0])) + CRLF;
-      Results.Delete(0);
-    end;
-    if Length(y) > 0 then y := Copy(y, 1, Length(y) - 2);  // take off last CRLF
-    z := '';
-    if (Results.Count > 0) and (Results[0] = '|') then
-      begin
-        Results.Delete(0);
-        while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do
-          begin
-            z := z + Copy(Results[0], 2, Length(Results[0]));
-            Results.Delete(0);
-          end;
+    IDList := TStringList.Create;
+    try
+      for i := 0 to OrderList.Count - 1 do begin
+        IDList.Add(TOrder(OrderList.Items[i]).ID);
       end;
-    SetOrderFields(AnOrder, x, y, z);
+      tCallV(BrokerResults, 'ORWORR GET4LST', [ATextView, ACtxtTime, IDList]);
+    finally
+      IDList.Free;
+    end;
+    OrderIndex := -1;
+    while BrokerResults.Count > 0 do begin
+      Inc(OrderIndex);
+      if (OrderIndex >= OrderList.Count) then begin
+        BrokerResults.Delete(0);
+        Continue;
+      end;
+      AnOrder := TOrder(OrderList.Items[OrderIndex]);
+      x := BrokerResults[0];
+      BrokerResults.Delete(0);
+      if CharAt(x, 1) <> '~' then begin                  // only happens if out of synch
+        Continue;
+      end;
+      if Piece(x, U, 1) <> '~' + AnOrder.ID then begin   // only happens if out of synch
+        Continue;
+      end;
+      y := '';
+      while (BrokerResults.Count > 0) and (CharAt(BrokerResults[0], 1) <> '~') and (CharAt(BrokerResults[0], 1) <> '|') do begin
+        y := y + Copy(BrokerResults[0], 2, Length(BrokerResults[0])) + CRLF;
+        BrokerResults.Delete(0);
+      end;
+      if Length(y) > 0 then begin  // take off last CRLF
+        y := Copy(y, 1, Length(y) - 2);
+      end;
+      z := '';
+      if (BrokerResults.Count > 0) and (BrokerResults[0] = '|') then begin
+          BrokerResults.Delete(0);
+          while (BrokerResults.Count > 0) and (CharAt(BrokerResults[0], 1) <> '~') and (CharAt(BrokerResults[0], 1) <> '|') do begin
+              z := z + Copy(BrokerResults[0], 2, Length(BrokerResults[0]));
+              BrokerResults.Delete(0);
+            end;
+        end;
+      SetOrderFields(AnOrder, x, y, z);
+    end;
+  finally
+    BrokerResults.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure SaveOrderViewDefault(AView: TOrderView);
 var
@@ -1045,129 +1333,301 @@ end;
 
 procedure ListDGroupAll(Dest: TStrings);
 begin
-  CallV('ORWORDG ALLTREE', [nil]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWORDG ALLTREE', [nil]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWORDG ALLTREE', [nil]); //kt //codex 11/27/26
 end;
 
 procedure ListSpecialties(Dest: TStrings);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWOR TSALL', [nil]);
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWOR TSALL', [nil]);
+  //kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWOR TSALL', [nil]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListSpecialtiesED(AType: Char; Dest: TStrings);
-var
-  i :integer;
-  Currloc: integer;
-  admitEvts: TStringList;
-  otherEvts: TStringList;
-  commonList: TStringList;
-  IsObservation: boolean;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original -->   i :integer;
+//kt //codex original -->   Currloc: integer;
+//kt //codex original -->   admitEvts: TStringList;
+//kt //codex original -->   otherEvts: TStringList;
+//kt //codex original -->   commonList: TStringList;
+//kt //codex original -->   IsObservation: boolean;
+//kt //codex original --> begin
+//kt //codex original -->   if Encounter <> nil then
+//kt //codex original -->     Currloc := Encounter.Location
+//kt //codex original -->   else
+//kt //codex original -->     Currloc := 0;
+//kt //codex original -->   IsObservation := (Piece(GetCurrentSpec(Patient.DFN), U, 3) = '1');
+//kt //codex original -->   commonList := TStringList.Create;
+//kt //codex original -->   CallV('OREVNTX1 CMEVTS',[Currloc]);
+//kt //codex original -->   //MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->   if RPCBrokerV.Results.Count > 0 then with RPCBrokerV do for i := 0 to Results.Count - 1 do
+//kt //codex original -->   begin
+//kt //codex original -->     if AType = 'D' then
+//kt //codex original -->     begin
+//kt //codex original -->       if AType = Piece(Results[i],'^',3) then
+//kt //codex original -->         commonList.Add(Results[i]);
+//kt //codex original -->     end
+//kt //codex original -->     else if AType = 'A' then
+//kt //codex original -->     begin
+//kt //codex original -->       if (Piece(Results[i],'^',3) = 'T') or (Piece(Results[i],'^',3) = 'D') then
+//kt //codex original -->         Continue;
+//kt //codex original -->       commonList.Add(Results[i]);
+//kt //codex original -->     end
+//kt //codex original -->     else if IsObservation then
+//kt //codex original -->     begin
+//kt //codex original -->       if (Piece(Results[i],'^',3) = 'T') then
+//kt //codex original -->         Continue;
+//kt //codex original -->       commonList.Add(Results[i]);
+//kt //codex original -->     end
+//kt //codex original -->     else
+//kt //codex original -->     begin
+//kt //codex original -->      if Length(Results[i])> 0 then
+//kt //codex original -->       commonList.Add(Results[i]);
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original -->   if commonList.Count > 0 then
+//kt //codex original -->   begin
+//kt //codex original -->     FastAddStrings(TStrings(commonList), Dest);
+//kt //codex original -->     Dest.Add('^^^^^^^^___________________________________________________________________________________________');
+//kt //codex original -->     Dest.Add(LLS_SPACE);
+//kt //codex original -->   end;
+//kt //codex original -->   if AType = #0 then
+//kt //codex original -->   begin
+//kt //codex original -->     admitEvts := TStringList.Create;
+//kt //codex original -->     otherEvts := TSTringList.Create;
+//kt //codex original -->     CallV('OREVNTX ACTIVE',['A']);
+//kt //codex original -->     //MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->     if RPCBrokerV.Results.Count > 0 then
+//kt //codex original -->     begin
+//kt //codex original -->       RPCBrokerV.Results.Delete(0);
+//kt //codex original -->       FastAddStrings(RPCBrokerV.Results, admitEvts);
+//kt //codex original -->     end;
+//kt //codex original -->     if IsObservation then
+//kt //codex original -->       CallV('OREVNTX ACTIVE',['O^M^D'])
+//kt //codex original -->     else
+//kt //codex original -->       CallV('OREVNTX ACTIVE',['T^O^M^D']);
+//kt //codex original -->     //MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->     if RPCBrokerV.Results.Count > 0 then
+//kt //codex original -->     begin
+//kt //codex original -->       RPCBrokerV.Results.Delete(0);
+//kt //codex original -->       FastAddStrings(RPCBrokerV.Results, otherEvts);
+//kt //codex original -->     end;
+//kt //codex original -->     FastAddStrings(TStrings(otherEvts), Dest);
+//kt //codex original -->     Dest.Add('^^^^^^^^_____________________________________________________________________________________________');
+//kt //codex original -->     Dest.Add(LLS_SPACE);
+//kt //codex original -->     FastAddStrings(TStrings(admitEvts), Dest);
+//kt //codex original -->     admitEvts.Free;
+//kt //codex original -->     otherEvts.Free;
+//kt //codex original -->   end
+//kt //codex original -->   else if AType = 'A' then
+//kt //codex original -->   begin
+//kt //codex original -->     CallV('OREVNTX ACTIVE',['A^O^M']);
+//kt //codex original -->     //MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->     if RPCBrokerV.Results.Count > 0 then
+//kt //codex original -->       RPCBrokerV.Results.Delete(0);
+//kt //codex original -->     FastAddStrings(RPCBrokerV.Results, Dest);
+//kt //codex original -->   end
+//kt //codex original -->   else
+//kt //codex original -->   begin
+//kt //codex original -->     CallV('OREVNTX ACTIVE',[AType]);
+//kt //codex original -->     //MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->     if RPCBrokerV.Results.Count > 0 then
+//kt //codex original -->       RPCBrokerV.Results.Delete(0);
+//kt //codex original -->     FastAddStrings(RPCBrokerV.Results, Dest);
+//kt //codex original -->   end;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  i, CurrLoc: Integer;
+  AdmitEvents, CommonEvents, BrokerResults: TStringList;
+  EventType: string;
+  IsObservation: Boolean;
 begin
-  if Encounter <> nil then
-    Currloc := Encounter.Location
-  else
-    Currloc := 0;
-  IsObservation := (Piece(GetCurrentSpec(Patient.DFN), U, 3) = '1');
-  commonList := TStringList.Create;
-  CallV('OREVNTX1 CMEVTS',[Currloc]);
-  //MixedCaseList(RPCBrokerV.Results);
-  if RPCBrokerV.Results.Count > 0 then with RPCBrokerV do for i := 0 to Results.Count - 1 do
-  begin
-    if AType = 'D' then
-    begin
-      if AType = Piece(Results[i],'^',3) then
-        commonList.Add(Results[i]);
-    end
-    else if AType = 'A' then
-    begin
-      if (Piece(Results[i],'^',3) = 'T') or (Piece(Results[i],'^',3) = 'D') then
+  CurrLoc := 0;
+  if Encounter <> nil then begin
+    CurrLoc := Encounter.Location;
+  end;
+  IsObservation := Piece(GetCurrentSpec(Patient.DFN), U, 3) = '1';
+  BrokerResults := TStringList.Create;
+  CommonEvents := nil;
+  AdmitEvents := nil;
+  try
+    CommonEvents := TStringList.Create;
+    tCallV(BrokerResults, 'OREVNTX1 CMEVTS', [CurrLoc]);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      EventType := Piece(BrokerResults[i], U, 3);
+      if AType = 'D' then begin
+        if EventType <> 'D' then begin
+          Continue;
+        end;
+      end else if AType = 'A' then begin
+        if (EventType = 'T') or (EventType = 'D') then begin
+          Continue;
+        end;
+      end else if IsObservation then begin
+        if EventType = 'T' then begin
+          Continue;
+        end;
+      end else if BrokerResults[i] = '' then begin
         Continue;
-      commonList.Add(Results[i]);
-    end
-    else if IsObservation then
-    begin
-      if (Piece(Results[i],'^',3) = 'T') then
-        Continue;
-      commonList.Add(Results[i]);
-    end
-    else
-    begin
-     if Length(Results[i])> 0 then
-      commonList.Add(Results[i]);
+      end;
+      CommonEvents.Add(BrokerResults[i]);
     end;
-  end;
-  if commonList.Count > 0 then
-  begin
-    FastAddStrings(TStrings(commonList), Dest);
-    Dest.Add('^^^^^^^^___________________________________________________________________________________________');
-    Dest.Add(LLS_SPACE);
-  end;
-  if AType = #0 then
-  begin
-    admitEvts := TStringList.Create;
-    otherEvts := TSTringList.Create;
-    CallV('OREVNTX ACTIVE',['A']);
-    //MixedCaseList(RPCBrokerV.Results);
-    if RPCBrokerV.Results.Count > 0 then
-    begin
-      RPCBrokerV.Results.Delete(0);
-      FastAddStrings(RPCBrokerV.Results, admitEvts);
+    if CommonEvents.Count > 0 then begin
+      FastAddStrings(CommonEvents, Dest);
+      Dest.Add('^^^^^^^^___________________________________________________________________________________________');
+      Dest.Add(LLS_SPACE);
     end;
-    if IsObservation then
-      CallV('OREVNTX ACTIVE',['O^M^D'])
-    else
-      CallV('OREVNTX ACTIVE',['T^O^M^D']);
-    //MixedCaseList(RPCBrokerV.Results);
-    if RPCBrokerV.Results.Count > 0 then
-    begin
-      RPCBrokerV.Results.Delete(0);
-      FastAddStrings(RPCBrokerV.Results, otherEvts);
+
+    if AType = #0 then begin
+      AdmitEvents := TStringList.Create;
+      tCallV(AdmitEvents, 'OREVNTX ACTIVE', ['A']);
+      if AdmitEvents.Count > 0 then begin
+        AdmitEvents.Delete(0);
+      end;
+      if IsObservation then begin
+        tCallV(BrokerResults, 'OREVNTX ACTIVE', ['O^M^D']);
+      end else begin
+        tCallV(BrokerResults, 'OREVNTX ACTIVE', ['T^O^M^D']);
+      end;
+    end else if AType = 'A' then begin
+      tCallV(BrokerResults, 'OREVNTX ACTIVE', ['A^O^M']);
+    end else begin
+      tCallV(BrokerResults, 'OREVNTX ACTIVE', [AType]);
     end;
-    FastAddStrings(TStrings(otherEvts), Dest);
-    Dest.Add('^^^^^^^^_____________________________________________________________________________________________');
-    Dest.Add(LLS_SPACE);
-    FastAddStrings(TStrings(admitEvts), Dest);
-    admitEvts.Free;
-    otherEvts.Free;
-  end
-  else if AType = 'A' then
-  begin
-    CallV('OREVNTX ACTIVE',['A^O^M']);
-    //MixedCaseList(RPCBrokerV.Results);
-    if RPCBrokerV.Results.Count > 0 then
-      RPCBrokerV.Results.Delete(0);
-    FastAddStrings(RPCBrokerV.Results, Dest);
-  end
-  else
-  begin
-    CallV('OREVNTX ACTIVE',[AType]);
-    //MixedCaseList(RPCBrokerV.Results);
-    if RPCBrokerV.Results.Count > 0 then
-      RPCBrokerV.Results.Delete(0);
-    FastAddStrings(RPCBrokerV.Results, Dest);
+    if BrokerResults.Count > 0 then begin
+      BrokerResults.Delete(0);
+    end;
+    FastAddStrings(BrokerResults, Dest);
+    if AType = #0 then begin
+      Dest.Add('^^^^^^^^_____________________________________________________________________________________________');
+      Dest.Add(LLS_SPACE);
+      FastAddStrings(AdmitEvents, Dest);
+    end;
+  finally
+    AdmitEvents.Free;
+    CommonEvents.Free;
+    BrokerResults.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure ListOrderFilters(Dest: TStrings);
 begin
-  CallV('ORWORDG REVSTS', [nil]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWORDG REVSTS', [nil]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWORDG REVSTS', [nil]); //kt //codex 11/27/26
 end;
 
 
 procedure ListOrderFiltersAll(Dest: TStrings);
 begin
-  CallV('ORWORDG REVSTS', [nil]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWORDG REVSTS', [nil]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWORDG REVSTS', [nil]); //kt //codex 11/27/26
 end;
 
 { Write Orders }
 
 procedure BuildResponses(var ResolvedDialog: TOrderDialogResolved; const KeyVars: string;
   AnEvent: TOrderDelayEvent; ForIMO: boolean);
-const
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> const
+//kt //codex original -->   BoolChars: array[Boolean] of Char = ('0', '1');
+//kt //codex original -->   RESERVED_PIECE = '';
+//kt //codex original --> var
+//kt //codex original -->   DelayEvent, x, TheOrder: string;
+//kt //codex original -->   Idx, tmpOrderGroup, PickupIdx, ForIMOResponses: integer;
+//kt //codex original -->   IfUDGrp: Boolean;
+//kt //codex original -->   IfUDGrpForQO: Boolean;
+//kt //codex original -->   temp: string;
+//kt //codex original --> begin
+//kt //codex original -->   ForIMOResponses := 0;
+//kt //codex original -->   tmpOrderGroup := 0;
+//kt //codex original -->   temp := '';
+//kt //codex original -->   if ForIMO then ForIMOResponses := 1;
+//kt //codex original -->   PickupIdx := 0;
+//kt //codex original -->   IfUDGrp := False;
+//kt //codex original -->   TheOrder := ResolvedDialog.InputID;
+//kt //codex original -->   IfUDGrpForQO := CheckQOGroup(TheOrder);
+//kt //codex original -->   //kt //codex original --> if (CharAt(TheOrder,1) in ['C','T']) then
+//kt //codex original -->   if CharInSet(CharAt(TheOrder,1), ['C','T']) then //kt //codex 8/30/26
+//kt //codex original -->   begin
+//kt //codex original -->     Delete(TheOrder,1,1);
+//kt //codex original -->     tmpOrderGroup := CheckOrderGroup(TheOrder);
+//kt //codex original -->     if tmpOrderGroup = 1 then IfUDGrp := True else IfUDGrp := False;
+//kt //codex original -->   end;
+//kt //codex original -->   //kt //codex original --> if (not IfUDGrp) and (AnEvent.EventType in ['A','T']) then
+//kt //codex original -->   if (not IfUDGrp) and CharInSet(AnEvent.EventType, ['A','T']) then //kt //codex 8/30/26
+//kt //codex original -->     IfUDGrp := True;
+//kt //codex original -->   //FLDS=DFN^LOC^ORNP^INPT^SEX^AGE^EVENT^SC%^^^Key Variables
+//kt //codex original -->   if (Patient.Inpatient = true) and (tmpOrderGroup = 2) then temp := '0';
+//kt //codex original -->   if temp <> '0' then temp := BoolChars[Patient.Inpatient];
+//kt //codex original -->   with AnEvent do
+//kt //codex original -->   begin
+//kt //codex original -->     if isNewEvent then
+//kt //codex original -->       DelayEvent := '0;'+ EventType + ';' + IntToStr(Specialty) + ';' + FloatToStr(Effective)
+//kt //codex original -->     else
+//kt //codex original -->       DelayEvent := IntToStr(AnEvent.PtEventIFN) + ';' + EventType + ';' + IntToStr(Specialty) + ';' + FloatToStr(Effective);
+//kt //codex original -->   end;
+//kt //codex original -->   x := Patient.DFN                  + U +   // 1
+//kt //codex original -->        IntToStr(Encounter.Location) + U +   // 2
+//kt //codex original -->        IntToStr(Encounter.Provider) + U +   // 3
+//kt //codex original -->        BoolChars[Patient.Inpatient] + U +   // 4
+//kt //codex original -->        Patient.Sex                  + U +   // 5
+//kt //codex original -->        IntToStr(Patient.Age)        + U +   // 6
+//kt //codex original -->        DelayEvent                   + U +   // 7 (for OREVENT)
+//kt //codex original -->        IntToStr(Patient.SCPercent)  + U +   // 8
+//kt //codex original -->        RESERVED_PIECE               + U +   // 9
+//kt //codex original -->        RESERVED_PIECE               + U +   // 10
+//kt //codex original -->        KeyVars;
+//kt //codex original -->   CallV('ORWDXM1 BLDQRSP', [ResolvedDialog.InputID, x, ForIMOResponses, Encounter.Location]);
+//kt //codex original -->   // LST(0)=QuickLevel^ResponseID(ORIT;$H)^Dialog^Type^FormID^DGrp
+//kt //codex original -->   with RPCBrokerV do
+//kt //codex original -->   begin
+//kt //codex original -->     x := Results[0];
+//kt //codex original -->     with ResolvedDialog do
+//kt //codex original -->     begin
+//kt //codex original -->       QuickLevel   := StrToIntDef(Piece(x, U, 1), 0);
+//kt //codex original -->       ResponseID   := Piece(x, U, 2);
+//kt //codex original -->       DialogIEN    := StrToIntDef(Piece(x, U, 3), 0);
+//kt //codex original -->       DialogType   := CharAt(Piece(x, U, 4), 1);
+//kt //codex original -->       FormID       := StrToIntDef(Piece(x, U, 5), 0);
+//kt //codex original -->       DisplayGroup := StrToIntDef(Piece(x, U, 6), 0);
+//kt //codex original -->       QOKeyVars    := Pieces(x, U, 7, 7 + MAX_KEYVARS);
+//kt //codex original -->       Results.Delete(0);
+//kt //codex original -->       if Results.Count > 0 then
+//kt //codex original -->       begin
+//kt //codex original -->         if (IfUDGrp) or (IfUDGrpForQO) then
+//kt //codex original -->         begin
+//kt //codex original -->           for Idx := 0 to Results.Count - 1 do
+//kt //codex original -->           begin
+//kt //codex original -->             if(Pos('PICK UP',UpperCase(Results[idx])) > 0) or (Pos('PICK-UP',UpperCase(Results[idx])) > 0) then
+//kt //codex original -->             begin
+//kt //codex original -->               PickupIdx := Idx;
+//kt //codex original -->               Break;
+//kt //codex original -->             end;
+//kt //codex original -->           end;
+//kt //codex original -->         end;
+//kt //codex original -->         if PickupIdx > 0 then
+//kt //codex original -->           Results.Delete(PickupIdx);
+//kt //codex original -->         SetString(ShowText, Results.GetText, StrLen(Results.GetText));
+//kt //codex original -->       end;
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+const //kt //codex 11/27/26 -- begin mod --
   BoolChars: array[Boolean] of Char = ('0', '1');
   RESERVED_PIECE = '';
 var
@@ -1176,6 +1636,7 @@ var
   IfUDGrp: Boolean;
   IfUDGrpForQO: Boolean;
   temp: string;
+  BrokerResults: TStringList;
 begin
   ForIMOResponses := 0;
   tmpOrderGroup := 0;
@@ -1216,13 +1677,12 @@ begin
        RESERVED_PIECE               + U +   // 9
        RESERVED_PIECE               + U +   // 10
        KeyVars;
-  CallV('ORWDXM1 BLDQRSP', [ResolvedDialog.InputID, x, ForIMOResponses, Encounter.Location]);
-  // LST(0)=QuickLevel^ResponseID(ORIT;$H)^Dialog^Type^FormID^DGrp
-  with RPCBrokerV do
-  begin
-    x := Results[0];
-    with ResolvedDialog do
-    begin
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWDXM1 BLDQRSP', [ResolvedDialog.InputID, x, ForIMOResponses, Encounter.Location]);
+    // LST(0)=QuickLevel^ResponseID(ORIT;$H)^Dialog^Type^FormID^DGrp
+    x := BrokerResults[0];
+    with ResolvedDialog do begin
       QuickLevel   := StrToIntDef(Piece(x, U, 1), 0);
       ResponseID   := Piece(x, U, 2);
       DialogIEN    := StrToIntDef(Piece(x, U, 3), 0);
@@ -1230,27 +1690,27 @@ begin
       FormID       := StrToIntDef(Piece(x, U, 5), 0);
       DisplayGroup := StrToIntDef(Piece(x, U, 6), 0);
       QOKeyVars    := Pieces(x, U, 7, 7 + MAX_KEYVARS);
-      Results.Delete(0);
-      if Results.Count > 0 then
-      begin
-        if (IfUDGrp) or (IfUDGrpForQO) then
-        begin
-          for Idx := 0 to Results.Count - 1 do
-          begin
-            if(Pos('PICK UP',UpperCase(Results[idx])) > 0) or (Pos('PICK-UP',UpperCase(Results[idx])) > 0) then
-            begin
+      BrokerResults.Delete(0);
+      if BrokerResults.Count > 0 then begin
+        if IfUDGrp or IfUDGrpForQO then begin
+          for Idx := 0 to BrokerResults.Count - 1 do begin
+            if (Pos('PICK UP', UpperCase(BrokerResults[Idx])) > 0) or
+               (Pos('PICK-UP', UpperCase(BrokerResults[Idx])) > 0) then begin
               PickupIdx := Idx;
               Break;
             end;
           end;
         end;
-        if PickupIdx > 0 then
-          Results.Delete(PickupIdx);
-        SetString(ShowText, Results.GetText, StrLen(Results.GetText));
+        if PickupIdx > 0 then begin
+          BrokerResults.Delete(PickupIdx);
+        end;
+        ShowText := BrokerResults.Text;
       end;
     end;
+  finally
+    BrokerResults.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure ClearOrderRecall;
 begin
@@ -1277,71 +1737,139 @@ var
   OrderMenuItem: TOrderMenuItem;
   i: Integer;
   OrderTitle: String;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWDXM MENU', [AMenuIEN]);
-  with RPCBrokerV do if Results.Count > 0 then
-  begin
-    // Results[0] = Name^Cols^PathSwitch^^^LRFZX^LRFSAMP^LRFSPEC^LRFDATE^LRFURG^LRFSCH^PSJNPOC^
-    //              GMRCNOPD^GMRCNOAT^GMRCREAF^^^^^
-   OrderTitle := Piece(Results[0], U, 1);
-   if (Pos('&', OrderTitle) > 0) and
-   (Copy(OrderTitle, Pos('&', OrderTitle) + 1, 1) <> '&') then
-   OrderTitle := Copy(OrderTitle, 1, Pos('&', OrderTitle)) + '&' + Copy(OrderTitle, Pos('&', OrderTitle) + 1, Length(OrderTitle));
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWDXM MENU', [AMenuIEN]);
+  //kt //codex original -->   with RPCBrokerV do if Results.Count > 0 then
+  //kt //codex original -->   begin
+  //kt //codex original -->     // Results[0] = Name^Cols^PathSwitch^^^LRFZX^LRFSAMP^LRFSPEC^LRFDATE^LRFURG^LRFSCH^PSJNPOC^
+  //kt //codex original -->     //              GMRCNOPD^GMRCNOAT^GMRCREAF^^^^^
+  //kt //codex original -->    OrderTitle := Piece(Results[0], U, 1);
+  //kt //codex original -->    if (Pos('&', OrderTitle) > 0) and
+  //kt //codex original -->    (Copy(OrderTitle, Pos('&', OrderTitle) + 1, 1) <> '&') then
+  //kt //codex original -->    OrderTitle := Copy(OrderTitle, 1, Pos('&', OrderTitle)) + '&' + Copy(OrderTitle, Pos('&', OrderTitle) + 1, Length(OrderTitle));
+  //kt //codex original -->
+  //kt //codex original -->     AnOrderMenu.Title   := OrderTitle;
+  //kt //codex original -->     AnOrderMenu.NumCols := StrToIntDef(Piece(Results[0], U, 2), 1);
+  //kt //codex original -->     AnOrderMenu.KeyVars := Pieces(Results[0], U, 6, 6 + MAX_KEYVARS);
+  //kt //codex original -->     for i := 1 to Results.Count - 1 do
+  //kt //codex original -->     begin
+  //kt //codex original -->       OrderMenuItem := TOrderMenuItem.Create;
+  //kt //codex original -->       with OrderMenuItem do
+  //kt //codex original -->       begin
+  //kt //codex original -->         Col      := StrToIntDef(Piece(Results[i], U, 1), 0) - 1;
+  //kt //codex original -->         Row      := StrToIntDef(Piece(Results[i], U, 2), 0) - 1;
+  //kt //codex original -->         DlgType  := CharAt(Piece(Results[i], U, 3), 1);
+  //kt //codex original -->         IEN      := StrToIntDef(Piece(Results[i], U, 4), 0);
+  //kt //codex original -->         FormID   := StrToIntDef(Piece(Results[i], U, 5), 0);
+  //kt //codex original -->         AutoAck  := Piece(Results[i], U, 6) = '1';
+  //kt //codex original -->         ItemText := Piece(Results[i], U, 7);
+  //kt //codex original -->         Mnemonic := Piece(Results[i], U, 8);
+  //kt //codex original -->         Display  := StrToIntDef(Piece(Results[i], U, 9), 0);
+  //kt //codex original -->       end; {with OrderItem}
+  //kt //codex original -->       AnOrderMenu.MenuItems.Add(OrderMenuItem);
+  //kt //codex original -->     end; {for i}
+  //kt //codex original -->   end; {with RPCBrokerV}
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWDXM MENU', [AMenuIEN]);
+    if BrokerResults.Count > 0 then begin
+      // BrokerResults[0] = Name^Cols^PathSwitch^^^LRFZX^LRFSAMP^LRFSPEC^LRFDATE^LRFURG^LRFSCH^PSJNPOC^
+      //              GMRCNOPD^GMRCNOAT^GMRCREAF^^^^^
+     OrderTitle := Piece(BrokerResults[0], U, 1);
+     if (Pos('&', OrderTitle) > 0) and
+     (Copy(OrderTitle, Pos('&', OrderTitle) + 1, 1) <> '&') then
+     OrderTitle := Copy(OrderTitle, 1, Pos('&', OrderTitle)) + '&' + Copy(OrderTitle, Pos('&', OrderTitle) + 1, Length(OrderTitle));
 
-    AnOrderMenu.Title   := OrderTitle;
-    AnOrderMenu.NumCols := StrToIntDef(Piece(Results[0], U, 2), 1);
-    AnOrderMenu.KeyVars := Pieces(Results[0], U, 6, 6 + MAX_KEYVARS);
-    for i := 1 to Results.Count - 1 do
-    begin
-      OrderMenuItem := TOrderMenuItem.Create;
-      with OrderMenuItem do
-      begin
-        Col      := StrToIntDef(Piece(Results[i], U, 1), 0) - 1;
-        Row      := StrToIntDef(Piece(Results[i], U, 2), 0) - 1;
-        DlgType  := CharAt(Piece(Results[i], U, 3), 1);
-        IEN      := StrToIntDef(Piece(Results[i], U, 4), 0);
-        FormID   := StrToIntDef(Piece(Results[i], U, 5), 0);
-        AutoAck  := Piece(Results[i], U, 6) = '1';
-        ItemText := Piece(Results[i], U, 7);
-        Mnemonic := Piece(Results[i], U, 8);
-        Display  := StrToIntDef(Piece(Results[i], U, 9), 0);
-      end; {with OrderItem}
-      AnOrderMenu.MenuItems.Add(OrderMenuItem);
-    end; {for i}
-  end; {with RPCBrokerV}
+      AnOrderMenu.Title   := OrderTitle;
+      AnOrderMenu.NumCols := StrToIntDef(Piece(BrokerResults[0], U, 2), 1);
+      AnOrderMenu.KeyVars := Pieces(BrokerResults[0], U, 6, 6 + MAX_KEYVARS);
+      for i := 1 to BrokerResults.Count - 1 do begin
+        OrderMenuItem := TOrderMenuItem.Create;
+        with OrderMenuItem do
+        begin
+          Col      := StrToIntDef(Piece(BrokerResults[i], U, 1), 0) - 1;
+          Row      := StrToIntDef(Piece(BrokerResults[i], U, 2), 0) - 1;
+          DlgType  := CharAt(Piece(BrokerResults[i], U, 3), 1);
+          IEN      := StrToIntDef(Piece(BrokerResults[i], U, 4), 0);
+          FormID   := StrToIntDef(Piece(BrokerResults[i], U, 5), 0);
+          AutoAck  := Piece(BrokerResults[i], U, 6) = '1';
+          ItemText := Piece(BrokerResults[i], U, 7);
+          Mnemonic := Piece(BrokerResults[i], U, 8);
+          Display  := StrToIntDef(Piece(BrokerResults[i], U, 9), 0);
+        end; {with OrderItem}
+        AnOrderMenu.MenuItems.Add(OrderMenuItem);
+      end; {for i}
+    end; {broker results}
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure LoadOrderSet(SetItems: TStrings; AnIEN: Integer; var KeyVars, ACaption: string);
 var
   x: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWDXM LOADSET', [AnIEN]);
-  KeyVars := '';
-  ACaption := '';
-  if RPCBrokerV.Results.Count > 0 then
-  begin
-    x := RPCBrokerV.Results[0];
-    ACaption := Piece(x, U, 1);
-    KeyVars  := Copy(x, Pos(U, x) + 1, Length(x));
-    RPCBrokerV.Results.Delete(0);
-  end;
-  FastAssign(RPCBrokerV.Results, SetItems);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWDXM LOADSET', [AnIEN]);
+  //kt //codex original -->   KeyVars := '';
+  //kt //codex original -->   ACaption := '';
+  //kt //codex original -->   if RPCBrokerV.Results.Count > 0 then
+  //kt //codex original -->   begin
+  //kt //codex original -->     x := RPCBrokerV.Results[0];
+  //kt //codex original -->     ACaption := Piece(x, U, 1);
+  //kt //codex original -->     KeyVars  := Copy(x, Pos(U, x) + 1, Length(x));
+  //kt //codex original -->     RPCBrokerV.Results.Delete(0);
+  //kt //codex original -->   end;
+  //kt //codex original -->   FastAssign(RPCBrokerV.Results, SetItems);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWDXM LOADSET', [AnIEN]);
+    KeyVars := '';
+    ACaption := '';
+    if BrokerResults.Count > 0 then begin
+      x := BrokerResults[0];
+      ACaption := Piece(x, U, 1);
+      KeyVars  := Copy(x, Pos(U, x) + 1, Length(x));
+      BrokerResults.Delete(0);
+    end;
+    FastAssign(BrokerResults, SetItems);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure LoadWriteOrders(Dest: TStrings);
 begin
-  CallV('ORWDX WRLST', [Encounter.Location]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWDX WRLST', [Encounter.Location]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWDX WRLST', [Encounter.Location]); //kt //codex 11/27/26
 end;
 
 procedure LoadWriteOrdersED(Dest: TStrings; EvtID: string);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('OREVNTX1 WRLSTED', [Encounter.Location,EvtID]);
-  if RPCBrokerV.Results.count > 0 then
-  begin
-    Dest.Clear;
-  FastAssign(RPCBrokerV.Results, Dest);
-  end
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('OREVNTX1 WRLSTED', [Encounter.Location,EvtID]);
+  //kt //codex original -->   if RPCBrokerV.Results.count > 0 then
+  //kt //codex original -->   begin
+  //kt //codex original -->     Dest.Clear;
+  //kt //codex original -->   FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original -->   end
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'OREVNTX1 WRLSTED', [Encounter.Location,EvtID]);
+    if BrokerResults.count > 0 then
+    begin
+      Dest.Clear;
+    FastAssign(BrokerResults, Dest);
+    end
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function OrderDisabledMessage(DlgIEN: Integer): string;
@@ -1349,45 +1877,97 @@ begin
   Result := sCallV('ORWDX DISMSG', [DlgIEN]);
 end;
 
-procedure SendOrders(OrderList: TStringList; const ESCode: string);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure SendOrders(OrderList: TStringList; const ESCode: string);
+//kt //codex original --> var
+//kt //codex original -->   i: Integer;
+//kt //codex original --> begin
+//kt //codex original -->   { prepending the space to ESCode is temporary way to keep broker from crashing }
+//kt //codex original -->   CallV('ORWDX SEND', [Patient.DFN, Encounter.Provider, Encounter.Location, ' ' + ESCode, OrderList]);
+//kt //codex original -->   { this is a stop gap way to prevent an undesired error message when user chooses not to sign }
+//kt //codex original -->   with RPCBrokerV do for i := 0 to Results.Count - 1 do
+//kt //codex original -->     if Piece(Results[i], U, 4) = 'This order requires a signature.'
+//kt //codex original -->       then Results[i] := Piece(Results[i], U, 1);
+//kt //codex original -->   OrderList.Clear;
+//kt //codex original -->   FastAssign(RPCBrokerV.Results, OrderList);
+//kt //codex original --> end;
+procedure SendOrders(OrderList: TStringList; const ESCode: string); //kt //codex 11/27/26 -- begin mod --
 var
   i: Integer;
+  BrokerResults: TStringList;
 begin
-  { prepending the space to ESCode is temporary way to keep broker from crashing }
-  CallV('ORWDX SEND', [Patient.DFN, Encounter.Provider, Encounter.Location, ' ' + ESCode, OrderList]);
-  { this is a stop gap way to prevent an undesired error message when user chooses not to sign }
-  with RPCBrokerV do for i := 0 to Results.Count - 1 do
-    if Piece(Results[i], U, 4) = 'This order requires a signature.'
-      then Results[i] := Piece(Results[i], U, 1);
-  OrderList.Clear;
-  FastAssign(RPCBrokerV.Results, OrderList);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    { prepending the space to ESCode is temporary way to keep broker from crashing }
+    tCallV(BrokerResults, 'ORWDX SEND', [Patient.DFN, Encounter.Provider, Encounter.Location, ' ' + ESCode, OrderList]);
+    // Avoid an error message when the user chooses not to sign.
+    for i := 0 to BrokerResults.Count - 1 do begin
+      if Piece(BrokerResults[i], U, 4) = 'This order requires a signature.' then begin
+        BrokerResults[i] := Piece(BrokerResults[i], U, 1);
+      end;
+    end;
+    OrderList.Clear;
+    FastAssign(BrokerResults, OrderList);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure SendReleaseOrders(OrderList: TStringList);
 var
   loc: string;
   CurrTS: Integer;
   PtTS: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   PtTS := Piece(GetCurrentSpec(Patient.DFN),'^',2);
   CurrTS := StrToIntDef(PtTS,0);
   Loc := IntToStr(Encounter.Location);
-  CallV('ORWDX SENDED',[OrderList,CurrTS,Loc]);
-  OrderList.Clear;
-  FastAssign(RPCBrokerV.Results, OrderList);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWDX SENDED',[OrderList,CurrTS,Loc]);
+  //kt //codex original -->   OrderList.Clear;
+  //kt //codex original -->   FastAssign(RPCBrokerV.Results, OrderList);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWDX SENDED',[OrderList,CurrTS,Loc]);
+    OrderList.Clear;
+    FastAssign(BrokerResults, OrderList);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
-procedure SendAndPrintOrders(OrderList, ErrList: TStrings; const ESCode: string; const DeviceInfo: string);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure SendAndPrintOrders(OrderList, ErrList: TStrings; const ESCode: string; const DeviceInfo: string);
+//kt //codex original --> var
+//kt //codex original -->   i: Integer;
+//kt //codex original --> begin
+//kt //codex original -->   { prepending the space to ESCode is temporary way to keep broker from crashing }
+//kt //codex original -->   CallV('ORWDX SENDP', [Patient.DFN, Encounter.Provider, Encounter.Location, ' ' + ESCode, DeviceInfo, OrderList]);
+//kt //codex original -->   { this is a stop gap way to prevent an undesired error message when user chooses not to sign }
+//kt //codex original -->   with RPCBrokerV do for i := 0 to Results.Count - 1 do
+//kt //codex original -->     if Piece(Results[i], U, 3) <> 'This order requires a signature.'
+//kt //codex original -->       then ErrList.Add(Results[i]);
+//kt //codex original --> end;
+procedure SendAndPrintOrders(OrderList, ErrList: TStrings; const ESCode: string; const DeviceInfo: string); //kt //codex 11/27/26 -- begin mod --
 var
   i: Integer;
+  BrokerResults: TStringList;
 begin
-  { prepending the space to ESCode is temporary way to keep broker from crashing }
-  CallV('ORWDX SENDP', [Patient.DFN, Encounter.Provider, Encounter.Location, ' ' + ESCode, DeviceInfo, OrderList]);
-  { this is a stop gap way to prevent an undesired error message when user chooses not to sign }
-  with RPCBrokerV do for i := 0 to Results.Count - 1 do
-    if Piece(Results[i], U, 3) <> 'This order requires a signature.'
-      then ErrList.Add(Results[i]);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    { prepending the space to ESCode is temporary way to keep broker from crashing }
+    tCallV(BrokerResults, 'ORWDX SENDP', [Patient.DFN, Encounter.Provider, Encounter.Location, ' ' + ESCode, DeviceInfo, OrderList]);
+    // Avoid an error message when the user chooses not to sign.
+    for i := 0 to BrokerResults.Count - 1 do begin
+      if Piece(BrokerResults[i], U, 3) <> 'This order requires a signature.' then begin
+        ErrList.Add(BrokerResults[i]);
+      end;
+    end;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure PrintOrdersOnReview(OrderList: TStringList; const DeviceInfo: string; PrintLoc: Integer = 0);
 var
@@ -1424,35 +2004,65 @@ begin
   Result := StrToIntDef(sCallV('ORWDX FORMID', [ID]), 0);
 end;
 
-procedure SetOrderFromResults(AnOrder: TOrder);
-var
+//kt //codex original --> procedure SetOrderFromResults(AnOrder: TOrder);
+procedure SetOrderFromResults(AnOrder: TOrder; Results: TStrings); //kt //codex 11/27/26
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original -->   x, y, z: string;
+//kt //codex original --> begin
+//kt //codex original -->   with RPCBrokerV do while Results.Count > 0 do
+//kt //codex original -->   begin
+//kt //codex original -->     x := Results[0];
+//kt //codex original -->     Results.Delete(0);
+//kt //codex original -->     if CharAt(x, 1) <> '~' then Continue;        // only happens if out of synch
+//kt //codex original -->     y := '';
+//kt //codex original -->     while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do
+//kt //codex original -->     begin
+//kt //codex original -->       y := y + Copy(Results[0], 2, Length(Results[0])) + CRLF;
+//kt //codex original -->       Results.Delete(0);
+//kt //codex original -->     end;
+//kt //codex original -->     if Length(y) > 0 then y := Copy(y, 1, Length(y) - 2);  // take off last CRLF
+//kt //codex original -->     z := '';
+//kt //codex original -->     if (Results.Count > 0) and (Results[0] = '|') then
+//kt //codex original -->       begin
+//kt //codex original -->         Results.Delete(0);
+//kt //codex original -->         while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do
+//kt //codex original -->           begin
+//kt //codex original -->             z := z + Copy(Results[0], 2, Length(Results[0])); //PKI Change
+//kt //codex original -->             Results.Delete(0);
+//kt //codex original -->           end;
+//kt //codex original -->       end;
+//kt //codex original -->     SetOrderFields(AnOrder, x, y, z);
+//kt //codex original -->   end;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
   x, y, z: string;
 begin
-  with RPCBrokerV do while Results.Count > 0 do
-  begin
+  while Results.Count > 0 do begin
     x := Results[0];
     Results.Delete(0);
-    if CharAt(x, 1) <> '~' then Continue;        // only happens if out of synch
+    if CharAt(x, 1) <> '~' then begin
+      Continue;
+    end;
     y := '';
-    while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do
-    begin
+    while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do begin
       y := y + Copy(Results[0], 2, Length(Results[0])) + CRLF;
       Results.Delete(0);
     end;
-    if Length(y) > 0 then y := Copy(y, 1, Length(y) - 2);  // take off last CRLF
+    if Length(y) > 0 then begin
+      SetLength(y, Length(y) - Length(CRLF));
+    end;
     z := '';
-    if (Results.Count > 0) and (Results[0] = '|') then
-      begin
+    if (Results.Count > 0) and (Results[0] = '|') then begin
+      Results.Delete(0);
+      while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do begin
+        z := z + Copy(Results[0], 2, Length(Results[0]));
         Results.Delete(0);
-        while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do
-          begin
-            z := z + Copy(Results[0], 2, Length(Results[0])); //PKI Change
-            Results.Delete(0);
-          end;
       end;
+    end;
     SetOrderFields(AnOrder, x, y, z);
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure LockPatient(var ErrMsg: string);
 begin
@@ -1489,10 +2099,21 @@ begin
 end;
 
 procedure IsLatestAction(const ID: string; var ErrList: TStringList);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWOR ACTION TEXT',[ID]);
-  if RPCBrokerV.Results.Count > 0 then
-    FastAssign(RPCBrokerV.Results, Errlist);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWOR ACTION TEXT',[ID]);
+  //kt //codex original -->   if RPCBrokerV.Results.Count > 0 then
+  //kt //codex original -->     FastAssign(RPCBrokerV.Results, Errlist);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWOR ACTION TEXT',[ID]);
+    if BrokerResults.Count > 0 then
+      FastAssign(BrokerResults, Errlist);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ChangeOrder(AnOrder: TOrder; ResponseList: TList);
@@ -1500,83 +2121,154 @@ begin
 end;
 
 procedure RenewOrder(AnOrder: TOrder; RenewFields: TOrderRenewFields; IsComplex: integer; AnIMOOrderAppt: double; OCList: TStringList);
-{ put RenewFields into tmplst[0]=BaseType^Start^Stop^Refills^Pickup, tmplst[n]=comments }
-var
-  tmplst: TStringList;
-  i: integer;
-  y: string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> { put RenewFields into tmplst[0]=BaseType^Start^Stop^Refills^Pickup, tmplst[n]=comments }
+//kt //codex original --> var
+//kt //codex original -->   tmplst: TStringList;
+//kt //codex original -->   i: integer;
+//kt //codex original -->   y: string;
+//kt //codex original --> begin
+//
+//kt //codex original -->   tmplst := TStringList.Create;
+//
+//kt //codex original -->   {Begin Billing Aware}
+//kt //codex original -->   UBAGlobals.SourceOrderID := AnOrder.ID;
+//kt //codex original -->   {End Billing Aware}
+//
+//kt //codex original -->   try
+//kt //codex original -->     with RenewFields do
+//kt //codex original -->        begin
+//kt //codex original -->        tmplst.SetText(PChar(Comments));
+//kt //codex original -->        tmplst.Insert(0, IntToStr(BaseType) + U + StartTime + U + StopTime + U + IntToStr(Refills) + U + Pickup);
+//kt //codex original -->        end;
+//
+//kt //codex original -->     with RPCBrokerV do
+//kt //codex original -->     begin
+//kt //codex original -->       ClearParameters := True;
+//kt //codex original -->       RemoteProcedure := 'ORWDXR RENEW';
+//kt //codex original -->       Param[0].PType := literal;
+//kt //codex original -->       Param[0].Value := AnOrder.ID;
+//kt //codex original -->       Param[1].PType := literal;
+//kt //codex original -->       Param[1].Value := Patient.DFN;
+//kt //codex original -->       Param[2].PType := literal;
+//kt //codex original -->       Param[2].Value := IntToStr(Encounter.Provider);
+//kt //codex original -->       Param[3].PType := literal;
+//kt //codex original -->       Param[3].Value := IntToStr(Encounter.Location);
+//kt //codex original -->       Param[4].PType := list;
+//kt //codex original -->       for i := 0 to tmplst.Count - 1 do
+//kt //codex original -->         Param[4].Mult[IntToStr(i+1)] := tmplst[i];
+//kt //codex original -->       Param[4].Mult['"ORCHECK"'] := IntToStr(OCList.Count);
+//kt //codex original -->       for i := 0 to OCList.Count - 1 do
+//kt //codex original -->       begin
+//kt //codex original -->       // put quotes around everything to prevent broker from choking
+//kt //codex original -->       y := '"ORCHECK","' + Piece(OCList[i], U, 1) + '","' + Piece(OCList[i], U, 3) +
+//kt //codex original -->         '","' + IntToStr(i+1) + '"';
+//kt //codex original -->       Param[4].Mult[y] := Pieces(OCList[i], U, 2, 4);
+//kt //codex original -->     end;
+//kt //codex original -->     Param[5].PType := literal;
+//kt //codex original -->     Param[5].Value := IntToStr(IsComplex);
+//kt //codex original -->     Param[6].PType := literal;
+//kt //codex original -->     Param[6].Value := FloatToStr(AnIMOOrderAppt);
+//kt //codex original -->     CallBroker;
+//kt //codex original -->     SetOrderFromResults(AnOrder);
+//
+//kt //codex original -->      {Begin Billing Aware}
+//kt //codex original -->        UBAGlobals.TargetOrderID := AnOrder.ID; //the ID of the renewed order
+//kt //codex original -->        UBAGlobals.CopyTreatmentFactorsDxsToRenewedOrder;
+//kt //codex original -->      {End Billing Aware}
+//
+//kt //codex original -->   end;
+//kt //codex original -->   finally
+//kt //codex original -->     tmplst.Free;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  RenewLines, BrokerResults: TStringList;
+  RenewParam: TParamRecord;
+  i: Integer;
+  Subscript: string;
 begin
-
-  tmplst := TStringList.Create;
-
-  {Begin Billing Aware}
-  UBAGlobals.SourceOrderID := AnOrder.ID;
-  {End Billing Aware}
-
+  RenewLines := TStringList.Create;
+  BrokerResults := nil;
+  RenewParam := nil;
   try
-    with RenewFields do
-       begin
-       tmplst.SetText(PChar(Comments));
-       tmplst.Insert(0, IntToStr(BaseType) + U + StartTime + U + StopTime + U + IntToStr(Refills) + U + Pickup);
-       end;
-
-    with RPCBrokerV do
-    begin
-      ClearParameters := True;
-      RemoteProcedure := 'ORWDXR RENEW';
-      Param[0].PType := literal;
-      Param[0].Value := AnOrder.ID;
-      Param[1].PType := literal;
-      Param[1].Value := Patient.DFN;
-      Param[2].PType := literal;
-      Param[2].Value := IntToStr(Encounter.Provider);
-      Param[3].PType := literal;
-      Param[3].Value := IntToStr(Encounter.Location);
-      Param[4].PType := list;
-      for i := 0 to tmplst.Count - 1 do
-        Param[4].Mult[IntToStr(i+1)] := tmplst[i];
-      Param[4].Mult['"ORCHECK"'] := IntToStr(OCList.Count);
-      for i := 0 to OCList.Count - 1 do
-      begin
-      // put quotes around everything to prevent broker from choking
-      y := '"ORCHECK","' + Piece(OCList[i], U, 1) + '","' + Piece(OCList[i], U, 3) +
-        '","' + IntToStr(i+1) + '"';
-      Param[4].Mult[y] := Pieces(OCList[i], U, 2, 4);
+    BrokerResults := TStringList.Create;
+    RenewParam := TParamRecord.Create(nil);
+    UBAGlobals.SourceOrderID := AnOrder.ID;
+    with RenewFields do begin
+      RenewLines.SetText(PChar(Comments));
+      RenewLines.Insert(0, IntToStr(BaseType) + U + StartTime + U + StopTime + U + IntToStr(Refills) + U + Pickup);
     end;
-    Param[5].PType := literal;
-    Param[5].Value := IntToStr(IsComplex);
-    Param[6].PType := literal;
-    Param[6].Value := FloatToStr(AnIMOOrderAppt);
-    CallBroker;
-    SetOrderFromResults(AnOrder);
+    RenewParam.PType := list;
+    for i := 0 to RenewLines.Count - 1 do begin
+      RenewParam.Mult[IntToStr(i + 1)] := RenewLines[i];
+    end;
+    RenewParam.Mult['"ORCHECK"'] := IntToStr(OCList.Count);
+    for i := 0 to OCList.Count - 1 do begin
+      Subscript := '"ORCHECK","' + Piece(OCList[i], U, 1) + '","' + Piece(OCList[i], U, 3) +
+        '","' + IntToStr(i + 1) + '"';
+      RenewParam.Mult[Subscript] := Pieces(OCList[i], U, 2, 4);
+    end;
+    tCallV(BrokerResults, 'ORWDXR RENEW', [AnOrder.ID, Patient.DFN, Encounter.Provider,
+      Encounter.Location, RenewParam, IsComplex, FloatToStr(AnIMOOrderAppt)]);
+    SetOrderFromResults(AnOrder, BrokerResults);
 
-     {Begin Billing Aware}
-       UBAGlobals.TargetOrderID := AnOrder.ID; //the ID of the renewed order
-       UBAGlobals.CopyTreatmentFactorsDxsToRenewedOrder;
-     {End Billing Aware}
-
-  end;
+    UBAGlobals.TargetOrderID := AnOrder.ID;
+    UBAGlobals.CopyTreatmentFactorsDxsToRenewedOrder;
   finally
-    tmplst.Free;
+    RenewParam.Free;
+    BrokerResults.Free;
+    RenewLines.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
+
+procedure CallOrderAction(AnOrder: TOrder; const RPCName: string; const Args: array of const);
+//kt //codex added entire procedure 11/27/26
+var
+  BrokerResults: TStringList;
+begin
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, RPCName, Args);
+    SetOrderFromResults(AnOrder, BrokerResults);
+  finally
+    BrokerResults.Free;
   end;
 end;
 
 procedure HoldOrder(AnOrder: TOrder);
-begin
-  CallV('ORWDXA HOLD', [AnOrder.ID, Encounter.Provider]);
-  SetOrderFromResults(AnOrder);
-end;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWDXA HOLD', [AnOrder.ID, Encounter.Provider]);
+//kt //codex original -->   SetOrderFromResults(AnOrder);
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  CallOrderAction(AnOrder, 'ORWDXA HOLD', [AnOrder.ID, Encounter.Provider]);
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure ReleaseOrderHold(AnOrder: TOrder);
-begin
-  CallV('ORWDXA UNHOLD', [AnOrder.ID, Encounter.Provider]);
-  SetOrderFromResults(AnOrder);
-end;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWDXA UNHOLD', [AnOrder.ID, Encounter.Provider]);
+//kt //codex original -->   SetOrderFromResults(AnOrder);
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  CallOrderAction(AnOrder, 'ORWDXA UNHOLD', [AnOrder.ID, Encounter.Provider]);
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure ListDCReasons(Dest: TStrings; var DefaultIEN: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWDX2 DCREASON', [nil]);
-  ExtractItems(Dest, RPCBrokerV.Results, 'DCReason');
+  //kt //codex original --> CallV('ORWDX2 DCREASON', [nil]);
+  //kt //codex original --> ExtractItems(Dest, RPCBrokerV.Results, 'DCReason');
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWDX2 DCREASON', [nil]);
+    ExtractItems(Dest, BrokerResults, 'DCReason');
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   //AGP Change 26.15 for PSI-04-63
   //DefaultIEN := StrToIntDef(Piece(ExtractDefault(RPCBrokerV.Results, 'DCReason'), U, 1), 0);
 end;
@@ -1587,18 +2279,41 @@ begin
 end;
 
 procedure DCOrder(AnOrder: TOrder; AReason: Integer; NewOrder: boolean; var DCType: Integer);
-var
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original -->   AParentID, DCOrigOrder: string;
+//kt //codex original --> begin
+//kt //codex original -->   AParentID := AnOrder.ParentID;
+//kt //codex original -->   if AnOrder.DCOriginalOrder = true then DCOrigOrder := '1'
+//kt //codex original -->   else DCOrigOrder := '0';
+//kt //codex original -->   CallV('ORWDXA DC', [AnOrder.ID, Encounter.Provider, Encounter.Location, AReason, DCOrigOrder, NewOrder]);
+//kt //codex original -->   UBACore.DeleteDCOrdersFromCopiedList(AnOrder.ID);
+//kt //codex original -->   DCType := StrToIntDef(Piece(RPCBrokerV.Results[0], U, 14), 0);
+//kt //codex original -->   SetOrderFromResults(AnOrder);
+//kt //codex original -->   AnOrder.ParentID := AParentID;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
   AParentID, DCOrigOrder: string;
+  BrokerResults: TStringList;
 begin
   AParentID := AnOrder.ParentID;
-  if AnOrder.DCOriginalOrder = true then DCOrigOrder := '1'
-  else DCOrigOrder := '0';
-  CallV('ORWDXA DC', [AnOrder.ID, Encounter.Provider, Encounter.Location, AReason, DCOrigOrder, NewOrder]);
-  UBACore.DeleteDCOrdersFromCopiedList(AnOrder.ID);
-  DCType := StrToIntDef(Piece(RPCBrokerV.Results[0], U, 14), 0);
-  SetOrderFromResults(AnOrder);
-  AnOrder.ParentID := AParentID;
-end;
+  if AnOrder.DCOriginalOrder then begin
+    DCOrigOrder := '1';
+  end else begin
+    DCOrigOrder := '0';
+  end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWDXA DC', [AnOrder.ID, Encounter.Provider, Encounter.Location,
+      AReason, DCOrigOrder, NewOrder]);
+    UBACore.DeleteDCOrdersFromCopiedList(AnOrder.ID);
+    DCType := StrToIntDef(Piece(BrokerResults[0], U, 14), 0);
+    SetOrderFromResults(AnOrder, BrokerResults);
+    AnOrder.ParentID := AParentID;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure AlertOrder(AnOrder: TOrder; AlertRecip: Int64);
 begin
@@ -1607,27 +2322,37 @@ begin
 end;
 
 procedure FlagOrder(AnOrder: TOrder; const FlagReason: string; AlertRecip: Int64);
-begin
-  CallV('ORWDXA FLAG', [AnOrder.ID, FlagReason, AlertRecip]);
-  SetOrderFromResults(AnOrder);
-end;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWDXA FLAG', [AnOrder.ID, FlagReason, AlertRecip]);
+//kt //codex original -->   SetOrderFromResults(AnOrder);
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  CallOrderAction(AnOrder, 'ORWDXA FLAG', [AnOrder.ID, FlagReason, AlertRecip]);
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure LoadFlagReason(Dest: TStrings; const ID: string);
 begin
-  CallV('ORWDXA FLAGTXT', [ID]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWDXA FLAGTXT', [ID]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWDXA FLAGTXT', [ID]); //kt //codex 11/27/26
 end;
 
 procedure UnflagOrder(AnOrder: TOrder; const AComment: string);
-begin
-  CallV('ORWDXA UNFLAG', [AnOrder.ID, AComment]);
-  SetOrderFromResults(AnOrder);
-end;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWDXA UNFLAG', [AnOrder.ID, AComment]);
+//kt //codex original -->   SetOrderFromResults(AnOrder);
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  CallOrderAction(AnOrder, 'ORWDXA UNFLAG', [AnOrder.ID, AComment]);
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure LoadWardComments(Dest: TStrings; const ID: string);
 begin
-  CallV('ORWDXA WCGET', [ID]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWDXA WCGET', [ID]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWDXA WCGET', [ID]); //kt //codex 11/27/26
 end;
 
 procedure PutWardComments(Src: TStrings; const ID: string; var ErrMsg: string);
@@ -1636,22 +2361,34 @@ begin
 end;
 
 procedure CompleteOrder(AnOrder: TOrder; const ESCode: string);
-begin
-  CallV('ORWDXA COMPLETE', [AnOrder.ID, ESCode]);
-  SetOrderFromResults(AnOrder);
-end;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWDXA COMPLETE', [AnOrder.ID, ESCode]);
+//kt //codex original -->   SetOrderFromResults(AnOrder);
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  CallOrderAction(AnOrder, 'ORWDXA COMPLETE', [AnOrder.ID, ESCode]);
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure VerifyOrder(AnOrder: TOrder; const ESCode: string);
-begin
-  CallV('ORWDXA VERIFY', [AnOrder.ID, ESCode]);
-  SetOrderFromResults(AnOrder);
-end;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWDXA VERIFY', [AnOrder.ID, ESCode]);
+//kt //codex original -->   SetOrderFromResults(AnOrder);
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  CallOrderAction(AnOrder, 'ORWDXA VERIFY', [AnOrder.ID, ESCode]);
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure VerifyOrderChartReview(AnOrder: TOrder; const ESCode: string);
-begin
-  CallV('ORWDXA VERIFY', [AnOrder.ID, ESCode, 'R']);
-  SetOrderFromResults(AnOrder);
-end;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWDXA VERIFY', [AnOrder.ID, ESCode, 'R']);
+//kt //codex original -->   SetOrderFromResults(AnOrder);
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  CallOrderAction(AnOrder, 'ORWDXA VERIFY', [AnOrder.ID, ESCode, 'R']);
+end; //kt //codex 11/27/26 -- end mod --
 
 function GetOrderableIen(AnOrderId:string): integer;
 begin
@@ -1659,32 +2396,60 @@ begin
 end;
 
 procedure StoreDigitalSig(AID, AHash: string; AProvider: Int64; ASig, ACrlUrl, DFN: string; var AError: string);
-var
-  len, ix: integer;
-  ASigAray: TStringList;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original -->   len, ix: integer;
+//kt //codex original -->   ASigAray: TStringList;
+//kt //codex original --> begin
+//kt //codex original -->   ASigAray := TStringList.Create;
+//kt //codex original -->   ix := 1;
+//kt //codex original -->   len := length(ASig);
+//kt //codex original -->   while len >= ix do
+//kt //codex original -->     begin
+//kt //codex original -->         ASigAray.Add(copy(ASig, ix, 240));
+//kt //codex original -->         inc(ix, 240);
+//kt //codex original -->     end;   //while
+//kt //codex original -->   try
+//kt //codex original -->     CallV('ORWOR1 SIG', [AID, AHash, len, '100', AProvider, ASigAray, ACrlUrl, DFN]);
+//kt //codex original -->     with RPCBrokerV do
+//kt //codex original -->       if piece(Results[0],'^',1) = '-1' then
+//kt //codex original -->         begin
+//kt //codex original -->           ShowMsg('Storage of Digital Signature FAILED: ' + piece(Results[0],'^',2) + CRLF + CRLF +
+//kt //codex original -->             'This error will prevent this order from being sent to the service for processing. Please cancel the order and try again.' + CRLF + CRLF +
+//kt //codex original -->             'If this problem persists, then there is a problem in the CPRS PKI interface, and it needs to be reported through the proper channels, to the developer Cary Malmrose.');
+//kt //codex original -->           AError := '1';
+//kt //codex original -->         end;
+//kt //codex original -->   finally
+//kt //codex original -->     ASigAray.Free;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  SignatureLength, Offset: Integer;
+  SignatureLines: TStringList;
+  Reply: string;
 begin
-  ASigAray := TStringList.Create;
-  ix := 1;
-  len := length(ASig);
-  while len >= ix do
-    begin
-        ASigAray.Add(copy(ASig, ix, 240));
-        inc(ix, 240);
-    end;   //while
+  SignatureLines := TStringList.Create;
   try
-    CallV('ORWOR1 SIG', [AID, AHash, len, '100', AProvider, ASigAray, ACrlUrl, DFN]);
-    with RPCBrokerV do
-      if piece(Results[0],'^',1) = '-1' then
-        begin
-          ShowMsg('Storage of Digital Signature FAILED: ' + piece(Results[0],'^',2) + CRLF + CRLF +
-            'This error will prevent this order from being sent to the service for processing. Please cancel the order and try again.' + CRLF + CRLF +
-            'If this problem persists, then there is a problem in the CPRS PKI interface, and it needs to be reported through the proper channels, to the developer Cary Malmrose.');
-          AError := '1';
-        end;
+    Offset := 1;
+    SignatureLength := Length(ASig);
+    while Offset <= SignatureLength do begin
+      SignatureLines.Add(Copy(ASig, Offset, 240));
+      Inc(Offset, 240);
+    end;
+    Reply := sCallV('ORWOR1 SIG', [AID, AHash, SignatureLength, '100', AProvider, SignatureLines, ACrlUrl, DFN]);
+    if Reply = '' then begin
+      Reply := '-1^The server returned no confirmation.';
+    end;
+    if Piece(Reply, U, 1) = '-1' then begin
+      ShowMsg('Storage of Digital Signature FAILED: ' + Piece(Reply, U, 2) + CRLF + CRLF +
+        'This error will prevent this order from being sent to the service for processing. Please cancel the order and try again.' + CRLF + CRLF +
+        'If this problem persists, then there is a problem in the CPRS PKI interface, and it needs to be reported through the proper channels, to the developer Cary Malmrose.');
+      AError := '1';
+    end;
   finally
-    ASigAray.Free;
+    SignatureLines.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure UpdateOrderDGIfNeeded(AnID: string);
 var
@@ -1710,10 +2475,14 @@ begin
 end;
 
 procedure SaveChangesOnRenewOrder(var AnOrder: TOrder; AnID, TheRefills, ThePickup: string; IsTxtOrder: integer);
-begin
-  SCallV('ORWDXR01 SAVCHG',[AnID,TheRefills,ThePickup,IsTxtOrder]);
-  SetOrderFromResults(AnOrder);
-end;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   SCallV('ORWDXR01 SAVCHG',[AnID,TheRefills,ThePickup,IsTxtOrder]);
+//kt //codex original -->   SetOrderFromResults(AnOrder);
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  CallOrderAction(AnOrder, 'ORWDXR01 SAVCHG',[AnID,TheRefills,ThePickup,IsTxtOrder]);
+end; //kt //codex 11/27/26 -- end mod --
 
 function DoesOrderStatusMatch(OrderArray: TStringList): boolean;
 begin
@@ -1730,42 +2499,94 @@ end;
 procedure LoadRenewFields(RenewFields: TOrderRenewFields; const ID: string);
 var
   i: Integer;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWDXR RNWFLDS', [ID]);
-  with RPCBrokerV, RenewFields do
-  begin
-    BaseType  := StrToIntDef(Piece(Results[0], U, 1), 0);
-    StartTime := Piece(Results[0], U, 2);
-    StopTime  := Piece(Results[0], U, 3);
-    Refills   := StrToIntDef(Piece(Results[0], U, 4), 0);
-    Pickup    := Piece(Results[0], U, 5);
-    Comments  := '';
-    for i := 1 to Results.Count - 1 do Comments := Comments + CRLF + Results[i];
-    if Copy(Comments, 1, 2) = CRLF then Delete(Comments, 1, 2);
-  end;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWDXR RNWFLDS', [ID]);
+  //kt //codex original -->   with RPCBrokerV, RenewFields do
+  //kt //codex original -->   begin
+  //kt //codex original -->     BaseType  := StrToIntDef(Piece(Results[0], U, 1), 0);
+  //kt //codex original -->     StartTime := Piece(Results[0], U, 2);
+  //kt //codex original -->     StopTime  := Piece(Results[0], U, 3);
+  //kt //codex original -->     Refills   := StrToIntDef(Piece(Results[0], U, 4), 0);
+  //kt //codex original -->     Pickup    := Piece(Results[0], U, 5);
+  //kt //codex original -->     Comments  := '';
+  //kt //codex original -->     for i := 1 to Results.Count - 1 do Comments := Comments + CRLF + Results[i];
+  //kt //codex original -->     if Copy(Comments, 1, 2) = CRLF then Delete(Comments, 1, 2);
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWDXR RNWFLDS', [ID]);
+    with RenewFields do
+    begin
+      BaseType  := StrToIntDef(Piece(BrokerResults[0], U, 1), 0);
+      StartTime := Piece(BrokerResults[0], U, 2);
+      StopTime  := Piece(BrokerResults[0], U, 3);
+      Refills   := StrToIntDef(Piece(BrokerResults[0], U, 4), 0);
+      Pickup    := Piece(BrokerResults[0], U, 5);
+      Comments  := '';
+      for i := 1 to BrokerResults.Count - 1 do begin
+        Comments := Comments + CRLF + BrokerResults[i];
+      end;
+      if Copy(Comments, 1, 2) = CRLF then begin
+        Delete(Comments, 1, 2);
+      end;
+    end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
-procedure GetChildrenOfComplexOrder(AnParentID,CurrAct: string; var ChildList: TStringList); //PSI-COMPLEX
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure GetChildrenOfComplexOrder(AnParentID,CurrAct: string; var ChildList: TStringList); //PSI-COMPLEX
+//kt //codex original --> var
+//kt //codex original -->   i: integer;
+//kt //codex original --> begin
+//kt //codex original -->  CallV('ORWDXR ORCPLX',[AnParentID,CurrAct]);
+//kt //codex original -->  if RPCBrokerV.Results.Count = 0 then Exit;
+//kt //codex original -->  With RPCBrokerV do
+//kt //codex original -->  begin
+//kt //codex original -->    for i := 0 to Results.Count - 1 do
+//kt //codex original -->    begin
+//kt //codex original -->      if (Piece(Results[i],'^',1) <> 'E') and (Length(Results[i])>0) then
+//kt //codex original -->        ChildList.Add(Results[i]);
+//kt //codex original -->    end;
+//kt //codex original -->  end;
+//kt //codex original --> end;
+procedure GetChildrenOfComplexOrder(AnParentID,CurrAct: string; var ChildList: TStringList); //PSI-COMPLEX //kt //codex 11/27/26 -- begin mod --
 var
   i: integer;
+  BrokerResults: TStringList;
 begin
- CallV('ORWDXR ORCPLX',[AnParentID,CurrAct]);
- if RPCBrokerV.Results.Count = 0 then Exit;
- With RPCBrokerV do
- begin
-   for i := 0 to Results.Count - 1 do
-   begin
-     if (Piece(Results[i],'^',1) <> 'E') and (Length(Results[i])>0) then
-       ChildList.Add(Results[i]);
-   end;
- end;
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWDXR ORCPLX',[AnParentID,CurrAct]);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      if (Piece(BrokerResults[i], '^', 1) <> 'E') and (Length(BrokerResults[i]) > 0) then begin
+        ChildList.Add(BrokerResults[i]);
+      end;
+    end;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure LESValidationForChangedLabOrder(var RejectedReason: TStringList; AnOrderInfo: string);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWDPS5 LESAPI',[AnOrderInfo]);
-  if RPCBrokerV.Results.Count > 0 then
-    FastAssign(RPCBrokerV.Results, RejectedReason);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWDPS5 LESAPI',[AnOrderInfo]);
+  //kt //codex original -->   if RPCBrokerV.Results.Count > 0 then
+  //kt //codex original -->     FastAssign(RPCBrokerV.Results, RejectedReason);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWDPS5 LESAPI',[AnOrderInfo]);
+    if BrokerResults.Count > 0 then
+      FastAssign(BrokerResults, RejectedReason);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ChangeEvent(AnOrderList: TStringList; APtEvtId: string);
@@ -1817,9 +2638,19 @@ end;
 
 
 function TextForOrder(const ID: string): string;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWORR GETTXT', [ID]);
-  Result := RPCBrokerV.Results.Text;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWORR GETTXT', [ID]);
+  //kt //codex original -->   Result := RPCBrokerV.Results.Text;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWORR GETTXT', [ID]);
+    Result := BrokerResults.Text;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function GetConsultOrderNumber(ConsultIEN: string): string;
@@ -1831,34 +2662,63 @@ function GetOrderByIFN(const ID: string): TOrder;
 var
   x, y, z: string;
   AnOrder: TOrder;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   AnOrder := TOrder.Create;
-  CallV('ORWORR GETBYIFN', [ID]);
-  with RPCBrokerV do while Results.Count > 0 do
-  begin
-    x := Results[0];
-    Results.Delete(0);
-    if CharAt(x, 1) <> '~' then Continue;        // only happens if out of synch
-    y := '';
-    while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do
-    begin
-      y := y + Copy(Results[0], 2, Length(Results[0])) + CRLF;
-      Results.Delete(0);
-    end;
-    if Length(y) > 0 then y := Copy(y, 1, Length(y) - 2);  // take off last CRLF
-    z := '';
-    if (Results.Count > 0) and (Results[0] = '|') then
-      begin
-        Results.Delete(0);
-        while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do
-          begin
-            z := z + Copy(Results[0], 2, Length(Results[0])); //PKI Change
-            Results.Delete(0);
-          end;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWORR GETBYIFN', [ID]);
+  //kt //codex original -->   with RPCBrokerV do while Results.Count > 0 do
+  //kt //codex original -->   begin
+  //kt //codex original -->     x := Results[0];
+  //kt //codex original -->     Results.Delete(0);
+  //kt //codex original -->     if CharAt(x, 1) <> '~' then Continue;        // only happens if out of synch
+  //kt //codex original -->     y := '';
+  //kt //codex original -->     while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do
+  //kt //codex original -->     begin
+  //kt //codex original -->       y := y + Copy(Results[0], 2, Length(Results[0])) + CRLF;
+  //kt //codex original -->       Results.Delete(0);
+  //kt //codex original -->     end;
+  //kt //codex original -->     if Length(y) > 0 then y := Copy(y, 1, Length(y) - 2);  // take off last CRLF
+  //kt //codex original -->     z := '';
+  //kt //codex original -->     if (Results.Count > 0) and (Results[0] = '|') then
+  //kt //codex original -->       begin
+  //kt //codex original -->         Results.Delete(0);
+  //kt //codex original -->         while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') and (CharAt(Results[0], 1) <> '|') do
+  //kt //codex original -->           begin
+  //kt //codex original -->             z := z + Copy(Results[0], 2, Length(Results[0])); //PKI Change
+  //kt //codex original -->             Results.Delete(0);
+  //kt //codex original -->           end;
+  //kt //codex original -->       end;
+  //kt //codex original -->     SetOrderFields(AnOrder, x, y, z);
+  //kt //codex original -->   end;
+  //kt //codex original -->   Result := AnOrder;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWORR GETBYIFN', [ID]);
+    while BrokerResults.Count > 0 do begin
+      x := BrokerResults[0];
+      BrokerResults.Delete(0);
+      if CharAt(x, 1) <> '~' then Continue;        // only happens if out of synch
+      y := '';
+      while (BrokerResults.Count > 0) and (CharAt(BrokerResults[0], 1) <> '~') and (CharAt(BrokerResults[0], 1) <> '|') do begin
+        y := y + Copy(BrokerResults[0], 2, Length(BrokerResults[0])) + CRLF;
+        BrokerResults.Delete(0);
       end;
-    SetOrderFields(AnOrder, x, y, z);
-  end;
-  Result := AnOrder;
+      if Length(y) > 0 then y := Copy(y, 1, Length(y) - 2);  // take off last CRLF
+      z := '';
+      if (BrokerResults.Count > 0) and (BrokerResults[0] = '|') then begin
+          BrokerResults.Delete(0);
+          while (BrokerResults.Count > 0) and (CharAt(BrokerResults[0], 1) <> '~') and (CharAt(BrokerResults[0], 1) <> '|') do begin
+              z := z + Copy(BrokerResults[0], 2, Length(BrokerResults[0])); //PKI Change
+              BrokerResults.Delete(0);
+            end;
+        end;
+      SetOrderFields(AnOrder, x, y, z);
+    end;
+    Result := AnOrder;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function GetPackageByOrderID(const OrderID: string): string;
@@ -1886,46 +2746,100 @@ begin
   Result := sCallV('ORWOR1 GETDSCH', [ID]);
 end;
 
-function GetExternalText(const ID: string): string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function GetExternalText(const ID: string): string;
+//kt //codex original --> var
+//kt //codex original -->   x,y: string;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWOR1 GETDTEXT', [ID]);
+//kt //codex original -->   y := '';
+//kt //codex original -->   with RPCBrokerV do while Results.Count > 0 do
+//kt //codex original -->     begin
+//kt //codex original -->       x := Results[0];
+//kt //codex original -->       Results.Delete(0);
+//kt //codex original -->       y := y + x;
+//kt //codex original -->     end;
+//kt //codex original -->   Result := y;
+//kt //codex original --> end;
+function GetExternalText(const ID: string): string; //kt //codex 11/27/26 -- begin mod --
 var
-  x,y: string;
+  BrokerResults: TStringList;
+  i: Integer;
 begin
-  CallV('ORWOR1 GETDTEXT', [ID]);
-  y := '';
-  with RPCBrokerV do while Results.Count > 0 do
-    begin
-      x := Results[0];
-      Results.Delete(0);
-      y := y + x;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWOR1 GETDTEXT', [ID]);
+    Result := '';
+    for i := 0 to BrokerResults.Count - 1 do begin
+      Result := Result + BrokerResults[i];
     end;
-  Result := y;
-end;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
-function SetExternalText(const ID: string; ADrugSch: string; AUser: Int64): string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SetExternalText(const ID: string; ADrugSch: string; AUser: Int64): string;
+//kt //codex original --> var
+//kt //codex original -->   x,y: string;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWOR1 SETDTEXT', [ID, ADrugSch, AUser]);
+//kt //codex original -->   y := '';
+//kt //codex original -->   with RPCBrokerV do while Results.Count > 0 do
+//kt //codex original -->     begin
+//kt //codex original -->       x := Results[0];
+//kt //codex original -->       Results.Delete(0);
+//kt //codex original -->       y := y + x;
+//kt //codex original -->     end;
+//kt //codex original -->   Result := y;
+//kt //codex original --> end;
+function SetExternalText(const ID: string; ADrugSch: string; AUser: Int64): string; //kt //codex 11/27/26 -- begin mod --
 var
-  x,y: string;
+  BrokerResults: TStringList;
+  i: Integer;
 begin
-  CallV('ORWOR1 SETDTEXT', [ID, ADrugSch, AUser]);
-  y := '';
-  with RPCBrokerV do while Results.Count > 0 do
-    begin
-      x := Results[0];
-      Results.Delete(0);
-      y := y + x;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWOR1 SETDTEXT', [ID, ADrugSch, AUser]);
+    Result := '';
+    for i := 0 to BrokerResults.Count - 1 do begin
+      Result := Result + BrokerResults[i];
     end;
-  Result := y;
-end;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function GetDigitalSignature(const ID: string): string;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWORR GETDSIG', [ID]);
-  Result := RPCBrokerV.Results.Text;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWORR GETDSIG', [ID]);
+  //kt //codex original -->   Result := RPCBrokerV.Results.Text;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWORR GETDSIG', [ID]);
+    Result := BrokerResults.Text;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function GetDEA(const ID: string): string;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWORR GETDEA', [ID]);
-  Result := RPCBrokerV.Results.Text;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWORR GETDEA', [ID]);
+  //kt //codex original -->   Result := RPCBrokerV.Results.Text;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWORR GETDEA', [ID]);
+    Result := BrokerResults.Text;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function GetPKISite: Boolean;
@@ -2134,28 +3048,61 @@ begin
 end;
 
 procedure SetPtEvtList(Dest: TStrings; APtDFN: string; var ATotal: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('OREVNTX LIST',[APtDFN]);
-  if RPCBrokerV.Results.Count > 0 then
-  begin
-    ATotal := StrToIntDef(RPCBrokerV.Results[0],0);
-    if ATotal > 0 then
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('OREVNTX LIST',[APtDFN]);
+  //kt //codex original -->   if RPCBrokerV.Results.Count > 0 then
+  //kt //codex original -->   begin
+  //kt //codex original -->     ATotal := StrToIntDef(RPCBrokerV.Results[0],0);
+  //kt //codex original -->     if ATotal > 0 then
+  //kt //codex original -->     begin
+  //kt //codex original -->       MixedCaseList( RPCBrokerV.Results );
+  //kt //codex original -->       RPCBrokerV.Results.Delete(0);
+  //kt //codex original -->       FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original -->     end;
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'OREVNTX LIST',[APtDFN]);
+    if BrokerResults.Count > 0 then
     begin
-      MixedCaseList( RPCBrokerV.Results );
-      RPCBrokerV.Results.Delete(0);
-      FastAssign(RPCBrokerV.Results, Dest);
+      ATotal := StrToIntDef(BrokerResults[0],0);
+      if ATotal > 0 then
+      begin
+        MixedCaseList( BrokerResults );
+        BrokerResults.Delete(0);
+        FastAssign(BrokerResults, Dest);
+      end;
     end;
-  end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure GetTSListForEvt(Dest: TStrings; AnEvtID:integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('OREVNTX1 MULTS',[AnEvtID]);
-  if RPCBrokerV.Results.Count > 0 then
-  begin
-    SortByPiece(TStringList(RPCBrokerV.Results),'^',2);
-    FastAssign(RPCBrokerV.Results, Dest);
-  end;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('OREVNTX1 MULTS',[AnEvtID]);
+  //kt //codex original -->   if RPCBrokerV.Results.Count > 0 then
+  //kt //codex original -->   begin
+  //kt //codex original -->     SortByPiece(TStringList(RPCBrokerV.Results),'^',2);
+  //kt //codex original -->     FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'OREVNTX1 MULTS',[AnEvtID]);
+    if BrokerResults.Count > 0 then
+    begin
+      SortByPiece(BrokerResults,'^',2);
+      FastAssign(BrokerResults, Dest);
+    end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure GetChildEvent(var AChildList: TStringList; APtEvtID: string);
@@ -2244,14 +3191,16 @@ end;
 
 procedure GetMonographList(ListOfMonographs: TStringList);
 begin
-  CallV('ORCHECK GETMONOL', []);
-  FastAssign(RPCBrokerV.Results, ListOfMonographs);
+  //kt //codex original --> CallV('ORCHECK GETMONOL', []);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, ListOfMonographs);
+  tCallV(ListOfMonographs, 'ORCHECK GETMONOL', []); //kt //codex 11/27/26
 end;
 
 procedure GetMonograph(Monograph: TStringList; x: Integer);
 begin
-  CallV('ORCHECK GETMONO', [x]);
-  FastAssign(RPCBrokerV.Results, Monograph);
+  //kt //codex original --> CallV('ORCHECK GETMONO', [x]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Monograph);
+  tCallV(Monograph, 'ORCHECK GETMONO', [x]); //kt //codex 11/27/26
 end;
 
 procedure DeleteMonograph();
@@ -2261,8 +3210,9 @@ end;
 
 procedure GetXtraTxt(OCText: TStringList; x: String; y: String);
 begin
-  CallV('ORCHECK GETXTRA', [x,y]);
-  FastAssign(RPCBrokerV.Results, OCText);
+  //kt //codex original --> CallV('ORCHECK GETXTRA', [x,y]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, OCText);
+  tCallV(OCText, 'ORCHECK GETXTRA', [x,y]); //kt //codex 11/27/26
 end;
 
 function OrderChecksEnabled: Boolean;
@@ -2272,76 +3222,146 @@ begin
 end;
 
 function OrderChecksOnDisplay(const FillerID: string): string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWDXC DISPLAY', [Patient.DFN, FillerID]);
+//kt //codex original -->   with RPCBrokerV.Results do SetString(Result, GetText, Length(Text));
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  CallV('ORWDXC DISPLAY', [Patient.DFN, FillerID]);
-  with RPCBrokerV.Results do SetString(Result, GetText, Length(Text));
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWDXC DISPLAY', [Patient.DFN, FillerID]);
+    Result := BrokerResults.Text;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
-procedure OrderChecksOnAccept(ListOfChecks: TStringList; const FillerID, StartDtTm: string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure OrderChecksOnAccept(ListOfChecks: TStringList; const FillerID, StartDtTm: string;
+//kt //codex original -->   OIList: TStringList; DupORIFN: string; Renewal: string);
+//kt //codex original --> begin
+//kt //codex original -->   // don't pass OIList if no items, since broker pauses 5 seconds per order
+//kt //codex original -->   if OIList.Count > 0
+//kt //codex original -->     then CallV('ORWDXC ACCEPT', [Patient.DFN, FillerID, StartDtTm, Encounter.Location, OIList, DupORIFN, Renewal])
+//kt //codex original -->     else CallV('ORWDXC ACCEPT', [Patient.DFN, FillerID, StartDtTm, Encounter.Location]);
+//kt //codex original -->   FastAssign(RPCBrokerV.Results, ListOfChecks);
+//kt //codex original --> end;
+procedure OrderChecksOnAccept(ListOfChecks: TStringList; const FillerID, StartDtTm: string; //kt //codex 11/27/26 -- begin mod --
   OIList: TStringList; DupORIFN: string; Renewal: string);
 begin
   // don't pass OIList if no items, since broker pauses 5 seconds per order
-  if OIList.Count > 0
-    then CallV('ORWDXC ACCEPT', [Patient.DFN, FillerID, StartDtTm, Encounter.Location, OIList, DupORIFN, Renewal])
-    else CallV('ORWDXC ACCEPT', [Patient.DFN, FillerID, StartDtTm, Encounter.Location]);
-  FastAssign(RPCBrokerV.Results, ListOfChecks);
-end;
+  if OIList.Count > 0 then begin
+    tCallV(ListOfChecks, 'ORWDXC ACCEPT', [Patient.DFN, FillerID, StartDtTm, Encounter.Location, OIList, DupORIFN, Renewal]);
+  end else begin
+    tCallV(ListOfChecks, 'ORWDXC ACCEPT', [Patient.DFN, FillerID, StartDtTm, Encounter.Location]);
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
-procedure OrderChecksOnDelay(ListOfChecks: TStringList; const FillerID, StartDtTm: string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure OrderChecksOnDelay(ListOfChecks: TStringList; const FillerID, StartDtTm: string;
+//kt //codex original -->   OIList: TStringList);
+//kt //codex original --> begin
+//kt //codex original -->   // don't pass OIList if no items, since broker pauses 5 seconds per order
+//kt //codex original -->   if OIList.Count > 0
+//kt //codex original -->     then CallV('ORWDXC DELAY', [Patient.DFN, FillerID, StartDtTm, Encounter.Location, OIList])
+//kt //codex original -->     else CallV('ORWDXC DELAY', [Patient.DFN, FillerID, StartDtTm, Encounter.Location]);
+//kt //codex original -->   FastAssign(RPCBrokerV.Results, ListOfChecks);
+//kt //codex original --> end;
+procedure OrderChecksOnDelay(ListOfChecks: TStringList; const FillerID, StartDtTm: string; //kt //codex 11/27/26 -- begin mod --
   OIList: TStringList);
 begin
   // don't pass OIList if no items, since broker pauses 5 seconds per order
-  if OIList.Count > 0
-    then CallV('ORWDXC DELAY', [Patient.DFN, FillerID, StartDtTm, Encounter.Location, OIList])
-    else CallV('ORWDXC DELAY', [Patient.DFN, FillerID, StartDtTm, Encounter.Location]);
-  FastAssign(RPCBrokerV.Results, ListOfChecks);
-end;
+  if OIList.Count > 0 then begin
+    tCallV(ListOfChecks, 'ORWDXC DELAY', [Patient.DFN, FillerID, StartDtTm, Encounter.Location, OIList]);
+  end else begin
+    tCallV(ListOfChecks, 'ORWDXC DELAY', [Patient.DFN, FillerID, StartDtTm, Encounter.Location]);
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure OrderChecksForSession(ListOfChecks, OrderList: TStringList);
 begin
-  CallV('ORWDXC SESSION', [Patient.DFN, OrderList]);
-  FastAssign(RPCBrokerV.Results, ListOfChecks);
+  //kt //codex original --> CallV('ORWDXC SESSION', [Patient.DFN, OrderList]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, ListOfChecks);
+  tCallV(ListOfChecks, 'ORWDXC SESSION', [Patient.DFN, OrderList]); //kt //codex 11/27/26
 end;
 
 procedure SaveOrderChecksForSession(const AReason: string; ListOfChecks: TStringList);
-var
- i, inc, len, numLoop, remain: integer;
- OCStr, TmpStr: string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original -->  i, inc, len, numLoop, remain: integer;
+//kt //codex original -->  OCStr, TmpStr: string;
+//kt //codex original --> begin
+//kt //codex original -->   //CallV('ORWDXC SAVECHK', [Patient.DFN, AReason, ListOfChecks]);
+//kt //codex original -->   { no result used currently }
+//kt //codex original -->   RPCBrokerV.ClearParameters := True;
+//kt //codex original -->   RPCBrokerV.RemoteProcedure := 'ORWDXC SAVECHK';
+//kt //codex original -->   RPCBrokerV.Param[0].PType := literal;
+//kt //codex original -->   RPCBrokerV.Param[0].Value := Patient.DFN;  //*DFN*
+//kt //codex original -->   RPCBrokerV.Param[1].PType := literal;
+//kt //codex original -->   RPCBrokerV.Param[1].Value := AReason;
+//kt //codex original -->   RPCBrokerV.Param[2].PType := list;
+//kt //codex original -->   RPCBrokerV.Param[2].Mult['"ORCHECKS"'] := IntToStr(ListOfChecks.count);
+//kt //codex original -->   for i := 0 to ListOfChecks.Count - 1 do
+//kt //codex original -->     begin
+//kt //codex original -->        OCStr := ListofChecks.Strings[i];
+//kt //codex original -->        len := Length(OCStr);
+//kt //codex original -->        if len > 255 then
+//kt //codex original -->         begin
+//kt //codex original -->           numLoop := len div 255;
+//kt //codex original -->           remain := len mod 255;
+//kt //codex original -->           inc := 0;
+//kt //codex original -->           while inc <= numLoop do
+//kt //codex original -->             begin
+//kt //codex original -->               tmpStr := Copy(OCStr, 1, 255);
+//kt //codex original -->               OCStr := Copy(OCStr, 256, Length(OcStr));
+//kt //codex original -->               RPCBrokerV.Param[2].Mult['"ORCHECKS",' + InttoStr(i) + ',' + InttoStr(inc)] := tmpStr;
+//kt //codex original -->               inc := inc +1;
+//kt //codex original -->             end;
+//kt //codex original -->           if remain > 0 then  RPCBrokerV.Param[2].Mult['"ORCHECKS",' + InttoStr(i) + ',' + inttoStr(inc)] := OCStr;
+//
+//kt //codex original -->         end
+//kt //codex original -->       else
+//kt //codex original -->        RPCBrokerV.Param[2].Mult['"ORCHECKS",' + InttoStr(i)] := OCStr;
+//kt //codex original -->     end;
+//kt //codex original -->    CallBroker;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  i, Chunk, Offset, TextLength: Integer;
+  CheckText, Subscript: string;
+  ReasonParam, ChecksParam: TParamRecord;
 begin
-  //CallV('ORWDXC SAVECHK', [Patient.DFN, AReason, ListOfChecks]);
-  { no result used currently }
-  RPCBrokerV.ClearParameters := True;
-  RPCBrokerV.RemoteProcedure := 'ORWDXC SAVECHK';
-  RPCBrokerV.Param[0].PType := literal;
-  RPCBrokerV.Param[0].Value := Patient.DFN;  //*DFN*
-  RPCBrokerV.Param[1].PType := literal;
-  RPCBrokerV.Param[1].Value := AReason;
-  RPCBrokerV.Param[2].PType := list;
-  RPCBrokerV.Param[2].Mult['"ORCHECKS"'] := IntToStr(ListOfChecks.count);
-  for i := 0 to ListOfChecks.Count - 1 do
-    begin
-       OCStr := ListofChecks.Strings[i];
-       len := Length(OCStr);
-       if len > 255 then
-        begin
-          numLoop := len div 255;
-          remain := len mod 255;
-          inc := 0;
-          while inc <= numLoop do
-            begin
-              tmpStr := Copy(OCStr, 1, 255);
-              OCStr := Copy(OCStr, 256, Length(OcStr));
-              RPCBrokerV.Param[2].Mult['"ORCHECKS",' + InttoStr(i) + ',' + InttoStr(inc)] := tmpStr;
-              inc := inc +1;
-            end;
-          if remain > 0 then  RPCBrokerV.Param[2].Mult['"ORCHECKS",' + InttoStr(i) + ',' + inttoStr(inc)] := OCStr;
-
-        end
-      else
-       RPCBrokerV.Param[2].Mult['"ORCHECKS",' + InttoStr(i)] := OCStr;
+  ChecksParam := TParamRecord.Create(nil);
+  ReasonParam := nil;
+  try
+    ReasonParam := TParamRecord.Create(nil);
+    ReasonParam.PType := literal;
+    ReasonParam.Value := AReason;
+    ChecksParam.PType := list;
+    ChecksParam.Mult['"ORCHECKS"'] := IntToStr(ListOfChecks.Count);
+    for i := 0 to ListOfChecks.Count - 1 do begin
+      CheckText := ListOfChecks[i];
+      TextLength := Length(CheckText);
+      Subscript := '"ORCHECKS",' + IntToStr(i);
+      if TextLength > 255 then begin
+        Offset := 1;
+        // Retain the empty final node for lengths divisible by 255.
+        for Chunk := 0 to TextLength div 255 do begin
+          ChecksParam.Mult[Subscript + ',' + IntToStr(Chunk)] := Copy(CheckText, Offset, 255);
+          Inc(Offset, 255);
+        end;
+      end else begin
+        ChecksParam.Mult[Subscript] := CheckText;
+      end;
     end;
-   CallBroker;
-end;
+    CallV('ORWDXC SAVECHK', [Patient.DFN, ReasonParam, ChecksParam]);
+  finally
+    ReasonParam.Free;
+    ChecksParam.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function DeleteCheckedOrder(const OrderID: string): Boolean;
 begin
@@ -2393,51 +3413,104 @@ end;
 *)
 
 procedure OrderPrintDeviceInfo(OrderList: TStringList; var PrintParams: TPrintParams; Nature: Char; PrintLoc: Integer = 0);
-var
-  x: string;
-  UserPrinter:string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original -->   x: string;
+//kt //codex original -->   UserPrinter:string;
+//kt //codex original --> begin
+//kt //codex original -->   UserPrinter := uTMGOptions.ReadString('ORDER PRINTER','');   //TMG added 11/14/23
+//kt //codex original -->   if Nature <> #0 then
+//kt //codex original -->     begin
+//kt //codex original -->        if PrintLoc > 0 then CallV('ORWD2 DEVINFO', [PrintLoc, Nature, OrderList])
+//kt //codex original -->        else CallV('ORWD2 DEVINFO', [Encounter.Location, Nature, OrderList]);
+//kt //codex original -->     end
+//kt //codex original -->   else
+//kt //codex original -->     begin
+//kt //codex original -->       if PrintLoc > 0 then CallV('ORWD2 MANUAL', [PrintLoc, OrderList])
+//kt //codex original -->       else CallV('ORWD2 MANUAL', [Encounter.Location, OrderList]);
+//kt //codex original -->     end;
+//kt //codex original -->   x := RPCBrokerV.Results[0];
+//kt //codex original -->   if UserPrinter<>'' then x := StringReplace(UserPrinter,'@','^',[rfReplaceAll]);   //TMG added 11/14/23
+//kt //codex original -->   FillChar(PrintParams, SizeOf(PrintParams), #0);
+//kt //codex original -->   with PrintParams do
+//kt //codex original -->   begin
+//kt //codex original -->     PromptForChartCopy    := CharAt(Piece(x, U, 1),1);
+//kt //codex original -->     if Piece(x, U, 5) <> '' then
+//kt //codex original -->       ChartCopyDevice     := Piece(Piece(x, U, 5),';',1) + '^' + Piece(Piece(x, U, 5),';',2);
+//kt //codex original -->     PromptForLabels       := CharAt(Piece(x, U, 2),1);
+//kt //codex original -->     if Piece(x, U, 6) <> '' then
+//kt //codex original -->       LabelDevice         := Piece(Piece(x, U, 6),';',1) + '^' + Piece(Piece(x, U, 6),';',2);
+//kt //codex original -->     PromptForRequisitions := CharAt(Piece(x, U, 3),1);
+//kt //codex original -->     if Piece(x, U, 7) <> '' then
+//kt //codex original -->       RequisitionDevice   := Piece(Piece(x, U, 7),';',1) + '^' + Piece(Piece(x, U, 7),';',2);
+//kt //codex original -->     PromptForWorkCopy     := CharAt(Piece(x, U, 4),1);
+//kt //codex original -->     if Piece(x, U, 8) <> '' then
+//kt //codex original -->     WorkCopyDevice      := Piece(Piece(x, U, 8),';',1) + '^' + Piece(Piece(x, U, 8),';',2);
+//kt //codex original -->     //kt //codex original --> AnyPrompts := ((PromptForChartCopy in ['1','2']) or (PromptForLabels in ['1','2']) or (PromptForRequisitions in ['1','2']) or (PromptForWorkCopy in ['1','2']));
+//kt //codex original -->     AnyPrompts            := (CharInSet(PromptForChartCopy, ['1','2']) or
+//kt //codex original -->                               CharInSet(PromptForLabels, ['1','2']) or
+//kt //codex original -->                               CharInSet(PromptForRequisitions, ['1','2']) or
+//kt //codex original -->                               CharInSet(PromptForWorkCopy, ['1','2'])); //kt //codex 8/30/26
+//kt //codex original -->   end;
+//kt //codex original -->   if Nature <> #0 then
+//kt //codex original -->     begin
+//kt //codex original -->       RPCBrokerV.Results.Delete(0);
+//kt //codex original -->       OrderList.Clear;
+//kt //codex original -->       FastAssign(RPCBrokerV.Results, OrderList);
+//kt //codex original -->     end;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  x, UserPrinter: string;
+  BrokerResults: TStringList;
 begin
-  UserPrinter := uTMGOptions.ReadString('ORDER PRINTER','');   //TMG added 11/14/23
-  if Nature <> #0 then
-    begin
-       if PrintLoc > 0 then CallV('ORWD2 DEVINFO', [PrintLoc, Nature, OrderList])
-       else CallV('ORWD2 DEVINFO', [Encounter.Location, Nature, OrderList]);
-    end
-  else
-    begin
-      if PrintLoc > 0 then CallV('ORWD2 MANUAL', [PrintLoc, OrderList])
-      else CallV('ORWD2 MANUAL', [Encounter.Location, OrderList]);
-    end;
-  x := RPCBrokerV.Results[0];
-  if UserPrinter<>'' then x := StringReplace(UserPrinter,'@','^',[rfReplaceAll]);   //TMG added 11/14/23
-  FillChar(PrintParams, SizeOf(PrintParams), #0);
-  with PrintParams do
-  begin
-    PromptForChartCopy    := CharAt(Piece(x, U, 1),1);
-    if Piece(x, U, 5) <> '' then
-      ChartCopyDevice     := Piece(Piece(x, U, 5),';',1) + '^' + Piece(Piece(x, U, 5),';',2);
-    PromptForLabels       := CharAt(Piece(x, U, 2),1);
-    if Piece(x, U, 6) <> '' then
-      LabelDevice         := Piece(Piece(x, U, 6),';',1) + '^' + Piece(Piece(x, U, 6),';',2);
-    PromptForRequisitions := CharAt(Piece(x, U, 3),1);
-    if Piece(x, U, 7) <> '' then
-      RequisitionDevice   := Piece(Piece(x, U, 7),';',1) + '^' + Piece(Piece(x, U, 7),';',2);
-    PromptForWorkCopy     := CharAt(Piece(x, U, 4),1);
-    if Piece(x, U, 8) <> '' then
-    WorkCopyDevice      := Piece(Piece(x, U, 8),';',1) + '^' + Piece(Piece(x, U, 8),';',2);
-    //kt //codex original --> AnyPrompts := ((PromptForChartCopy in ['1','2']) or (PromptForLabels in ['1','2']) or (PromptForRequisitions in ['1','2']) or (PromptForWorkCopy in ['1','2']));
-    AnyPrompts            := (CharInSet(PromptForChartCopy, ['1','2']) or
-                              CharInSet(PromptForLabels, ['1','2']) or
-                              CharInSet(PromptForRequisitions, ['1','2']) or
-                              CharInSet(PromptForWorkCopy, ['1','2'])); //kt //codex 8/30/26
+  UserPrinter := uTMGOptions.ReadString('ORDER PRINTER', '');
+  if PrintLoc <= 0 then begin
+    PrintLoc := Encounter.Location;
   end;
-  if Nature <> #0 then
-    begin
-      RPCBrokerV.Results.Delete(0);
-      OrderList.Clear;
-      FastAssign(RPCBrokerV.Results, OrderList);
+  BrokerResults := TStringList.Create;
+  try
+    if Nature <> #0 then begin
+      tCallV(BrokerResults, 'ORWD2 DEVINFO', [PrintLoc, Nature, OrderList]);
+    end else begin
+      tCallV(BrokerResults, 'ORWD2 MANUAL', [PrintLoc, OrderList]);
     end;
-end;
+    x := BrokerResults[0];
+    if UserPrinter <> '' then begin
+      x := StringReplace(UserPrinter, '@', '^', [rfReplaceAll]);
+    end;
+    FillChar(PrintParams, SizeOf(PrintParams), #0);
+    with PrintParams do
+    begin
+      PromptForChartCopy    := CharAt(Piece(x, U, 1),1);
+      if Piece(x, U, 5) <> '' then begin
+        ChartCopyDevice     := Piece(Piece(x, U, 5),';',1) + '^' + Piece(Piece(x, U, 5),';',2);
+      end;
+      PromptForLabels       := CharAt(Piece(x, U, 2),1);
+      if Piece(x, U, 6) <> '' then begin
+        LabelDevice         := Piece(Piece(x, U, 6),';',1) + '^' + Piece(Piece(x, U, 6),';',2);
+      end;
+      PromptForRequisitions := CharAt(Piece(x, U, 3),1);
+      if Piece(x, U, 7) <> '' then begin
+        RequisitionDevice   := Piece(Piece(x, U, 7),';',1) + '^' + Piece(Piece(x, U, 7),';',2);
+      end;
+      PromptForWorkCopy     := CharAt(Piece(x, U, 4),1);
+      if Piece(x, U, 8) <> '' then begin
+        WorkCopyDevice      := Piece(Piece(x, U, 8),';',1) + '^' + Piece(Piece(x, U, 8),';',2);
+      end;
+      //kt //codex original --> AnyPrompts := ((PromptForChartCopy in ['1','2']) or (PromptForLabels in ['1','2']) or (PromptForRequisitions in ['1','2']) or (PromptForWorkCopy in ['1','2']));
+      AnyPrompts            := (CharInSet(PromptForChartCopy, ['1','2']) or
+                                CharInSet(PromptForLabels, ['1','2']) or
+                                CharInSet(PromptForRequisitions, ['1','2']) or
+                                CharInSet(PromptForWorkCopy, ['1','2'])); //kt //codex 8/30/26
+    end;
+    if Nature <> #0 then begin
+      BrokerResults.Delete(0);
+      FastAssign(BrokerResults, OrderList);
+    end;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure SaveEvtForOrder(APtDFN: string; AEvt: integer; AnOrderID: string);
 var
@@ -2464,28 +3537,52 @@ end;
 
 { Copay }
 procedure GetCoPay4Orders;
-begin
-  RPCBrokerV.RemoteProcedure := 'ORWDPS4 CPLST';
-  RPCBrokerV.Param[0].PType := literal;
-  RPCBrokerV.Param[0].Value := Patient.DFN;
-  CallBroker;
-end;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   RPCBrokerV.RemoteProcedure := 'ORWDPS4 CPLST';
+//kt //codex original -->   RPCBrokerV.Param[0].PType := literal;
+//kt //codex original -->   RPCBrokerV.Param[0].Value := Patient.DFN;
+//kt //codex original -->   CallBroker;
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  CallV('ORWDPS4 CPLST', [Patient.DFN]);
+end; //kt //codex 11/27/26 -- end mod --
 
-procedure SaveCoPayStatus(AList: TStrings);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure SaveCoPayStatus(AList: TStrings);
+//kt //codex original --> var
+//kt //codex original -->   i: integer;
+//kt //codex original -->
+//kt //codex original --> begin
+//kt //codex original -->   if AList.Count > 0 then
+//kt //codex original -->   begin
+//kt //codex original -->     RPCBrokerV.ClearParameters := True;
+//kt //codex original -->     RPCBrokerV.RemoteProcedure := 'ORWDPS4 CPINFO';
+//kt //codex original -->     RPCBrokerV.Param[0].PType := list;
+//kt //codex original -->     for i := 0 to AList.Count-1 do
+//kt //codex original -->       RPCBrokerV.Param[0].Mult[IntToStr(i+1)] := AList[i];
+//kt //codex original -->     CallBroker;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+procedure SaveCoPayStatus(AList: TStrings); //kt //codex 11/27/26 -- begin mod --
 var
-  i: integer;
-
+  i: Integer;
+  RPCParam: TParamRecord;
 begin
-  if AList.Count > 0 then
-  begin
-    RPCBrokerV.ClearParameters := True;
-    RPCBrokerV.RemoteProcedure := 'ORWDPS4 CPINFO';
-    RPCBrokerV.Param[0].PType := list;
-    for i := 0 to AList.Count-1 do
-      RPCBrokerV.Param[0].Mult[IntToStr(i+1)] := AList[i];
-    CallBroker;
+  if AList.Count = 0 then begin
+    Exit;
   end;
-end;
+  RPCParam := TParamRecord.Create(nil);
+  try
+    RPCParam.PType := list;
+    for i := 0 to AList.Count - 1 do begin
+      RPCParam.Mult[IntToStr(i + 1)] := AList[i];
+    end;
+    CallV('ORWDPS4 CPINFO', [RPCParam]);
+  finally
+    RPCParam.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 
 

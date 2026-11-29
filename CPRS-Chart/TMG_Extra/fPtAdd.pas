@@ -666,60 +666,125 @@ begin
 end;
 //------------------------------------------------------------------------
 procedure TfrmPtAdd.PostInfo(ThisPatientInfo : TPatientInfo);
-var tempResult: integer;
-    tempS,s2 : string;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> var tempResult: integer;
+//kt //codex original -->     tempS,s2 : string;
+//
+//kt //codex original -->   procedure CheckPost(Title, Value : string);
+//kt //codex original -->   begin
+//kt //codex original -->     if Value <> '' then RPCBrokerV.Param[0].Mult['"'+Title+'"'] := Value;
+//kt //codex original -->   end;
+//
+//kt //codex original --> begin
+//kt //codex original -->   if MessageDlg('Add New Patient?  (Can Not Be Undone)',
+//kt //codex original -->                 mtConfirmation, [mbYes, mbNo],0) = mrNo then exit;
+//
+//kt //codex original -->   RPCBrokerV.remoteprocedure := 'TMG ADD PATIENT';
+//
+//kt //codex original -->   RPCBrokerV.Param[0].PType := list;
+//kt //codex original -->   with ThisPatientInfo do begin
+//kt //codex original -->     CombinedName := LName + ',' + FName;
+//kt //codex original -->     If MName <> '' then CombinedName := CombinedName + ' ' + MName;
+//kt //codex original -->     If Suffix <> '' then CombinedName := CombinedName + ' ' + Suffix;
+//kt //codex original -->     CheckPost('COMBINED_NAME',CombinedName);
+//kt //codex original -->     CheckPost('DOB',DOB);
+//kt //codex original -->     CheckPost('SEX',Sex);
+//kt //codex original -->     CheckPost('SS_NUM',SSNum);
+//kt //codex original -->     CheckPost('SEQUELNUM',SequelNum);
+//kt //codex original -->     CheckPost('ADDRESS1',Address1);
+//kt //codex original -->     CheckPost('ADDRESS2',Address2);
+//kt //codex original -->     CheckPost('CITY',City);
+//kt //codex original -->     CheckPost('STATE',State);
+//kt //codex original -->     CheckPost('ZIP',Zip);
+//kt //codex original -->     CheckPost('PHONE',Phone);
+//kt //codex original -->     CheckPost('CELL',Cell);
+//kt //codex original -->     CheckPost('EMAIL',EMail);
+//kt //codex original -->     CheckPost('SKYPE',Skype);
+//kt //codex original -->     //CheckPost('Veteran',Veteran);
+//kt //codex original -->     //CheckPost('PtType',PtType);
+//
+//kt //codex original -->     //RPCBrokerV.Call;
+//kt //codex original -->     CallBroker;
+//kt //codex original -->     tempS := RPCBrokerV.Results.Strings[0];
+//kt //codex original -->     tempResult := strtoint(piece(tempS,'^',1));
+//kt //codex original -->     DFN := tempResult;
+//kt //codex original -->     if DFN > 0 then begin
+//kt //codex original -->        //MessageDlg('Patient successfully added',mtInformation,[mbOK],0);
+//kt //codex original -->     end else begin
+//kt //codex original -->       s2 := piece(tempS,'^',2);
+//kt //codex original -->       if (tempResult = 0) and (s2 <> '') then begin
+//kt //codex original -->         DFN := strtoint(s2);
+//kt //codex original -->         MessageDlg('Patient already exists.',mtError,[mbOK],0);
+//kt //codex original -->       end else begin
+//kt //codex original -->         MessageDlg('Error Adding: "'+tempS+'"',mtError,[mbOK],0);
+//kt //codex original -->       end;
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+var //kt //codex 11/28/26 -- begin mod --
+  Request: TParamRecord;
+  Status, ExistingDFN: string;
+  ParsedExistingDFN: Integer;
 
-  procedure CheckPost(Title, Value : string);
+  procedure CheckPost(const Title, Value: string);
   begin
-    if Value <> '' then RPCBrokerV.Param[0].Mult['"'+Title+'"'] := Value;
+    if Value <> '' then begin
+      Request.Mult['"'+Title+'"'] := Value;
+    end;
   end;
 
 begin
   if MessageDlg('Add New Patient?  (Can Not Be Undone)',
-                mtConfirmation, [mbYes, mbNo],0) = mrNo then exit;
-
-  RPCBrokerV.remoteprocedure := 'TMG ADD PATIENT';
-
-  RPCBrokerV.Param[0].PType := list;
-  with ThisPatientInfo do begin
-    CombinedName := LName + ',' + FName;
-    If MName <> '' then CombinedName := CombinedName + ' ' + MName;
-    If Suffix <> '' then CombinedName := CombinedName + ' ' + Suffix;
-    CheckPost('COMBINED_NAME',CombinedName);
-    CheckPost('DOB',DOB);
-    CheckPost('SEX',Sex);
-    CheckPost('SS_NUM',SSNum);
-    CheckPost('SEQUELNUM',SequelNum);
-    CheckPost('ADDRESS1',Address1);
-    CheckPost('ADDRESS2',Address2);
-    CheckPost('CITY',City);
-    CheckPost('STATE',State);
-    CheckPost('ZIP',Zip);
-    CheckPost('PHONE',Phone);
-    CheckPost('CELL',Cell);
-    CheckPost('EMAIL',EMail);
-    CheckPost('SKYPE',Skype);
-    //CheckPost('Veteran',Veteran);
-    //CheckPost('PtType',PtType);
-
-    //RPCBrokerV.Call;
-    CallBroker;
-    tempS := RPCBrokerV.Results.Strings[0];
-    tempResult := strtoint(piece(tempS,'^',1));
-    DFN := tempResult;
-    if DFN > 0 then begin
-       //MessageDlg('Patient successfully added',mtInformation,[mbOK],0);
-    end else begin
-      s2 := piece(tempS,'^',2);
-      if (tempResult = 0) and (s2 <> '') then begin
-        DFN := strtoint(s2);
-        MessageDlg('Patient already exists.',mtError,[mbOK],0);
-      end else begin
-        MessageDlg('Error Adding: "'+tempS+'"',mtError,[mbOK],0);
-      end;
-    end;
+                mtConfirmation, [mbYes, mbNo], 0) = mrNo then begin
+    Exit;
   end;
-end;
+
+  Request := TParamRecord.Create(nil);
+  try
+    Request.PType := list;
+    with ThisPatientInfo do begin
+      CombinedName := LName + ',' + FName;
+      if MName <> '' then begin
+        CombinedName := CombinedName + ' ' + MName;
+      end;
+      if Suffix <> '' then begin
+        CombinedName := CombinedName + ' ' + Suffix;
+      end;
+      CheckPost('COMBINED_NAME',CombinedName);
+      CheckPost('DOB',DOB);
+      CheckPost('SEX',Sex);
+      CheckPost('SS_NUM',SSNum);
+      CheckPost('SEQUELNUM',SequelNum);
+      CheckPost('ADDRESS1',Address1);
+      CheckPost('ADDRESS2',Address2);
+      CheckPost('CITY',City);
+      CheckPost('STATE',State);
+      CheckPost('ZIP',Zip);
+      CheckPost('PHONE',Phone);
+      CheckPost('CELL',Cell);
+      CheckPost('EMAIL',EMail);
+      CheckPost('SKYPE',Skype);
+    end;
+    Status := sCallV('TMG ADD PATIENT', [Request]);
+  finally
+    Request.Free;
+  end;
+
+  DFN := StrToIntDef(Piece(Status, '^', 1), -1);
+  if DFN > 0 then begin
+    Exit;
+  end;
+  ExistingDFN := Piece(Status, '^', 2);
+  if (DFN = 0) and TryStrToInt(ExistingDFN, ParsedExistingDFN) then begin
+    DFN := ParsedExistingDFN;
+    MessageDlg('Patient already exists.', mtError, [mbOK], 0);
+  end else begin
+    if Status = '' then begin
+      Status := 'The server did not return an add-patient status.';
+    end;
+    MessageDlg('Error Adding: "' + Status + '"', mtError, [mbOK], 0);
+  end;
+end; //kt //codex 11/28/26 -- end mod --
 //------------------------------------------------------------------------
 procedure TfrmPtAdd.FormDestroy(Sender: TObject);
 begin

@@ -93,7 +93,8 @@ implementation
 {$R *.dfm}
 
 uses
-   fRPCResult, fTMGServerSearch, fSearchResults;
+   //kt //codex original --> fRPCResult, fTMGServerSearch, fSearchResults;
+   fRPCResult, fTMGServerSearch, fSearchResults, rTMGRPCs; //kt //codex 11/28/26
 
 const
    RPC_CONTEXT = 'TMG RPC CONTEXT TEMP';
@@ -127,74 +128,116 @@ const
     TabControlChange(Self);
   end;
 
-  function TfrmPtQuery.ClearLastSearch(JobNumber : string) : boolean;
-  //Returns TRUE if OK, or FALSE if problem.
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   function TfrmPtQuery.ClearLastSearch(JobNumber : string) : boolean;
+  //kt //codex original -->   //Returns TRUE if OK, or FALSE if problem.
+  //kt //codex original -->   var
+  //kt //codex original -->     cmd, RPCResult : string;
+  //kt //codex original -->   begin
+  //kt //codex original -->     Result := True;
+  //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
+  //kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';
+  //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->     cmd := 'CLEAR';
+  //kt //codex original -->     cmd := cmd + '^' + JobNumber;
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+  //kt //codex original -->     //RPCBrokerV.Call;
+  //kt //codex original -->     CallBroker;
+  //kt //codex original -->     if RPCBrokerV.Results.Count > 0 then begin
+  //kt //codex original -->       RPCResult := RPCBrokerV.Results[0]
+  //kt //codex original -->     end else RPCResult := '';
+  //kt //codex original -->     if piece(RPCBrokerV.Results[0],'^',1) = '-1' then begin
+  //kt //codex original -->       MessageDlg('Error: ' + piece(RPCBrokerV.Results[0],'^',2),mtError,[mbOK],0);
+  //kt //codex original -->       Result := false;
+  //kt //codex original -->     end;
+  //kt //codex original -->   end;
+  function TfrmPtQuery.ClearLastSearch(JobNumber: string): Boolean; //kt //codex 11/28/26 -- begin mod --
   var
-    cmd, RPCResult : string;
+    RPCStatus: string;
   begin
-    Result := True;
-    RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
-    RPCBrokerV.Param[0].Value := '.X';
-    RPCBrokerV.param[0].ptype := list;
-    cmd := 'CLEAR';
-    cmd := cmd + '^' + JobNumber;
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    //RPCBrokerV.Call;
-    CallBroker;
-    if RPCBrokerV.Results.Count > 0 then begin
-      RPCResult := RPCBrokerV.Results[0]
-    end else RPCResult := '';
-    if piece(RPCBrokerV.Results[0],'^',1) = '-1' then begin
-      MessageDlg('Error: ' + piece(RPCBrokerV.Results[0],'^',2),mtError,[mbOK],0);
-      Result := false;
+    RPCStatus := SearchCommandStatus('CLEAR^' + JobNumber);
+    Result := Piece(RPCStatus, U, 1) <> '-1';
+    if not Result then begin
+      MessageDlg('Error: ' + Piece(RPCStatus, U, 2), mtError, [mbOK], 0);
     end;
-  end;
+  end; //kt //codex 11/28/26 -- end mod --
 
 
-  function TfrmPtQuery.LaunchSearch(SearchString : string) : string;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   function TfrmPtQuery.LaunchSearch(SearchString : string) : string;
+  //kt //codex original -->   var
+  //kt //codex original -->     cmd, RPCResult : string;
+  //kt //codex original -->   begin
+  //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
+  //kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';
+  //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->     cmd := 'LAUNCH';
+  //kt //codex original -->     cmd := cmd + '^' + SearchFileNumber + '^' + SearchString;
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+  //kt //codex original -->     CallBroker;
+  //kt //codex original -->     if RPCBrokerV.Results.Count > 0 then begin
+  //kt //codex original -->       RPCResult := RPCBrokerV.Results[0]
+  //kt //codex original -->     end else RPCResult := '';
+  //kt //codex original -->     if piece(RPCBrokerV.Results[0],'^',1) = '1' then begin
+  //kt //codex original -->       Result := piece(RPCBrokerV.Results[0],'^',2);
+  //kt //codex original -->     end else begin
+  //kt //codex original -->       MessageDlg('Search failed.',mtError,[mbOK],0);
+  //kt //codex original -->       Result := '';
+  //kt //codex original -->     end;
+  //kt //codex original -->   end;
+  function TfrmPtQuery.LaunchSearch(SearchString: string): string; //kt //codex 11/28/26 -- begin mod --
   var
-    cmd, RPCResult : string;
+    RPCStatus: string;
   begin
-    RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
-    RPCBrokerV.Param[0].Value := '.X';
-    RPCBrokerV.param[0].ptype := list;
-    cmd := 'LAUNCH';
-    cmd := cmd + '^' + SearchFileNumber + '^' + SearchString;
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    CallBroker;
-    if RPCBrokerV.Results.Count > 0 then begin
-      RPCResult := RPCBrokerV.Results[0]
-    end else RPCResult := '';
-    if piece(RPCBrokerV.Results[0],'^',1) = '1' then begin
-      Result := piece(RPCBrokerV.Results[0],'^',2);
+    RPCStatus := SearchCommandStatus('LAUNCH^' + SearchFileNumber + '^' + SearchString);
+    if Piece(RPCStatus, U, 1) = '1' then begin
+      Result := Piece(RPCStatus, U, 2);
     end else begin
-      MessageDlg('Search failed.',mtError,[mbOK],0);
+      MessageDlg('Search failed.', mtError, [mbOK], 0);
       Result := '';
     end;
-  end;
+  end; //kt //codex 11/28/26 -- end mod --
 
-  procedure TfrmPtQuery.RetrieveResults(JobNumber, FldNum : string);
-  //Get job results
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   procedure TfrmPtQuery.RetrieveResults(JobNumber, FldNum : string);
+  //kt //codex original -->   //Get job results
+  //kt //codex original -->   var
+  //kt //codex original -->    tempStr, cmd : string;
+  //kt //codex original -->    i : integer;
+  //kt //codex original -->   begin
+  //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
+  //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';
+  //kt //codex original -->     cmd := 'RESULTS';
+  //kt //codex original -->     cmd := cmd + '^' + JobNumber + '^' + FldNum;
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+  //kt //codex original -->     CallBroker;
+
+  //kt //codex original -->     frmRPCResults.listRPCResults.Clear;
+  //kt //codex original -->     for i := 1 to RPCBrokerV.Results.Count-1 do begin
+  //kt //codex original -->         tempStr := RPCBrokerV.Results[i];
+  //kt //codex original -->         frmRPCResults.listRPCResults.Items.Add(tempStr);
+  //kt //codex original -->     end;
+
+  //kt //codex original -->     frmRPCResults.ShowModal;
+  //kt //codex original -->   end;
+  procedure TfrmPtQuery.RetrieveResults(JobNumber, FldNum: string); //kt //codex 11/28/26 -- begin mod --
   var
-   tempStr, cmd : string;
-   i : integer;
+    Reply: TStringList;
+    i: Integer;
   begin
-    RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
-    RPCBrokerV.param[0].ptype := list;
-    RPCBrokerV.Param[0].Value := '.X';
-    cmd := 'RESULTS';
-    cmd := cmd + '^' + JobNumber + '^' + FldNum;
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    CallBroker;
-
-    frmRPCResults.listRPCResults.Clear;
-    for i := 1 to RPCBrokerV.Results.Count-1 do begin
-        tempStr := RPCBrokerV.Results[i];
-        frmRPCResults.listRPCResults.Items.Add(tempStr);
+    Reply := TStringList.Create;
+    try
+      GetSearchReply('RESULTS^' + JobNumber + '^' + FldNum, Reply);
+      frmRPCResults.listRPCResults.Clear;
+      for i := 1 to Reply.Count - 1 do begin
+        frmRPCResults.listRPCResults.Items.Add(Reply[i]);
+      end;
+    finally
+      Reply.Free;
     end;
-
     frmRPCResults.ShowModal;
-  end;
+  end; //kt //codex 11/28/26 -- end mod --
 
 
   {***************EVENT PROCEDURES*******************}

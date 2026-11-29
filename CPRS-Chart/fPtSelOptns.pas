@@ -439,10 +439,21 @@ messes up the logic of the combo box.  This problem has been around since there 
 possible fix is to require those entries to either be in all uppercase or be removed.  If that's cleaned up,
 the logic below will work correctly.
 }
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   case frmPtSelOptns.SrcType of
   //TAG_SRC_PROV: cboList.ForDataUse(SubSetOfProviders(StartFrom, Direction));  //elh original line  5/22/17
-  TAG_SRC_CLIN: cboList.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  //kt //codex original --> TAG_SRC_CLIN: cboList.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  TAG_SRC_CLIN: begin //kt //codex 11/27/26 -- begin mod --
+    BrokerResults := TStringList.Create;
+    try
+      SubSetOfClinics(StartFrom, Direction, BrokerResults);
+      cboList.ForDataUse(BrokerResults);
+    finally
+      BrokerResults.Free;
+    end;
+  end; //kt //codex 11/27/26 -- end mod --
   end;
 end;
 

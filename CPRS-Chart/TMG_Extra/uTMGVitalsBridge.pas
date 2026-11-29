@@ -4,14 +4,15 @@ interface
 
 uses
   System.UITypes,  //kt //codex 8/26/26
-  Classes,  //kt //codex 8/26/26
-  TRPCB;  //kt //codex 8/26/26
+  //kt //codex original --> Classes,  //kt //codex 8/26/26
+  //kt //codex original --> TRPCB;  //kt //codex 8/26/26
+  Classes;  //kt //codex 11/28/26
 
 function TMG_VitalsViewDLG(const AVitalType: string): Integer;  //kt //codex 8/26/26
 //kt //codex added entire function 8/26/26
 
 function TMG_VitalsEnterDLG(
-  const ABroker: TRPCBroker;
+  //kt //codex original --> const ABroker: TRPCBroker;
   const APatient,
   ALocation,
   ATemplate,
@@ -22,7 +23,7 @@ function TMG_VitalsEnterDLG(
 //kt //codex added entire function 8/26/26
 
 function TMG_LatestVitalsList(
-  const ABroker: TRPCBroker;
+  //kt //codex original --> const ABroker: TRPCBroker;
   const APatient,
   ADelim: string;
   const ASilent: Boolean): TStringList;
@@ -36,6 +37,7 @@ uses
   Forms,
   ORFn,  //kt //codex 8/26/26
   ORNet,  //kt //codex 8/26/26
+  TRPCB,  //kt //codex 11/28/26
   CCOWRPCBroker,
   uCore,  //kt //codex 8/26/26
   fFrame,  //kt //codex 8/26/26
@@ -94,26 +96,44 @@ begin
   AInfo := frmFrame.lblPtSSN.Caption + '    ' + frmFrame.lblPtAge.Caption;
   AHospitalName := Encounter.LocationName + U + AVitalType;
 
-  Result := ProcessInPatientVitals(
-    ADFN,
-    ALocation,
-    ADateStart,
-    ADateStop,
-    GMV_APP_SIGNATURE,
-    AName,
-    AInfo,
-    AHospitalName);
-
-  if not RPCBrokerV.CreateContext(GMV_CONTEXT) then
-  begin
-    MessageDLG('You do not have the <' + GMV_CONTEXT + '> options' + sLineBreak +
-      'Please contact IRMS', mtError, [mbOK], 0);
-    Result := -2;
-  end;
+  //kt //codex 11/28/26 -- prior code below --
+  //   Result := ProcessInPatientVitals(
+  //     ADFN,
+  //     ALocation,
+  //     ADateStart,
+  //     ADateStop,
+  //     GMV_APP_SIGNATURE,
+  //     AName,
+  //     AInfo,
+  //     AHospitalName);
+  //
+  //   if not RPCBrokerV.CreateContext(GMV_CONTEXT) then
+  //   begin
+  //     MessageDLG('You do not have the <' + GMV_CONTEXT + '> options' + sLineBreak +
+  //       'Please contact IRMS', mtError, [mbOK], 0);
+  //     Result := -2;
+  //   end;
+  try  //kt //codex 11/28/26 -- begin mod --
+    Result := ProcessInPatientVitals(
+      ADFN,
+      ALocation,
+      ADateStart,
+      ADateStop,
+      GMV_APP_SIGNATURE,
+      AName,
+      AInfo,
+      AHospitalName);
+  finally
+    if not RPCBrokerV.CreateContext(GMV_CONTEXT) then begin
+      MessageDLG('You do not have the <' + GMV_CONTEXT + '> options' + sLineBreak +
+        'Please contact IRMS', mtError, [mbOK], 0);
+      Result := -2;
+    end;
+  end;  //kt //codex 11/28/26 -- end mod --
 end;
 
 function TMG_VitalsEnterDLG(
-  const ABroker: TRPCBroker;
+  //kt //codex original --> const ABroker: TRPCBroker;
   const APatient,
   ALocation,
   ATemplate,
@@ -124,7 +144,7 @@ function TMG_VitalsEnterDLG(
 //kt //codex added entire function 8/26/26
 begin
   Result := -1;
-  CheckBrokerFlag := getSystemParameterByName('CHECKBROKERSTATUS') = 'TRUE';  //kt //codex 8/26/26
+  //kt //codex original --> CheckBrokerFlag := getSystemParameterByName('CHECKBROKERSTATUS') = 'TRUE';  //kt //codex 8/26/26
 
   if ALocation = '' then
   begin
@@ -133,9 +153,10 @@ begin
     Exit;
   end;
 
-  InitVitalsBroker(ABroker);
+  InitVitalsBroker(RPCBrokerV);  //kt //codex 11/28/26
 
   try
+    CheckBrokerFlag := getSystemParameterByName('CHECKBROKERSTATUS') = 'TRUE';  //kt //codex 11/28/26
     Result := VitalsInputDLG(
       APatient,
       ALocation,
@@ -152,15 +173,17 @@ begin
 end;
 
 function TMG_LatestVitalsList(
-  const ABroker: TRPCBroker;
+  //kt //codex original --> const ABroker: TRPCBroker;
   const APatient,
   ADelim: string;
   const ASilent: Boolean): TStringList;
 //kt //codex added entire function 8/26/26
 var
+  ABroker: TRPCBroker;  //kt //codex 11/28/26
   BParams: Boolean;
   BResults: Boolean;
 begin
+  ABroker := RPCBrokerV;  //kt //codex 11/28/26
   if not Assigned(ABroker) then
     raise Exception.Create('Vitals bridge requires a broker instance.');
 

@@ -78,9 +78,12 @@ type
 //var
 //  frmLabEntryDetails: TfrmLabEntryDetails;  //not auto-created
 
-function SubSetOfPersons(const StartFrom: string; Direction: Integer): TStrings;
-function SubSetOfLocations(const StartFrom: string; Direction: Integer): TStrings;
-function SubSetOfSpecimens(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> function SubSetOfPersons(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfPersons(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function SubSetOfLocations(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfLocations(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function SubSetOfSpecimens(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfSpecimens(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
 
 
 implementation
@@ -89,31 +92,52 @@ implementation
 
 Uses uCore,uTMGOptions;
 
-function SubSetOfPersons(const StartFrom: string; Direction: Integer): TStrings;
-//Copied in from CPRS
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfPersons(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> //Copied in from CPRS
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWU NEWPERS', [StartFrom, Direction]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubSetOfPersons(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORWU NEWPERS', [StartFrom, Direction]);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORWU NEWPERS', [StartFrom, Direction]);
+end; //kt //codex 11/27/26 -- end mod --
 
-function SubSetOfLocations(const StartFrom: string; Direction: Integer): TStrings;
-//Copied in from CPRS
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfLocations(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> //Copied in from CPRS
+//kt //codex original --> begin
+//kt //codex original -->   CallV('TMG CPRS GET INSTIT LIST', [StartFrom, Direction]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubSetOfLocations(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('TMG CPRS GET INSTIT LIST', [StartFrom, Direction]);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'TMG CPRS GET INSTIT LIST', [StartFrom, Direction]);
+end; //kt //codex 11/27/26 -- end mod --
 
-function SubSetOfSpecimens(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> function SubSetOfSpecimens(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfSpecimens(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
 begin
-  CallV('TMG CPRS GET SPEC LIST', [StartFrom, Direction]);
-  Result := RPCBrokerV.Results;
+  //kt //codex original --> CallV('TMG CPRS GET SPEC LIST', [StartFrom, Direction]);
+  //kt //codex original --> Result := RPCBrokerV.Results;
+  tCallV(Dest, 'TMG CPRS GET SPEC LIST', [StartFrom, Direction]); //kt //codex 11/27/26
 end;
 
 
 procedure TfrmLabEntryDetails.cboLocationNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  (Sender as TORComboBox).ForDataUse(SubSetOfLocations(StartFrom, Direction));
+  //kt //codex original --> (Sender as TORComboBox).ForDataUse(SubSetOfLocations(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfLocations(StartFrom, Direction, BrokerResults);
+    (Sender as TORComboBox).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmLabEntryDetails.cboKeyDown(Sender: TObject; var Key: Word;
@@ -128,14 +152,32 @@ end;
 
 procedure TfrmLabEntryDetails.cboProviderNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    (Sender as TORComboBox).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmLabEntryDetails.cboSpecimenNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  (Sender as TORComboBox).ForDataUse(SubSetOfSpecimens(StartFrom, Direction));
+  //kt //codex original --> (Sender as TORComboBox).ForDataUse(SubSetOfSpecimens(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfSpecimens(StartFrom, Direction, BrokerResults);
+    (Sender as TORComboBox).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmLabEntryDetails.dtpDTCompletedExit(Sender: TObject);

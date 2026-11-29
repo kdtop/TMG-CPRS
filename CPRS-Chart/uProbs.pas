@@ -1836,7 +1836,8 @@ procedure LoadDataForProblems;
 //kt added 5/15
 begin
   if not assigned(TMGPLData) then TMGPLData := TStringList.Create;
-  FastAssign(ProblemList(Patient.DFN, 'B',FMNow), TMGPLData) ;
+  //kt //codex original --> FastAssign(ProblemList(Patient.DFN, 'B',FMNow), TMGPLData) ;
+  ProblemList(TMGPLData, Patient.DFN, 'B',FMNow); //kt //codex 11/27/26
 end;
 
 

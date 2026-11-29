@@ -1047,9 +1047,18 @@ begin
 end;
 
 procedure TfrmODMeds.SetControlsInpatient;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   FillerID := 'PSI';
-  CtrlInits.LoadDefaults(ODForMedsIn);
+  //kt //codex original --> CtrlInits.LoadDefaults(ODForMedsIn);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    ODForMedsIn(BrokerResults);
+    CtrlInits.LoadDefaults(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   lblPriority.Top := pnlFields.Height - cboPriority.Height - lblPriority.Height - 1;
   cboPriority.Top := pnlFields.Height - cboPriority.Height;
   lblDays.Visible := False;
@@ -1073,9 +1082,18 @@ begin
 end;
 
 procedure TfrmODMeds.SetControlsOutpatient;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   FillerID := 'PSO';
-  CtrlInits.LoadDefaults(ODForMedsOut);
+  //kt //codex original --> CtrlInits.LoadDefaults(ODForMedsOut);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    ODForMedsOut(BrokerResults);
+    CtrlInits.LoadDefaults(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   lblPriority.Top := lblQuantity.Top;
   cboPriority.Top := txtQuantity.Top;
   lblDays.Visible := True;
@@ -1709,6 +1727,7 @@ var
   QOPiUnChk: boolean;
   PKIEnviron: boolean;
   AResponse: TResponse;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   // clear controls?
   cboDosage.Tag := -1;
@@ -1721,7 +1740,14 @@ begin
   with CtrlInits do
   begin
     // set up CtrlInits for orderable item
-    LoadOrderItem(OIForMed(txtMed.Tag, FInptDlg, IncludeOIPI, PKIEnviron));
+    //kt //codex original --> LoadOrderItem(OIForMed(txtMed.Tag, FInptDlg, IncludeOIPI, PKIEnviron));
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      OIForMed(BrokerResults, txtMed.Tag, FInptDlg, IncludeOIPI, PKIEnviron);
+      LoadOrderItem(BrokerResults);
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
     // set up lists & initial values based on orderable item
     SetControl(txtMed,       'Medication');
         if (self.MedName <> '') then

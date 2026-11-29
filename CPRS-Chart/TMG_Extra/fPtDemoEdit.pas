@@ -1265,42 +1265,82 @@ begin
 end;
 
 procedure TfrmPtDemoEdit.GetPatientInfo(GridInfo: TGridInfo);
-var cmd,RPCResult : string;
-    IENS : String;
-    grid : TSortStringGrid;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> var cmd,RPCResult : string;
+//kt //codex original -->     IENS : String;
+//kt //codex original -->     grid : TSortStringGrid;
+//kt //codex original --> begin
+//kt //codex original --> //  IENS := Patient.DFN;
+//kt //codex original -->   IENS := GridInfo.IENS;
+//kt //codex original --> //  Data := GridInfo.Data;
+//kt //codex original -->   grid := GridInfo.Grid;
+//kt //codex original -->   grid.Cells[0,1] := '';
+//kt //codex original -->   grid.Cells[1,1] := '';
+//kt //codex original -->   grid.Cells[2,1] := '';
+//kt //codex original -->   grid.RowCount :=2;
+//kt //codex original -->   grid.Cursor := crHourGlass;
+//kt //codex original -->   if IENS <> '0,' then begin
+//kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG CHANNEL';
+//kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+//kt //codex original -->     cmd := 'GET ONE RECORD^2^' + IENS;
+//kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+//kt //codex original -->     //RPCBrokerV.Call;
+//kt //codex original -->     CallBroker;
+//kt //codex original -->     RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+//kt //codex original -->     //Results[1]='FileNum^IENS^FieldNum^ExtValue^FieldName^DDInfo...
+//kt //codex original -->     //Results[2]='FileNum^IENS^FieldNum^ExtValue^FieldName^DDInfo...
+//kt //codex original -->     if piece(RPCResult,'^',1)='-1' then begin
+//kt //codex original -->       messagedlg(RPCBrokerV.Results[1],mtError,mbOKCancel,0);
+//kt //codex original -->       //FMErrorForm.Memo.Lines.Assign(RPCBrokerV.Results);
+//kt //codex original -->     end else begin
+//kt //codex original -->       GridInfo.Data.Assign(RPCBrokerV.results);
+//kt //codex original -->       //LoadAnyGrid(grid,false,'2',IENS,Data);
+//kt //codex original -->       //LoadAnyGridFromInfo(GridInfo);
+//kt //codex original -->       LoadAnyGrid(GridInfo);
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original -->   grid.Cursor := crDefault;
+//kt //codex original --> end;
+var //kt //codex 11/28/26 -- begin mod --
+  BrokerResults: TStringList;
+  ErrorMessage: string;
+  IENS: string;
+  Grid: TSortStringGrid;
 begin
-//  IENS := Patient.DFN;
   IENS := GridInfo.IENS;
-//  Data := GridInfo.Data;
-  grid := GridInfo.Grid;
-  grid.Cells[0,1] := '';
-  grid.Cells[1,1] := '';
-  grid.Cells[2,1] := '';
-  grid.RowCount :=2;
-  grid.Cursor := crHourGlass;
-  if IENS <> '0,' then begin
-    RPCBrokerV.remoteprocedure := 'TMG CHANNEL';
-    RPCBrokerV.param[0].ptype := list;
-    cmd := 'GET ONE RECORD^2^' + IENS;
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    //RPCBrokerV.Call;
-    CallBroker;
-    RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-    //Results[1]='FileNum^IENS^FieldNum^ExtValue^FieldName^DDInfo...
-    //Results[2]='FileNum^IENS^FieldNum^ExtValue^FieldName^DDInfo...
-    if piece(RPCResult,'^',1)='-1' then begin
-      messagedlg(RPCBrokerV.Results[1],mtError,mbOKCancel,0);
-      //FMErrorForm.Memo.Lines.Assign(RPCBrokerV.Results);
-    end else begin
-      GridInfo.Data.Assign(RPCBrokerV.results);
-      //LoadAnyGrid(grid,false,'2',IENS,Data);
-      //LoadAnyGridFromInfo(GridInfo);
-      LoadAnyGrid(GridInfo);
+  Grid := GridInfo.Grid;
+  Grid.Cells[0, 1] := '';
+  Grid.Cells[1, 1] := '';
+  Grid.Cells[2, 1] := '';
+  Grid.RowCount := 2;
+  Grid.Cursor := crHourGlass;
+  try
+    if IENS <> '0,' then begin
+      BrokerResults := TStringList.Create;
+      try
+        rTMGRPCs.SendChannel('GET ONE RECORD', ['2', IENS], BrokerResults);
+        if BrokerResults.Count = 0 then begin
+          BrokerResults.Add('-1^The server returned no patient record.');
+        end;
+        if Piece(BrokerResults[0], U, 1) = '-1' then begin
+          if BrokerResults.Count > 1 then begin
+            ErrorMessage := BrokerResults[1];
+          end else begin
+            ErrorMessage := Copy(BrokerResults[0], Length('-1^') + 1, MaxInt);
+          end;
+          MessageDlg(ErrorMessage, mtError, mbOKCancel, 0);
+        end else begin
+          GridInfo.Data.Assign(BrokerResults);
+          LoadAnyGrid(GridInfo);
+        end;
+      finally
+        BrokerResults.Free;
+      end;
     end;
+  finally
+    Grid.Cursor := crDefault;
   end;
-  grid.Cursor := crDefault;
-end;
-
+end; //kt //codex 11/28/26 -- end mod --
 
   {
   //procedure TfrmPtDemoEdit.LoadAnyGridFromInfo(GridInfo : TGridInfo);
@@ -1630,46 +1670,85 @@ end;
 
   //procedure TfrmPtDemoEdit.GetOneRecord(FileNum, IENS : string; Data, BlankFileInfo: TStringList);
   procedure GetOneRecord(FileNum, IENS : string; Data, BlankFileInfo: TStringList);
-  //kt 12/18/13.  This function differs only SLIGHTLY from the once in rTMGRPCs
-  var cmd,RPCResult : string;
-      i : integer;
-      oneEntry : string;
-      FMErrorForm: TFMErrorForm;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   //kt 12/18/13.  This function differs only SLIGHTLY from the once in rTMGRPCs
+  //kt //codex original -->   var cmd,RPCResult : string;
+  //kt //codex original -->       i : integer;
+  //kt //codex original -->       oneEntry : string;
+  //kt //codex original -->       FMErrorForm: TFMErrorForm;
+  //kt //codex original -->   begin
+  //kt //codex original -->     FMErrorForm := nil;
+  //kt //codex original -->     Data.Clear;
+  //kt //codex original -->     if (IENS='') then exit;
+  //kt //codex original -->     if Pos('+',IENS)=0 then begin //don't ask server to load +1 records.
+  //kt //codex original -->       RPCBrokerV.remoteprocedure := 'TMG CHANNEL';
+  //kt //codex original -->       RPCBrokerV.Param[0].Value := '.X';  // not used
+  //kt //codex original -->       RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->       cmd := 'GET ONE RECORD^' + FileNum + '^' + IENS;
+  //kt //codex original -->       RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+  //kt //codex original -->       //RPCBrokerV.Call;
+  //kt //codex original -->       CallBroker;
+  //kt //codex original -->       RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+  //kt //codex original -->       if piece(RPCResult,'^',1)='-1' then begin
+  //kt //codex original -->       FMErrorForm:= TFMErrorForm.Create(nil);
+  //kt //codex original -->       FMErrorForm.Memo.Lines.Assign(RPCBrokerV.Results);
+  //kt //codex original -->       FMErrorForm.PrepMessage;
+  //kt //codex original -->       FMErrorForm.ShowModal;
+  //kt //codex original -->       end else begin
+  //kt //codex original -->         Data.Assign(RPCBrokerV.Results);
+  //kt //codex original -->       end;
+  //kt //codex original -->     end else begin
+  //kt //codex original -->       Data.Add('1^Success');  //to keep same as call to server
+  //kt //codex original -->       if BlankFileInfo.Count = 0 then begin
+  //kt //codex original -->         //Format is: FileNum^^FieldNum^^DDInfo...
+  //kt //codex original -->         //  elh GetBlankFileInfo(FileNum,BlankFileInfo);
+  //kt //codex original -->       end;
+  //kt //codex original -->       for i := 1 to BlankFileInfo.Count-1 do begin  //0 is 1^success
+  //kt //codex original -->         oneEntry := BlankFileInfo.Strings[i];
+  //kt //codex original -->         //  elh SetPiece(oneEntry,'^',2,IENS);
+  //kt //codex original -->         Data.Add(oneEntry);
+  //kt //codex original -->       end;
+  //kt //codex original -->     end;
+  //kt //codex original -->     if assigned(FMErrorForm) then FMErrorForm.Free;
+  //kt //codex original -->   end;
+  var //kt //codex 11/28/26 -- begin mod --
+    BrokerResults: TStringList;
+    FMErrorForm: TFMErrorForm;
+    i: Integer;
   begin
-    FMErrorForm := nil;
     Data.Clear;
-    if (IENS='') then exit;
-    if Pos('+',IENS)=0 then begin //don't ask server to load +1 records.
-      RPCBrokerV.remoteprocedure := 'TMG CHANNEL';
-      RPCBrokerV.Param[0].Value := '.X';  // not used
-      RPCBrokerV.param[0].ptype := list;
-      cmd := 'GET ONE RECORD^' + FileNum + '^' + IENS;
-      RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-      //RPCBrokerV.Call;
-      CallBroker;
-      RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-      if piece(RPCResult,'^',1)='-1' then begin
-      FMErrorForm:= TFMErrorForm.Create(nil);
-      FMErrorForm.Memo.Lines.Assign(RPCBrokerV.Results);
-      FMErrorForm.PrepMessage;
-      FMErrorForm.ShowModal;
-      end else begin
-        Data.Assign(RPCBrokerV.Results);
+    if IENS = '' then begin
+      Exit;
+    end;
+    if Pos('+', IENS) = 0 then begin
+      BrokerResults := TStringList.Create;
+      try
+        rTMGRPCs.SendChannel('GET ONE RECORD', [FileNum, IENS], BrokerResults);
+        if BrokerResults.Count = 0 then begin
+          BrokerResults.Add('-1^The server returned no record.');
+        end;
+        if Piece(BrokerResults[0], U, 1) = '-1' then begin
+          FMErrorForm := TFMErrorForm.Create(nil);
+          try
+            FMErrorForm.Memo.Lines.Assign(BrokerResults);
+            FMErrorForm.PrepMessage;
+            FMErrorForm.ShowModal;
+          finally
+            FMErrorForm.Free;
+          end;
+        end else begin
+          Data.Assign(BrokerResults);
+        end;
+      finally
+        BrokerResults.Free;
       end;
     end else begin
-      Data.Add('1^Success');  //to keep same as call to server
-      if BlankFileInfo.Count = 0 then begin
-        //Format is: FileNum^^FieldNum^^DDInfo...
-        //  elh GetBlankFileInfo(FileNum,BlankFileInfo);
-      end;
-      for i := 1 to BlankFileInfo.Count-1 do begin  //0 is 1^success
-        oneEntry := BlankFileInfo.Strings[i];
-        //  elh SetPiece(oneEntry,'^',2,IENS);
-        Data.Add(oneEntry);
+      Data.Add('1^Success');
+      for i := 1 to BlankFileInfo.Count - 1 do begin
+        Data.Add(BlankFileInfo[i]);
       end;
     end;
-    if assigned(FMErrorForm) then FMErrorForm.Free;
-  end;
+  end; //kt //codex 11/28/26 -- end mod --
 
   function TfrmPtDemoEdit.GetUserLine(CurrentUserData : TStringList; Grid : TSortStringGrid; ARow: integer) : integer;
   var fieldNum: string;

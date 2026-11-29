@@ -62,55 +62,113 @@ var
   OptionsIniFile : TIniFile;  //kt 8/09
   
   procedure TMGOptionsInitialize;
+  var //kt //codex 11/28/26
+    BrokerResults: TStringList; //kt //codex 11/28/26
   begin
     OptionsIniFile := TIniFile.Create(ChangeFileExt(Application.ExeName, '.INI'));  //kt
     StrList := TStringList.Create;
 
     //if RPC exists, use in lieu of INI file
-    RPCBrokerV.remoteprocedure := 'XWB IS RPC AVAILABLE';
-    RPCBrokerV.Param[0].Value := 'TMG INIFILE GET';
-    RPCBrokerV.Param[0].ptype := literal;
-    RPCBrokerV.Param[1].Value := 'R';
-    RPCBrokerV.Param[1].ptype := literal;
-    //RPCResult := RPCBrokerV.StrCall;
-    CallBroker;
-    if RPCBrokerV.Results.Count >0 then begin
-      USE_SERVER_INI := StrToBool(RPCBrokerV.Results.Strings[0]);  {returns 1 if available, 0 if not available}
-    end else begin
-      USE_SERVER_INI := false;
-    end;
+    //kt //codex 11/28/26 -- prior code below --
+    //kt //codex original -->     RPCBrokerV.remoteprocedure := 'XWB IS RPC AVAILABLE';
+    //kt //codex original -->     RPCBrokerV.Param[0].Value := 'TMG INIFILE GET';
+    //kt //codex original -->     RPCBrokerV.Param[0].ptype := literal;
+    //kt //codex original -->     RPCBrokerV.Param[1].Value := 'R';
+    //kt //codex original -->     RPCBrokerV.Param[1].ptype := literal;
+    //kt //codex original -->     //RPCResult := RPCBrokerV.StrCall;
+    //kt //codex original -->     CallBroker;
+    //kt //codex original -->     if RPCBrokerV.Results.Count >0 then begin
+    //kt //codex original -->       USE_SERVER_INI := StrToBool(RPCBrokerV.Results.Strings[0]);  {returns 1 if available, 0 if not available}
+    //kt //codex original -->     end else begin
+    //kt //codex original -->       USE_SERVER_INI := false;
+    //kt //codex original -->     end;
+    BrokerResults := TStringList.Create; //kt //codex 11/28/26 -- begin mod --
+    try
+      tCallV(BrokerResults, 'XWB IS RPC AVAILABLE', ['TMG INIFILE GET', 'R']);
+      if BrokerResults.Count > 0 then begin
+        USE_SERVER_INI := StrToBool(BrokerResults[0]);
+      end else begin
+        USE_SERVER_INI := false;
+      end;
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/28/26 -- end mod --
     Initialized := true;
+  end;
+
+  procedure CallIniRPC(Dest: TStrings; const RPCName, Section, Key, Value: string);
+  //kt //codex added entire procedure 11/28/26
+  var
+    Parameters: TComponent;
+    SectionParam, KeyParam, ValueParam: TParamRecord;
+  begin
+    // Preserve literal strings, including values that start with ORNet's reference prefix.
+    Parameters := TComponent.Create(nil);
+    try
+      SectionParam := TParamRecord.Create(Parameters);
+      SectionParam.PType := literal;
+      SectionParam.Value := Section;
+      KeyParam := TParamRecord.Create(Parameters);
+      KeyParam.PType := literal;
+      KeyParam.Value := Key;
+      ValueParam := TParamRecord.Create(Parameters);
+      ValueParam.PType := literal;
+      ValueParam.Value := Value;
+      if Dest = nil then begin
+        CallV(RPCName, [SectionParam, KeyParam, ValueParam]);
+      end else begin
+        tCallV(Dest, RPCName, [SectionParam, KeyParam, ValueParam]);
+      end;
+    finally
+      Parameters.Free;
+    end;
   end;
 
   procedure WriteRPCStr(const Section, Key: String; Value: String);
   begin
-    RPCBrokerV.remoteprocedure := 'TMG INIFILE SET';
-    RPCBrokerV.Param[0].Value := Section;
-    RPCBrokerV.Param[0].ptype := literal;
-    RPCBrokerV.Param[1].Value := Key;
-    RPCBrokerV.Param[1].ptype := literal;
-    RPCBrokerV.Param[2].Value := Value;
-    RPCBrokerV.Param[2].ptype := literal;
-    //RPCBrokerV.Call;
-    CallBroker;
+    //kt //codex 11/28/26 -- prior code below --
+    //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG INIFILE SET';
+    //kt //codex original -->     RPCBrokerV.Param[0].Value := Section;
+    //kt //codex original -->     RPCBrokerV.Param[0].ptype := literal;
+    //kt //codex original -->     RPCBrokerV.Param[1].Value := Key;
+    //kt //codex original -->     RPCBrokerV.Param[1].ptype := literal;
+    //kt //codex original -->     RPCBrokerV.Param[2].Value := Value;
+    //kt //codex original -->     RPCBrokerV.Param[2].ptype := literal;
+    //kt //codex original -->     //RPCBrokerV.Call;
+    //kt //codex original -->     CallBroker;
+    CallIniRPC(nil, 'TMG INIFILE SET', Section, Key, Value); //kt //codex 11/28/26
   end;
 
   function ReadRPCStr(const Section, Key, Default: String) : string;
+  var //kt //codex 11/28/26
+    BrokerResults: TStringList; //kt //codex 11/28/26
   begin
-    RPCBrokerV.remoteprocedure := 'TMG INIFILE GET';
-    RPCBrokerV.param[0].ptype := literal;
-    RPCBrokerV.param[0].value := Section;
-    RPCBrokerV.Param[1].ptype := literal;
-    RPCBrokerV.param[1].value := Key;
-    RPCBrokerV.Param[2].ptype := literal;
-    RPCBrokerV.param[2].value := Default;
-    //Result := Piece(RPCBrokerV.StrCall,'^',2);
-    CallBroker;
-    if RPCBrokerV.Results.Count > 0 then begin
-      Result := Piece(RPCBrokerV.Results.Strings[0],'^',2);
-    end else begin
-      Result := Default;
-    end;
+    //kt //codex 11/28/26 -- prior code below --
+    //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG INIFILE GET';
+    //kt //codex original -->     RPCBrokerV.param[0].ptype := literal;
+    //kt //codex original -->     RPCBrokerV.param[0].value := Section;
+    //kt //codex original -->     RPCBrokerV.Param[1].ptype := literal;
+    //kt //codex original -->     RPCBrokerV.param[1].value := Key;
+    //kt //codex original -->     RPCBrokerV.Param[2].ptype := literal;
+    //kt //codex original -->     RPCBrokerV.param[2].value := Default;
+    //kt //codex original -->     //Result := Piece(RPCBrokerV.StrCall,'^',2);
+    //kt //codex original -->     CallBroker;
+    //kt //codex original -->     if RPCBrokerV.Results.Count > 0 then begin
+    //kt //codex original -->       Result := Piece(RPCBrokerV.Results.Strings[0],'^',2);
+    //kt //codex original -->     end else begin
+    //kt //codex original -->       Result := Default;
+    //kt //codex original -->     end;
+    BrokerResults := TStringList.Create; //kt //codex 11/28/26 -- begin mod --
+    try
+      CallIniRPC(BrokerResults, 'TMG INIFILE GET', Section, Key, Default);
+      if BrokerResults.Count > 0 then begin
+        Result := Piece(BrokerResults[0], '^', 2);
+      end else begin
+        Result := Default;
+      end;
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/28/26 -- end mod --
   end;
 
 

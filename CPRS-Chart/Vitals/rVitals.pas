@@ -47,18 +47,30 @@ var
   IDString: String;
 begin
   IDString := patientid;  //*DFN*
-  CallV('ORQQVI VITALS', [IDString]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORQQVI VITALS', [IDString]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORQQVI VITALS', [IDString]); //kt //codex 11/27/26
 end;
 
 function VerifyVital(typ,rte,unt: String):boolean;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> result := False;
+//kt //codex original --> CallV('ORQQVI2 VITALS RATE CHECK',[typ,rte,unt]);
+//kt //codex original --> if RPCBrokerV.results[0] = '1' then
+//kt //codex original --> result := True;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  result := False;
-  CallV('ORQQVI2 VITALS RATE CHECK',[typ,rte,unt]);
-  if RPCBrokerV.results[0] = '1' then
-    result := True;
-end;
-
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORQQVI2 VITALS RATE CHECK', [typ, rte, unt]);
+    Result := BrokerResults[0] = '1';
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 ////////////////////////////////////////////////////////////////////////////////
 //Modifed: 9/18/98
@@ -69,14 +81,31 @@ end;
 //   that failed.
 ////////////////////////////////////////////////////////////////////////////////
 function ValAndStoreVitals(VitalList: TStringList):string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORQQVI2 VITALS VAL & STORE',[VitalList]);
+//kt //codex original --> if RPCBrokerV.results[0] >= '0' then
+//kt //codex original --> result := 'True'  //stored ok
+//kt //codex original --> else
+//kt //codex original --> result := Piece(RPCBrokerV.results[1],U,2) + ': '+Piece(RPCBrokerV.results[1],U,3)+' Value: '+
+//kt //codex original --> Piece(RPCBrokerV.results[1],U,4);
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  CallV('ORQQVI2 VITALS VAL & STORE',[VitalList]);
-  if RPCBrokerV.results[0] >= '0' then
-    result := 'True'  //stored ok
-  else
-    result := Piece(RPCBrokerV.results[1],U,2) + ': '+Piece(RPCBrokerV.results[1],U,3)+' Value: '+
-      Piece(RPCBrokerV.results[1],U,4);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORQQVI2 VITALS VAL & STORE', [VitalList]);
+    if BrokerResults[0] >= '0' then begin
+      Result := 'True';
+    end else begin
+      Result := Piece(BrokerResults[1], U, 2) + ': ' + Piece(BrokerResults[1], U, 3) + ' Value: ' +
+        Piece(BrokerResults[1], U, 4);
+    end;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 Procedure GetVitalFromNoteIEN(Dest: TStrings; const PatientID: string; NoteIEN: Integer);  //*DFN*
 var
@@ -84,8 +113,9 @@ var
 begin
   IDString := patientid;  //*DFN*
   NoteIENStr := IntToStr(NoteIen);
-  CallV('ORQQVI NOTEVIT', [IDString, NoteIENStr]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORQQVI NOTEVIT', [IDString, NoteIENStr]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORQQVI NOTEVIT', [IDString, NoteIENStr]); //kt //codex 11/27/26
 end;
 
 Procedure GetVitalsFromEncDateTime(Dest: TStrings; const PatientID: string; DateTime: TFMDateTime);  //*DFN*
@@ -94,8 +124,9 @@ var
 begin
   IDString := patientid;  //*DFN*
   EncDate := FloatToStr(DateTime);
-  CallV('ORQQVI VITALS', [IDString, EncDate]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORQQVI VITALS', [IDString, EncDate]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORQQVI VITALS', [IDString, EncDate]); //kt //codex 11/27/26
 end;
 
 procedure LoadUserVitalPreferences;
@@ -124,6 +155,7 @@ end;
 function GetVList(Loc: integer): TStringList;
 var
   GetList: boolean;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 
 begin
   GetList := TRUE;
@@ -135,10 +167,21 @@ begin
   if(GetList) then
   begin
     uLastVitalLoc := Loc;
-    CallV('ORQQVI3 GETVLIST', [Loc]);
-    if(RPCBrokerV.Results.Count > 0) then
-      RPCBrokerV.Results.Delete(0);
-    FastAssign(RPCBrokerV.Results, uVitalList);
+    //kt //codex 11/27/26 -- prior code below --
+    //kt //codex original --> CallV('ORQQVI3 GETVLIST', [Loc]);
+    //kt //codex original --> if(RPCBrokerV.Results.Count > 0) then
+    //kt //codex original -->   RPCBrokerV.Results.Delete(0);
+    //kt //codex original --> FastAssign(RPCBrokerV.Results, uVitalList);
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      tCallV(BrokerResults, 'ORQQVI3 GETVLIST', [Loc]);
+      if BrokerResults.Count > 0 then begin
+        BrokerResults.Delete(0);
+      end;
+      FastAssign(BrokerResults, uVitalList);
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
   end;
   Result := uVitalList;
 end;

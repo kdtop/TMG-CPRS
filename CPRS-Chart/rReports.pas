@@ -73,8 +73,9 @@ function HDRActive: String;
 procedure PrintReportsToDevice(AReport: string; const Qualifier, Patient,
      ADevice: string; var ErrMsg: string; aComponents: TStringlist;
      ARemoteSiteID, ARemoteQuery, AHSTag: string);
-function HSFileLookup(aFile: String; const StartFrom: string;
-         Direction: Integer): TStrings;
+//kt //codex original --> function HSFileLookup(aFile: String; const StartFrom: string;
+//kt //codex original -->          Direction: Integer): TStrings;
+procedure HSFileLookup(aFile: String; const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
 procedure HSComponentFiles(Dest: TStrings; aComponent: String);
 procedure HSSubItems(Dest: TStrings; aItem: String);
 procedure HSReportText(Dest: TStrings; aComponents: TStringlist);
@@ -83,8 +84,10 @@ procedure HSABVComponents(Dest: TStrings);
 procedure HSDispComponents(Dest: TStrings);
 procedure HSComponentSubs(Dest: TStrings; aItem: String);
 procedure HealthSummaryCheck(Dest: TStrings; aQualifier: string);
-function GetFormattedReport(AReport: string; const Qualifier, Patient: string;
-           aComponents: TStringlist; ARemoteSiteID, ARemoteQuery, AHSTag: string): TStrings;
+//kt //codex original --> function GetFormattedReport(AReport: string; const Qualifier, Patient: string;
+//kt //codex original -->            aComponents: TStringlist; ARemoteSiteID, ARemoteQuery, AHSTag: string): TStrings;
+procedure GetFormattedReport(AReport: string; const Qualifier, Patient: string;
+         aComponents: TStringlist; ARemoteSiteID, ARemoteQuery, AHSTag: string; Dest: TObject); //kt //codex 11/27/26
 //kt 9/11 procedure PrintWindowsReport(ARichEdit: TRichEdit; APageBreak, ATitle: string);
 procedure PrintWindowsReport(ARichEdit: TRichEdit; APageBreak, Atitle: string; var ErrMsg: string; IncludeHeader: Boolean = false);  //kt 9/11
  // var ErrMsg: string
@@ -120,80 +123,174 @@ procedure ListConsults(Dest: TStrings);
 var
   i: Integer;
   x: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWCS LIST OF CONSULT REPORTS', [Patient.DFN]);
-  with RPCBrokerV do
-  begin
-    SortByPiece(TStringList(Results), U, 2);
-    InvertStringList(TStringList(Results));
-    SetListFMDateTime('mmm dd,yy', TStringList(Results), U, 2);
-    for i := 0 to Results.Count - 1 do
-    begin
-      x := Results[i];
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWCS LIST OF CONSULT REPORTS', [Patient.DFN]);
+  //kt //codex original -->   with RPCBrokerV do
+  //kt //codex original -->   begin
+  //kt //codex original -->     SortByPiece(TStringList(Results), U, 2);
+  //kt //codex original -->     InvertStringList(TStringList(Results));
+  //kt //codex original -->     SetListFMDateTime('mmm dd,yy', TStringList(Results), U, 2);
+  //kt //codex original -->     for i := 0 to Results.Count - 1 do
+  //kt //codex original -->     begin
+  //kt //codex original -->       x := Results[i];
+  //kt //codex original -->       x := Pieces(x, U, 1, 2) + U + Piece(x, U, 3) + '  (' + Piece(x, U, 4) + ')';
+  //kt //codex original -->       Results[i] := x;
+  //kt //codex original -->     end;
+  //kt //codex original -->     FastAssign(Results, Dest);
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWCS LIST OF CONSULT REPORTS', [Patient.DFN]);
+    SortByPiece(BrokerResults, U, 2);
+    InvertStringList(BrokerResults);
+    SetListFMDateTime('mmm dd,yy', BrokerResults, U, 2);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      x := BrokerResults[i];
       x := Pieces(x, U, 1, 2) + U + Piece(x, U, 3) + '  (' + Piece(x, U, 4) + ')';
-      Results[i] := x;
+      BrokerResults[i] := x;
     end;
-    FastAssign(Results, Dest);
-  end;
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure LoadConsultText(Dest: TStrings; IEN: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWCS REPORT TEXT', [Patient.DFN, IEN]);
-  QuickCopy(RPCBrokerV.Results,Dest);
+  //kt //codex original --> CallV('ORWCS REPORT TEXT', [Patient.DFN, IEN]);
+  //kt //codex original --> QuickCopy(RPCBrokerV.Results,Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWCS REPORT TEXT', [Patient.DFN, IEN]);
+    QuickCopy(BrokerResults,Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 { Reports }
 
-procedure ExtractSection(Dest: TStrings; const Section: string; Mixed: Boolean);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure ExtractSection(Dest: TStrings; const Section: string; Mixed: Boolean);
+//kt //codex original --> var
+//kt //codex original -->   i: Integer;
+//kt //codex original --> begin
+//kt //codex original -->   with RPCBrokerV do
+//kt //codex original -->   begin
+//kt //codex original -->     i := -1;
+//kt //codex original -->     repeat Inc(i) until (i = Results.Count) or (Results[i] = Section);
+//kt //codex original -->     Inc(i);
+//kt //codex original -->     while (i < Results.Count) and (Results[i] <> '$$END') do
+//kt //codex original -->     begin
+//kt //codex original -->       {if (Pos('OR_ECS',UpperCase(Results[i]))>0) and (not uECSReport.ECSPermit) then
+//kt //codex original -->       begin
+//kt //codex original -->         Inc(i);
+//kt //codex original -->         Continue;
+//kt //codex original -->       end;}
+//kt //codex original -->       if Mixed = true then
+//kt //codex original -->         Dest.Add(MixedCase(Results[i]))
+//kt //codex original -->       else
+//kt //codex original -->         Dest.Add(Results[i]);
+//kt //codex original -->       Inc(i);
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+procedure ExtractSection(Dest, BrokerResults: TStrings; const Section: string; Mixed: Boolean); //kt //codex 11/27/26 -- begin mod --
 var
   i: Integer;
 begin
-  with RPCBrokerV do
-  begin
-    i := -1;
-    repeat Inc(i) until (i = Results.Count) or (Results[i] = Section);
-    Inc(i);
-    while (i < Results.Count) and (Results[i] <> '$$END') do
+  i := -1;
+  repeat Inc(i) until (i = BrokerResults.Count) or (BrokerResults[i] = Section);
+  Inc(i);
+  while (i < BrokerResults.Count) and (BrokerResults[i] <> '$$END') do begin
+    {if (Pos('OR_ECS',UpperCase(BrokerResults[i]))>0) and (not uECSReport.ECSPermit) then
     begin
-      {if (Pos('OR_ECS',UpperCase(Results[i]))>0) and (not uECSReport.ECSPermit) then
-      begin
-        Inc(i);
-        Continue;
-      end;}
-      if Mixed = true then
-        Dest.Add(MixedCase(Results[i]))
-      else
-        Dest.Add(Results[i]);
       Inc(i);
+      Continue;
+    end;}
+    if Mixed then begin
+      Dest.Add(MixedCase(BrokerResults[i]));
+    end else begin
+      Dest.Add(BrokerResults[i]);
     end;
+    Inc(i);
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
-procedure LoadReportLists;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure LoadReportLists;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWRP REPORT LISTS', [nil]);
+//kt //codex original -->   uDateRanges := TStringList.Create;
+//kt //codex original -->   uHSTypes    := TStringList.Create;
+//kt //codex original -->   uReportsList    := TStringList.Create;
+//kt //codex original -->   ExtractSection(uDateRanges, '[DATE RANGES]', true);
+//kt //codex original -->   ExtractSection(uHSTypes,    '[HEALTH SUMMARY TYPES]', true);
+//kt //codex original -->   ExtractSection(uReportsList,    '[REPORT LIST]', true);
+//kt //codex original --> end;
+procedure LoadReportLists; //kt //codex 11/27/26 -- begin mod --
+var
+  BrokerResults: TStringList;
 begin
-  CallV('ORWRP REPORT LISTS', [nil]);
-  uDateRanges := TStringList.Create;
-  uHSTypes    := TStringList.Create;
-  uReportsList    := TStringList.Create;
-  ExtractSection(uDateRanges, '[DATE RANGES]', true);
-  ExtractSection(uHSTypes,    '[HEALTH SUMMARY TYPES]', true);
-  ExtractSection(uReportsList,    '[REPORT LIST]', true);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWRP REPORT LISTS', [nil]);
+    uDateRanges := TStringList.Create;
+    uHSTypes    := TStringList.Create;
+    uReportsList    := TStringList.Create;
+    ExtractSection(uDateRanges, BrokerResults, '[DATE RANGES]', true);
+    ExtractSection(uHSTypes, BrokerResults,    '[HEALTH SUMMARY TYPES]', true);
+    ExtractSection(uReportsList, BrokerResults,    '[REPORT LIST]', true);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
-procedure LoadLabReportLists;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure LoadLabReportLists;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWRP LAB REPORT LISTS', [nil]);
+//kt //codex original -->   uLabReports  := TStringList.Create;
+//kt //codex original -->   ExtractSection(uLabReports, '[LAB REPORT LIST]', true);
+//kt //codex original --> end;
+procedure LoadLabReportLists; //kt //codex 11/27/26 -- begin mod --
+var
+  BrokerResults: TStringList;
 begin
-  CallV('ORWRP LAB REPORT LISTS', [nil]);
-  uLabReports  := TStringList.Create;
-  ExtractSection(uLabReports, '[LAB REPORT LIST]', true);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWRP LAB REPORT LISTS', [nil]);
+    uLabReports  := TStringList.Create;
+    ExtractSection(uLabReports, BrokerResults, '[LAB REPORT LIST]', true);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
-procedure LoadTree(Tab: String);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure LoadTree(Tab: String);
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWRP3 EXPAND COLUMNS', [Tab]);
+//kt //codex original -->   uTree    := TStringList.Create;
+//kt //codex original -->   ExtractSection(uTree, '[REPORT LIST]', false);
+//kt //codex original --> end;
+procedure LoadTree(Tab: String); //kt //codex 11/27/26 -- begin mod --
+var
+  BrokerResults: TStringList;
 begin
-  CallV('ORWRP3 EXPAND COLUMNS', [Tab]);
-  uTree    := TStringList.Create;
-  ExtractSection(uTree, '[REPORT LIST]', false);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWRP3 EXPAND COLUMNS', [Tab]);
+    uTree    := TStringList.Create;
+    ExtractSection(uTree, BrokerResults, '[REPORT LIST]', false);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure ListReports(Dest: TStrings);
 var
@@ -249,8 +346,9 @@ end;
 
 procedure ColumnHeaders(Dest: TStrings; AReportType: String);
 begin
-  CallV('ORWRP COLUMN HEADERS',[AReportType]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWRP COLUMN HEADERS',[AReportType]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWRP COLUMN HEADERS',[AReportType]); //kt //codex 11/27/26
 end;
 
 procedure SaveColumnSizes(aColumn: String);
@@ -295,9 +393,14 @@ var
   i: Integer;
   DataMode : string;
 
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   //kt original 8/24/26 --> CallV('ORWRA IMAGING EXAMS1', [DFN]);
-  CallV('TMG TIU RAD/PROC EXAMS', [DFN]);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('TMG TIU RAD/PROC EXAMS', [DFN]);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'TMG TIU RAD/PROC EXAMS', [DFN]);
 
   {  EXAMPLE return data   -- SEE ALSO BELOW.
     Family Phys of Greeneville;777^6778973.86615-1^3221026.13375^CT ABDOMEN PELVIS W CONTRAST^64^Electronically Filed^^7252^9~COMPLETE^LAUGHLIN RADIOLOGY DEPT^RAD~GENERAL RADIOLOGY^^72193^^N^^
@@ -345,10 +448,35 @@ begin
     20          MODE          RAD or TIU      Specifies format of data line <--- //kt added 8/24/26
   }
 
-  with RPCBrokerV do begin
-    SetListFMDateTime('mm/dd/yyyy hh:nn', TStringList(Results), U, 3);
-    for i := 0 to Results.Count - 1 do begin
-      x := Results[i];
+    //kt //codex 11/27/26 -- prior code below --
+    //kt //codex original -->   with RPCBrokerV do begin
+    //kt //codex original -->     SetListFMDateTime('mm/dd/yyyy hh:nn', TStringList(Results), U, 3);
+    //kt //codex original -->     for i := 0 to Results.Count - 1 do begin
+    //kt //codex original -->       x := Results[i];
+    //kt //codex original -->       DataMode := Piece(x,U,20);        //kt
+    //kt //codex original -->       if DataMode = 'TIU' then begin  //kt
+    //kt //codex original -->         //Put future manipulation here if needed.  Nothing for now...  //kt
+    //kt //codex original -->       end else if DataMode = 'RAD' then begin  //kt
+    //kt //codex original -->         if Piece(x,U,7) = 'Y' then SetPiece(x,U,7, ' - Abnormal');
+    //kt //codex original -->         x := Piece(x,U,1) + U +                          //SiteName;#
+    //kt //codex original -->              'i' + Pieces(x,U,2,3)+ U +                  //'i'IDT-CaseIEN^Exam FMDT
+    //kt //codex original -->              Piece(x,U,4) + U +                          //ProcedureName
+    //kt //codex original -->              Piece(x,U,6) + Piece(x,U,7) + U +           //Status - [Abnormal]
+    //kt //codex original -->              MixedCase(Piece(Piece(x,U,9),'~',2)) + U +  //e.g. COMPLETE
+    //kt //codex original -->              Piece(x,U,5) +  U +                         //Case#
+    //kt //codex original -->              '[+]' + U +                                 //[+]
+    //kt //codex original -->              Pieces(x, U, 15,17);                        //?
+    //kt //codex original -->   (*      x := Piece(x,U,1) + U + 'i' + Pieces(x,U,2,3)+ U + Piece(x,U,4)
+    //kt //codex original -->           + U + Piece(x,U,6) + Piece(x,U,7) + U + Piece(x,U,5) +  U + '[+]' + U + Piece(x, U, 15);*)
+    //kt //codex original -->           SetPiece(x, U, 20, 'RAD');  //kt
+    //kt //codex original -->       end;
+    //kt //codex original -->       Results[i] := x;
+    //kt //codex original -->     end;
+    //kt //codex original -->     FastAssign(Results, Dest);
+    //kt //codex original -->   end;
+    SetListFMDateTime('mm/dd/yyyy hh:nn', BrokerResults, U, 3);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      x := BrokerResults[i];
       DataMode := Piece(x,U,20);        //kt
       if DataMode = 'TIU' then begin  //kt
         //Put future manipulation here if needed.  Nothing for now...  //kt
@@ -366,50 +494,84 @@ begin
           + U + Piece(x,U,6) + Piece(x,U,7) + U + Piece(x,U,5) +  U + '[+]' + U + Piece(x, U, 15);*)
           SetPiece(x, U, 20, 'RAD');  //kt
       end;
-      Results[i] := x;
+      BrokerResults[i] := x;
     end;
-    FastAssign(Results, Dest);
-  end;
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListProcedures(Dest: TStrings);
 var
   x,sdate: string;
   i: Integer;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWMC PATIENT PROCEDURES1', [Patient.DFN]);
-  with RPCBrokerV do
-  begin
-    for i := 0 to Results.Count - 1 do
-    begin
-      x := Results[i];
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWMC PATIENT PROCEDURES1', [Patient.DFN]);
+  //kt //codex original -->   with RPCBrokerV do
+  //kt //codex original -->   begin
+  //kt //codex original -->     for i := 0 to Results.Count - 1 do
+  //kt //codex original -->     begin
+  //kt //codex original -->       x := Results[i];
+  //kt //codex original -->       if length(piece(x, U, 8)) > 0 then
+  //kt //codex original -->         begin
+  //kt //codex original -->           sdate := ShortDateStrToDate(piece(piece(x, U, 8),'@',1)) + ' ' + piece(piece(x, U, 8),'@',2);
+  //kt //codex original -->         end;
+  //kt //codex original -->       x := Piece(x, U, 1) + U + 'i' + Piece(x, U, 2) + U + sdate + U + Piece(x, U, 3) + U + Piece(x, U, 9) + '^[+]';
+  //kt //codex original -->       Results[i] := x;
+  //kt //codex original -->     end;
+  //kt //codex original -->     FastAssign(Results, Dest);
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWMC PATIENT PROCEDURES1', [Patient.DFN]);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      x := BrokerResults[i];
       if length(piece(x, U, 8)) > 0 then
         begin
           sdate := ShortDateStrToDate(piece(piece(x, U, 8),'@',1)) + ' ' + piece(piece(x, U, 8),'@',2);
         end;
       x := Piece(x, U, 1) + U + 'i' + Piece(x, U, 2) + U + sdate + U + Piece(x, U, 3) + U + Piece(x, U, 9) + '^[+]';
-      Results[i] := x;
+      BrokerResults[i] := x;
     end;
-    FastAssign(Results, Dest);
-  end;
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListNutrAssessments(Dest: TStrings);
 var
   x: string;
   i: Integer;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWRP1 LISTNUTR', [Patient.DFN]);
-  with RPCBrokerV do
-  begin
-    for i := 0 to Results.Count - 1 do
-      begin
-        x := Results[i];
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWRP1 LISTNUTR', [Patient.DFN]);
+  //kt //codex original -->   with RPCBrokerV do
+  //kt //codex original -->   begin
+  //kt //codex original -->     for i := 0 to Results.Count - 1 do
+  //kt //codex original -->       begin
+  //kt //codex original -->         x := Results[i];
+  //kt //codex original -->         x := Piece(x, U, 1) + U + 'i' + Piece(x, U, 3) + U + Piece(x, U, 3);
+  //kt //codex original -->         Results[i] := x;
+  //kt //codex original -->       end;
+  //kt //codex original -->     FastAssign(Results, Dest);
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWRP1 LISTNUTR', [Patient.DFN]);
+    for i := 0 to BrokerResults.Count - 1 do begin
+        x := BrokerResults[i];
         x := Piece(x, U, 1) + U + 'i' + Piece(x, U, 3) + U + Piece(x, U, 3);
-        Results[i] := x;
+        BrokerResults[i] := x;
       end;
-    FastAssign(Results, Dest);
-  end;
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListSurgeryReports(Dest: TStrings);
@@ -418,21 +580,38 @@ procedure ListSurgeryReports(Dest: TStrings);
 var
   i: integer;
   x, AFormat: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWSR RPTLIST', [Patient.DFN]);
-  with RPCBrokerV do
-   begin
-    for i := 0 to Results.Count - 1 do
-      begin
-        x := Results[i];
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWSR RPTLIST', [Patient.DFN]);
+  //kt //codex original -->   with RPCBrokerV do
+  //kt //codex original -->    begin
+  //kt //codex original -->     for i := 0 to Results.Count - 1 do
+  //kt //codex original -->       begin
+  //kt //codex original -->         x := Results[i];
+  //kt //codex original -->         if Piece(Piece(x, U, 3), '.', 2) = '' then AFormat := 'mm/dd/yyyy' else AFormat := 'mm/dd/yyyy hh:nn';
+  //kt //codex original -->         x := Piece(x, U, 1) + U + 'i' + Piece(x, U, 2) + U + FormatFMDateTimeStr(AFormat, Piece(x, U, 3))+ U +
+  //kt //codex original -->              Piece(x, U, 4)+ U + Piece(x, U, 5);
+  //kt //codex original -->         if Piece(Results[i], U, 6) = '+' then x := x + '^[+]';
+  //kt //codex original -->         Results[i] := x;
+  //kt //codex original -->       end;
+  //kt //codex original -->     FastAssign(Results, Dest);
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWSR RPTLIST', [Patient.DFN]);
+    for i := 0 to BrokerResults.Count - 1 do begin
+        x := BrokerResults[i];
         if Piece(Piece(x, U, 3), '.', 2) = '' then AFormat := 'mm/dd/yyyy' else AFormat := 'mm/dd/yyyy hh:nn';
         x := Piece(x, U, 1) + U + 'i' + Piece(x, U, 2) + U + FormatFMDateTimeStr(AFormat, Piece(x, U, 3))+ U +
              Piece(x, U, 4)+ U + Piece(x, U, 5);
-        if Piece(Results[i], U, 6) = '+' then x := x + '^[+]';
-        Results[i] := x;
+        if Piece(BrokerResults[i], U, 6) = '+' then x := x + '^[+]';
+        BrokerResults[i] := x;
       end;
-    FastAssign(Results, Dest);
-  end;
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure LoadReportText(Dest: TStrings; ReportType: string; const Qualifier: string; ARpc, AHSTag: string);
@@ -506,6 +685,7 @@ procedure LoadReportTextForDFN(Dest: TStrings; ADFN : string; ReportType: string
 var
   HSType, DaysBack, ExamID, MaxOcc, AReport, x: string;
   Alpha, Omega, Trans: double;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   HSType := '';
   DaysBack := '';
@@ -545,8 +725,15 @@ begin
     // EXAMID=Rad exam ID
     // ALPHA=Start date
     // OMEGA=End date
-    CallV(ARpc, [ADFN, AReport, HSType, DaysBack, ExamID, Alpha, Omega]); //kt Patient.DFN changed to ADFN 11/1/21
-    QuickCopy(RPCBrokerV.Results,Dest);
+    //kt //codex original --> CallV(ARpc, [ADFN, AReport, HSType, DaysBack, ExamID, Alpha, Omega]); //kt Patient.DFN changed to ADFN 11/1/21
+    //kt //codex original --> QuickCopy(RPCBrokerV.Results,Dest);
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      tCallV(BrokerResults, ARpc, [ADFN, AReport, HSType, DaysBack, ExamID, Alpha, Omega]); //kt Patient.DFN changed to ADFN 11/1/21
+      QuickCopy(BrokerResults,Dest);
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
   end else begin
     Dest.Add('RPC is missing from report definition (file 101.24).');
     Dest.Add('Please contact Technical Support.');
@@ -562,26 +749,44 @@ procedure RemoteQuery(Dest: TStrings; AReportType: string; AHSType, ADaysback,
             AExamID: string; Alpha, AOmega: Double; ASite, ARemoteRPC, AHSTag: String);
 var
   AReport: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   AReport := AReportType + ';1' + '~' + AHSTag;
   if length(AHSType) > 0 then
     AHSType := piece(AHSType,':',1) + ';' + piece(AHSType,':',2);  //format for backward compatibility
-  CallV('XWB REMOTE RPC', [ASite, ARemoteRPC, 0, Patient.DFN + ';' + Patient.ICN,
+  //kt //codex original --> CallV('XWB REMOTE RPC', [ASite, ARemoteRPC, 0, Patient.DFN + ';' + Patient.ICN,
+  //kt //codex original --> AReport, AHSType, ADaysBack, AExamID, Alpha, AOmega]);
+  //kt //codex original --> QuickCopy(RPCBrokerV.Results,Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'XWB REMOTE RPC', [ASite, ARemoteRPC, 0, Patient.DFN + ';' + Patient.ICN,
             AReport, AHSType, ADaysBack, AExamID, Alpha, AOmega]);
-  QuickCopy(RPCBrokerV.Results,Dest);
+    QuickCopy(BrokerResults,Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure DirectQuery(Dest: TStrings; AReportType: string; AHSType, ADaysback,
             AExamID: string; Alpha, AOmega: Double; ASite, ARemoteRPC, AHSTag: String);
 var
   AReport: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   AReport := AReportType + ';1' + '~' + AHSTag;
   if length(AHSType) > 0 then
     AHSType := piece(AHSType,':',1) + ';' + piece(AHSType,':',2);  //format for backward compatibility
-  CallV('XWB DIRECT RPC', [ASite, ARemoteRPC, 0, Patient.DFN + ';' + Patient.ICN,
+  //kt //codex original --> CallV('XWB DIRECT RPC', [ASite, ARemoteRPC, 0, Patient.DFN + ';' + Patient.ICN,
+  //kt //codex original --> AReport, AHSType, ADaysBack, AExamID, Alpha, AOmega]);
+  //kt //codex original --> QuickCopy(RPCBrokerV.Results,Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'XWB DIRECT RPC', [ASite, ARemoteRPC, 0, Patient.DFN + ';' + Patient.ICN,
             AReport, AHSType, ADaysBack, AExamID, Alpha, AOmega]);
-  QuickCopy(RPCBrokerV.Results,Dest);
+    QuickCopy(BrokerResults,Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function ReportQualifierType(ReportType: Integer): Integer;
@@ -679,8 +884,73 @@ begin
   aHandles.Free;
 end;
 
-function GetFormattedReport(AReport: string; const Qualifier, Patient: string;
-         aComponents: TStringlist; ARemoteSiteID, ARemoteQuery, AHSTag: string): TStrings;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function GetFormattedReport(AReport: string; const Qualifier, Patient: string;
+//kt //codex original -->          aComponents: TStringlist; ARemoteSiteID, ARemoteQuery, AHSTag: string): TStrings;
+//kt //codex original --> { prints a report on the selected device }
+//kt //codex original --> var
+//kt //codex original -->   HSType, DaysBack, ExamID, MaxOcc, ARpt, x: string;
+//kt //codex original -->   Alpha, Omega: double;
+//kt //codex original -->   j: integer;
+//kt //codex original -->   RemoteHandle,Report: string;
+//kt //codex original -->   aHandles: TStringlist;
+//kt //codex original --> begin
+//kt //codex original -->   HSType := '';
+//kt //codex original -->   DaysBack := '';
+//kt //codex original -->   ExamID := '';
+//kt //codex original -->   Alpha := 0;
+//kt //codex original -->   Omega := 0;
+//kt //codex original -->   aHandles := TStringList.Create;
+//kt //codex original -->   if CharAt(Qualifier, 1) = 'T' then
+//kt //codex original -->     begin
+//kt //codex original -->       Alpha := StrToFMDateTime(Piece(Qualifier,';',1));
+//kt //codex original -->       Omega := StrToFMDateTime(Piece(Qualifier,';',2));
+//kt //codex original -->       MaxOcc := Piece(Qualifier,';',3);
+//kt //codex original -->       SetPiece(AHSTag,';',4,MaxOcc);
+//kt //codex original -->     end;
+//kt //codex original -->   if CharAt(Qualifier, 1) = 'd' then
+//kt //codex original -->     begin
+//kt //codex original -->       MaxOcc := Piece(Qualifier,';',2);
+//kt //codex original -->       SetPiece(AHSTag,';',4,MaxOcc);
+//kt //codex original -->       x := Piece(Qualifier,';',1);
+//kt //codex original -->       DaysBack := Copy(x, 2, Length(x));
+//kt //codex original -->     end;
+//kt //codex original -->   if CharAt(Qualifier, 1) = 'h' then HSType   := Copy(Qualifier, 2, Length(Qualifier));
+//kt //codex original -->   if CharAt(Qualifier, 1) = 'i' then ExamID   := Copy(Qualifier, 2, Length(Qualifier));
+//kt //codex original -->   if Length(ARemoteSiteID) > 0 then
+//kt //codex original -->     begin
+//kt //codex original -->       RemoteHandle := '';
+//kt //codex original -->       for j := 0 to RemoteReports.Count - 1 do
+//kt //codex original -->         begin
+//kt //codex original -->           Report := TRemoteReport(RemoteReports.ReportList.Items[j]).Report;
+//kt //codex original -->           if Report = ARemoteQuery then
+//kt //codex original -->             begin
+//kt //codex original -->               RemoteHandle := TRemoteReport(RemoteReports.ReportList.Items[j]).Handle
+//kt //codex original -->                 + '^' + Pieces(Report,'^',9,10);
+//kt //codex original -->               break;
+//kt //codex original -->             end;
+//kt //codex original -->         end;
+//kt //codex original -->       if Length(RemoteHandle) > 1 then
+//kt //codex original -->         with RemoteSites.SiteList do
+//kt //codex original -->             aHandles.Add(ARemoteSiteID + '^' + RemoteHandle);
+//kt //codex original -->     end;
+//kt //codex original -->   ARpt := AReport + '~' + AHSTag;
+//kt //codex original -->   if aHandles.Count > 0 then
+//kt //codex original -->     begin
+//kt //codex original -->       CallV('ORWRP PRINT WINDOWS REMOTE',[Patient, ARpt, aHandles]);
+//kt //codex original -->       Result := RPCBrokerV.Results;
+//kt //codex original -->     end
+//kt //codex original -->   else
+//kt //codex original -->     begin
+//kt //codex original -->       CallV('ORWRP PRINT WINDOWS REPORT',[Patient, ARpt, HSType,
+//kt //codex original -->         DaysBack, ExamID, aComponents, Alpha, Omega]);
+//kt //codex original -->       Result := RPCBrokerV.Results;
+//kt //codex original -->     end;
+//kt //codex original -->   aHandles.Clear;
+//kt //codex original -->   aHandles.Free;
+//kt //codex original --> end;
+procedure GetFormattedReport(AReport: string; const Qualifier, Patient: string;
+         aComponents: TStringlist; ARemoteSiteID, ARemoteQuery, AHSTag: string; Dest: TObject); //kt //codex 11/27/26 -- begin mod --
 { prints a report on the selected device }
 var
   HSType, DaysBack, ExamID, MaxOcc, ARpt, x: string;
@@ -688,61 +958,64 @@ var
   j: integer;
   RemoteHandle,Report: string;
   aHandles: TStringlist;
+  BrokerResults: TStringList;
 begin
   HSType := '';
   DaysBack := '';
   ExamID := '';
   Alpha := 0;
   Omega := 0;
-  aHandles := TStringList.Create;
-  if CharAt(Qualifier, 1) = 'T' then
-    begin
-      Alpha := StrToFMDateTime(Piece(Qualifier,';',1));
-      Omega := StrToFMDateTime(Piece(Qualifier,';',2));
-      MaxOcc := Piece(Qualifier,';',3);
-      SetPiece(AHSTag,';',4,MaxOcc);
-    end;
-  if CharAt(Qualifier, 1) = 'd' then
-    begin
-      MaxOcc := Piece(Qualifier,';',2);
-      SetPiece(AHSTag,';',4,MaxOcc);
-      x := Piece(Qualifier,';',1);
-      DaysBack := Copy(x, 2, Length(x));
-    end;
-  if CharAt(Qualifier, 1) = 'h' then HSType   := Copy(Qualifier, 2, Length(Qualifier));
-  if CharAt(Qualifier, 1) = 'i' then ExamID   := Copy(Qualifier, 2, Length(Qualifier));
-  if Length(ARemoteSiteID) > 0 then
-    begin
-      RemoteHandle := '';
-      for j := 0 to RemoteReports.Count - 1 do
-        begin
-          Report := TRemoteReport(RemoteReports.ReportList.Items[j]).Report;
-          if Report = ARemoteQuery then
-            begin
-              RemoteHandle := TRemoteReport(RemoteReports.ReportList.Items[j]).Handle
-                + '^' + Pieces(Report,'^',9,10);
-              break;
-            end;
+  BrokerResults := TStringList.Create;
+  try
+    aHandles := TStringList.Create;
+    try
+      if CharAt(Qualifier, 1) = 'T' then begin
+          Alpha := StrToFMDateTime(Piece(Qualifier,';',1));
+          Omega := StrToFMDateTime(Piece(Qualifier,';',2));
+          MaxOcc := Piece(Qualifier,';',3);
+          SetPiece(AHSTag,';',4,MaxOcc);
         end;
-      if Length(RemoteHandle) > 1 then
-        with RemoteSites.SiteList do
-            aHandles.Add(ARemoteSiteID + '^' + RemoteHandle);
+      if CharAt(Qualifier, 1) = 'd' then begin
+          MaxOcc := Piece(Qualifier,';',2);
+          SetPiece(AHSTag,';',4,MaxOcc);
+          x := Piece(Qualifier,';',1);
+          DaysBack := Copy(x, 2, Length(x));
+        end;
+      if CharAt(Qualifier, 1) = 'h' then begin
+        HSType   := Copy(Qualifier, 2, Length(Qualifier));
+      end;
+      if CharAt(Qualifier, 1) = 'i' then begin
+        ExamID   := Copy(Qualifier, 2, Length(Qualifier));
+      end;
+      if Length(ARemoteSiteID) > 0 then begin
+          RemoteHandle := '';
+          for j := 0 to RemoteReports.Count - 1 do begin
+              Report := TRemoteReport(RemoteReports.ReportList.Items[j]).Report;
+              if Report = ARemoteQuery then begin
+                  RemoteHandle := TRemoteReport(RemoteReports.ReportList.Items[j]).Handle
+                    + '^' + Pieces(Report,'^',9,10);
+                  break;
+                end;
+            end;
+          if Length(RemoteHandle) > 1 then
+            with RemoteSites.SiteList do
+                aHandles.Add(ARemoteSiteID + '^' + RemoteHandle);
+        end;
+      ARpt := AReport + '~' + AHSTag;
+      if aHandles.Count > 0 then begin
+          tCallV(BrokerResults, 'ORWRP PRINT WINDOWS REMOTE',[Patient, ARpt, aHandles]);
+        end else begin
+          tCallV(BrokerResults, 'ORWRP PRINT WINDOWS REPORT',[Patient, ARpt, HSType,
+            DaysBack, ExamID, aComponents, Alpha, Omega]);
+        end;
+    finally
+      aHandles.Free;
     end;
-  ARpt := AReport + '~' + AHSTag;
-  if aHandles.Count > 0 then
-    begin
-      CallV('ORWRP PRINT WINDOWS REMOTE',[Patient, ARpt, aHandles]);
-      Result := RPCBrokerV.Results;
-    end
-  else
-    begin
-      CallV('ORWRP PRINT WINDOWS REPORT',[Patient, ARpt, HSType,
-        DaysBack, ExamID, aComponents, Alpha, Omega]);
-      Result := RPCBrokerV.Results;
-    end;
-  aHandles.Clear;
-  aHandles.Free;
-end;
+    QuickCopy(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function DefaultToWindowsPrinter: Boolean;
 begin
@@ -921,71 +1194,174 @@ begin
   CallV('ORWRP SAVE DEFAULT PRINTER', [DefPrinter]);
 end;
 
-function HSFileLookup(aFile: String; const StartFrom: string;
-          Direction:Integer): TStrings;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function HSFileLookup(aFile: String; const StartFrom: string;
+//kt //codex original -->           Direction:Integer): TStrings;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWRP2 HS FILE LOOKUP', [aFile, StartFrom, Direction]);
+//kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure HSFileLookup(aFile: String; const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
+var
+  BrokerResults: TStringList;
 begin
-  CallV('ORWRP2 HS FILE LOOKUP', [aFile, StartFrom, Direction]);
-  MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWRP2 HS FILE LOOKUP', [aFile, StartFrom, Direction]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure HSComponentFiles(Dest: TStrings; aComponent: String);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWRP2 HS COMP FILES', [aComponent]);
-  QuickCopy(RPCBrokerV.Results,Dest);
+  //kt //codex original --> CallV('ORWRP2 HS COMP FILES', [aComponent]);
+  //kt //codex original --> QuickCopy(RPCBrokerV.Results,Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWRP2 HS COMP FILES', [aComponent]);
+    QuickCopy(BrokerResults,Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure HSSubItems(Dest: TStrings; aItem: String);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWRP2 HS SUBITEMS', [aItem]);
-  MixedCaseList(RPCBrokerV.Results);
-  QuickCopy(RPCBrokerV.Results,Dest);
+  //kt //codex original --> CallV('ORWRP2 HS SUBITEMS', [aItem]);
+  //kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original --> QuickCopy(RPCBrokerV.Results,Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWRP2 HS SUBITEMS', [aItem]);
+    MixedCaseList(BrokerResults);
+    QuickCopy(BrokerResults,Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure HSReportText(Dest: TStrings; aComponents: TStringlist);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWRP2 HS REPORT TEXT', [aComponents, Patient.DFN]);
-  QuickCopy(RPCBrokerV.Results,Dest);
+  //kt //codex original --> CallV('ORWRP2 HS REPORT TEXT', [aComponents, Patient.DFN]);
+  //kt //codex original --> QuickCopy(RPCBrokerV.Results,Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWRP2 HS REPORT TEXT', [aComponents, Patient.DFN]);
+    QuickCopy(BrokerResults,Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure HSComponents(Dest: TStrings);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWRP2 HS COMPONENTS', [nil]);
-  QuickCopy(RPCBrokerV.Results,Dest);
+  //kt //codex original --> CallV('ORWRP2 HS COMPONENTS', [nil]);
+  //kt //codex original --> QuickCopy(RPCBrokerV.Results,Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWRP2 HS COMPONENTS', [nil]);
+    QuickCopy(BrokerResults,Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure HSABVComponents(Dest: TStrings);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWRP2 COMPABV', [nil]);
-  QuickCopy(RPCBrokerV.Results,Dest);
+  //kt //codex original --> CallV('ORWRP2 COMPABV', [nil]);
+  //kt //codex original --> QuickCopy(RPCBrokerV.Results,Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWRP2 COMPABV', [nil]);
+    QuickCopy(BrokerResults,Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure HSDispComponents(Dest: TStrings);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWRP2 COMPDISP', [nil]);
-  QuickCopy(RPCBrokerV.Results,Dest);
+  //kt //codex original --> CallV('ORWRP2 COMPDISP', [nil]);
+  //kt //codex original --> QuickCopy(RPCBrokerV.Results,Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWRP2 COMPDISP', [nil]);
+    QuickCopy(BrokerResults,Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure HSComponentSubs(Dest: TStrings; aItem: String);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWRP2 HS COMPONENT SUBS',[aItem]);
-  MixedCaseList(RPCBrokerV.Results);
-  QuickCopy(RPCBrokerV.Results,Dest);
+  //kt //codex original --> CallV('ORWRP2 HS COMPONENT SUBS',[aItem]);
+  //kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original --> QuickCopy(RPCBrokerV.Results,Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWRP2 HS COMPONENT SUBS',[aItem]);
+    MixedCaseList(BrokerResults);
+    QuickCopy(BrokerResults,Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function GetRemoteStatus(aHandle: string): String;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('XWB REMOTE STATUS CHECK', [aHandle]);
-  Result := RPCBrokerV.Results[0];
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('XWB REMOTE STATUS CHECK', [aHandle]);
+  //kt //codex original -->   Result := RPCBrokerV.Results[0];
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'XWB REMOTE STATUS CHECK', [aHandle]);
+    Result := BrokerResults[0];
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function GetAdhocLookup: integer;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWRP2 GETLKUP', [nil]);
-  if RPCBrokerV.Results.Count > 0 then
-    Result := StrToInt(RPCBrokerV.Results[0])
-  else
-    Result := 0;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWRP2 GETLKUP', [nil]);
+  //kt //codex original -->   if RPCBrokerV.Results.Count > 0 then
+  //kt //codex original -->     Result := StrToInt(RPCBrokerV.Results[0])
+  //kt //codex original -->   else
+  //kt //codex original -->     Result := 0;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWRP2 GETLKUP', [nil]);
+    if BrokerResults.Count > 0 then begin
+      Result := StrToInt(BrokerResults[0]);
+    end else begin
+      Result := 0;
+    end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure SetAdhocLookup(aLookup: integer);
@@ -994,15 +1370,33 @@ begin
   CallV('ORWRP2 SAVLKUP', [IntToStr(aLookup)]);
 end;
 
-procedure GetRemoteData(Dest: TStrings; aHandle: string; aItem: PChar);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure GetRemoteData(Dest: TStrings; aHandle: string; aItem: PChar);
+//kt //codex original --> begin
+//kt //codex original -->   CallV('XWB REMOTE GETDATA', [aHandle]);
+//kt //codex original -->   if RPCBrokerV.Results.Count < 1 then
+//kt //codex original -->     RPCBrokerV.Results[0] := 'No data found.';
+//kt //codex original -->   if (RPCBrokerV.Results.Count < 2) and (RPCBrokerV.Results[0] = '') then
+//kt //codex original -->     RPCBrokerV.Results[0] := 'No data found.';
+//kt //codex original -->   QuickCopy(RPCBrokerV.Results,Dest);
+//kt //codex original --> end;
+procedure GetRemoteData(Dest: TStrings; aHandle: string; aItem: PChar); //kt //codex 11/27/26 -- begin mod --
+var
+  BrokerResults: TStringList;
 begin
-  CallV('XWB REMOTE GETDATA', [aHandle]);
-  if RPCBrokerV.Results.Count < 1 then
-    RPCBrokerV.Results[0] := 'No data found.';
-  if (RPCBrokerV.Results.Count < 2) and (RPCBrokerV.Results[0] = '') then
-    RPCBrokerV.Results[0] := 'No data found.';
-  QuickCopy(RPCBrokerV.Results,Dest);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'XWB REMOTE GETDATA', [aHandle]);
+    if BrokerResults.Count = 0 then begin
+      BrokerResults.Add('No data found.');
+    end else if (BrokerResults.Count = 1) and (BrokerResults[0] = '') then begin
+      BrokerResults[0] := 'No data found.';
+    end;
+    QuickCopy(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure ModifyHDRData(Dest: string; aHandle: string; aID: string);
 begin
@@ -1038,7 +1432,53 @@ begin
 end {PrintBitmap};
 
 
-function TMGSendImagingAlert(Recipients : TStringList; Info1 : string; Info2 : string = ''; Level : string = '') : string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function TMGSendImagingAlert(Recipients : TStringList; Info1 : string; Info2 : string = ''; Level : string = '') : string;
+//kt //codex original --> //kt added 2/17
+//kt //codex original --> //Expected format:
+//kt //codex original --> //    -- Recipients.Strings[i] = '<IEN200>'
+//kt //codex original --> //    -- Info1:  PatientDFN^IDT^CaseNum^[Addendum]'   <-- level and node are optional
+//kt //codex original --> //                   PatientDFN = IEN2
+//kt //codex original --> //                   IDT is type inverse DT of the study, converted to string
+//kt //codex original --> //                   CaseNum is the case number for the study to send alert for
+//kt //codex original --> //                   Level: Optional.  Default=1.  1->normal 2->abnormal
+//kt //codex original --> //                   Addendum:  Optional.  1=study has been addended, 0=not (default)
+//kt //codex original --> //    -- Info2:  Not used here.
+//kt //codex original --> //    -- Level:  string giving level of alert, 1, 2, 3 etc.
+//kt //codex original --> //Result:  1^OK or -1^Error Message
+//kt //codex original --> //Note: this is similar to rLabs.TMGSendLabAlert
+//kt //codex original --> var i : integer;
+//kt //codex original -->     Recip : string;
+//kt //codex original --> begin
+//kt //codex original -->   //RPC NAME -- 'TMG CPRS IMAGING ALERT' --> RPCALERT^TMGRAU01(OUT,RECIP,DFN,IDT,CASENUM,LEVEL,ADDEND)
+//kt //codex original -->   with RPCBrokerV do begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'TMG CPRS IMAGING ALERT';  //<-- TO BE CREATED
+//kt //codex original -->     Param[0].PType := list;
+//kt //codex original -->     Param[0].Value :='';
+//kt //codex original -->     for i := 0 to Recipients.Count-1 do begin
+//kt //codex original -->       Recip := Recipients.Strings[i];
+//kt //codex original -->       Param[0].Mult[Recip] := '';
+//kt //codex original -->     end;
+//kt //codex original -->     Param[1].PType := literal;
+//kt //codex original -->     Param[1].Value := piece(Info1,'^',1);  //PatientDFN;
+//kt //codex original -->     Param[2].PType := literal;
+//kt //codex original -->     Param[2].Value := piece(Info1,'^',2);  //IDT;
+//kt //codex original -->     Param[3].PType := literal;
+//kt //codex original -->     Param[3].Value := piece(Info1,'^',3);  //CaseNumber;
+//kt //codex original -->     Param[4].PType := literal;
+//kt //codex original -->     Param[4].Value := Level;               //Level;
+//kt //codex original -->     Param[5].PType := literal;
+//kt //codex original -->     Param[5].Value := piece(Info1,'^',4);  //Addendum;
+//kt //codex original -->     CallBroker;
+//kt //codex original -->     if RPCBrokerV.Results.Count > 0 then begin
+//kt //codex original -->       Result := RPCBrokerV.Results.Strings[0];
+//kt //codex original -->     end else begin
+//kt //codex original -->       Result := '-1^No result returned';
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+function TMGSendImagingAlert(Recipients : TStringList; Info1 : string; Info2 : string = ''; Level : string = '') : string; //kt //codex 11/27/26 -- begin mod --
 //kt added 2/17
 //Expected format:
 //    -- Recipients.Strings[i] = '<IEN200>'
@@ -1049,40 +1489,35 @@ function TMGSendImagingAlert(Recipients : TStringList; Info1 : string; Info2 : s
 //                   Level: Optional.  Default=1.  1->normal 2->abnormal
 //                   Addendum:  Optional.  1=study has been addended, 0=not (default)
 //    -- Info2:  Not used here.
-//    -- Level:  string giving level of alert, 1, 2, 3 etc. 
+//    -- Level:  string giving level of alert, 1, 2, 3 etc.
 //Result:  1^OK or -1^Error Message
 //Note: this is similar to rLabs.TMGSendLabAlert
-var i : integer;
-    Recip : string;
+var
+  i: Integer;
+  RPCParam: TParamRecord;
+  BrokerResults: TStringList;
 begin
-  //RPC NAME -- 'TMG CPRS IMAGING ALERT' --> RPCALERT^TMGRAU01(OUT,RECIP,DFN,IDT,CASENUM,LEVEL,ADDEND)
-  with RPCBrokerV do begin
-    ClearParameters := True;
-    RemoteProcedure := 'TMG CPRS IMAGING ALERT';  //<-- TO BE CREATED
-    Param[0].PType := list;
-    Param[0].Value :='';
-    for i := 0 to Recipients.Count-1 do begin
-      Recip := Recipients.Strings[i];
-      Param[0].Mult[Recip] := '';
+  RPCParam := TParamRecord.Create(nil);
+  try
+    RPCParam.PType := list;
+    for i := 0 to Recipients.Count - 1 do begin
+      RPCParam.Mult[Recipients[i]] := '';
     end;
-    Param[1].PType := literal;
-    Param[1].Value := piece(Info1,'^',1);  //PatientDFN;
-    Param[2].PType := literal;
-    Param[2].Value := piece(Info1,'^',2);  //IDT;
-    Param[3].PType := literal;
-    Param[3].Value := piece(Info1,'^',3);  //CaseNumber;
-    Param[4].PType := literal;
-    Param[4].Value := Level;               //Level;
-    Param[5].PType := literal;
-    Param[5].Value := piece(Info1,'^',4);  //Addendum;
-    CallBroker;
-    if RPCBrokerV.Results.Count > 0 then begin
-      Result := RPCBrokerV.Results.Strings[0];
-    end else begin
-      Result := '-1^No result returned';
+    BrokerResults := TStringList.Create;
+    try
+      tCallV(BrokerResults, 'TMG CPRS IMAGING ALERT', [RPCParam, Piece(Info1, '^', 1), Piece(Info1, '^', 2), Piece(Info1, '^', 3), Level, Piece(Info1, '^', 4)]);
+      if BrokerResults.Count > 0 then begin
+        Result := BrokerResults[0];
+      end else begin
+        Result := '-1^No result returned';
+      end;
+    finally
+      BrokerResults.Free;
     end;
+  finally
+    RPCParam.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 
 

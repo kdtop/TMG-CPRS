@@ -38,8 +38,10 @@ function DietAttributes(OI: Integer): string;
 function ExpandedQuantity(Product, Strength: Integer; const Qty: string): string;
 procedure LoadDietParams(var DietParams: TDietParams; ALocation: string);
 procedure AppendTFProducts(Dest: TStrings);
-function SubSetOfDiets(const StartFrom: string; Direction: Integer): TStrings;
-function SubSetOfOPDiets: TStrings;
+//kt //codex original --> function SubSetOfDiets(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfDiets(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function SubSetOfOPDiets: TStrings;
+procedure AppendOPDiets(Dest: TStrings); //kt //codex 11/27/26
 procedure OrderLateTray(NewOrder: TOrder; Meal: Char; const MealTime: string; Bagged: Boolean);
 function IsolationID: string;
 function CurrentIsolation: string;
@@ -61,52 +63,114 @@ var
   uUserHasFHAUTHKey: TUserHasFHAUTHKey;
 
 function DietAttributes(OI: Integer): string;
+var
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWDFH ATTR', [OI]);
-  Result := RPCBrokerV.Results[0];
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original --> CallV('ORWDFH ATTR', [OI]);
+  //kt //codex original --> Result := RPCBrokerV.Results[0];
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWDFH ATTR', [OI]);
+    Result := BrokerResults[0];
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure LoadDietParams(var DietParams: TDietParams; ALocation: string);
+var
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWDFH PARAM', [Patient.DFN, ALocation]);
-  with RPCBrokerV, DietParams do
-  begin
-    if Results.Count > 0 then
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWDFH PARAM', [Patient.DFN, ALocation]);
+  //kt //codex original -->   with RPCBrokerV, DietParams do
+  //kt //codex original -->   begin
+  //kt //codex original -->     if Results.Count > 0 then
+  //kt //codex original -->     begin
+  //kt //codex original -->       BTimes := Pieces(Results[0], U,  1,  6);
+  //kt //codex original -->       NTimes := Pieces(Results[0], U,  7, 12);
+  //kt //codex original -->       ETimes := Pieces(Results[0], U, 13, 18);
+  //kt //codex original -->     end;
+  //kt //codex original -->     if Results.Count > 1 then
+  //kt //codex original -->     begin
+  //kt //codex original -->       Alarms := Pieces(Results[1], U, 1, 6);
+  //kt //codex original -->       Bagged := Piece(Results[1], U, 10) = 'Y';
+  //kt //codex original -->     end;
+  //kt //codex original -->     if Results.Count > 2 then
+  //kt //codex original -->     begin
+  //kt //codex original -->       Tray      := Pos('T', Results[2]) > 0;
+  //kt //codex original -->       Cafeteria := Pos('C', Results[2]) > 0;
+  //kt //codex original -->       DiningRm  := Pos('D', Results[2]) > 0;
+  //kt //codex original -->       RegIEN    := StrToIntDef(Piece(Results[2], U, 2), 0);
+  //kt //codex original -->       NPOIEN    := StrToIntDef(Piece(Results[2], U, 3), 0);
+  //kt //codex original -->       EarlyIEN  := Piece(Results[2], U, 4);
+  //kt //codex original -->       LateIEN   := Piece(Results[2], U, 5);
+  //kt //codex original -->       CurTF     := Piece(Results[2], U, 6);
+  //kt //codex original -->     end;
+  //kt //codex original -->     if (not Tray) and (not Cafeteria) and (not DiningRm) then Tray := True;
+  //kt //codex original -->     if Results.Count > 3 then
+  //kt //codex original -->       OPMaxDays := StrToIntDef(Results[3], 30)
+  //kt //codex original -->     else
+  //kt //codex original -->       OPMaxDays := 30;
+  //kt //codex original -->     if Results.Count > 4 then
+  //kt //codex original -->       OPDefaultDiet := StrToIntDef(Results[4], 0)
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWDFH PARAM', [Patient.DFN, ALocation]);
+    with DietParams do
     begin
-      BTimes := Pieces(Results[0], U,  1,  6);
-      NTimes := Pieces(Results[0], U,  7, 12);
-      ETimes := Pieces(Results[0], U, 13, 18);
+      if BrokerResults.Count > 0 then begin
+        BTimes := Pieces(BrokerResults[0], U,  1,  6);
+        NTimes := Pieces(BrokerResults[0], U,  7, 12);
+        ETimes := Pieces(BrokerResults[0], U, 13, 18);
+      end;
+      if BrokerResults.Count > 1 then begin
+        Alarms := Pieces(BrokerResults[1], U, 1, 6);
+        Bagged := Piece(BrokerResults[1], U, 10) = 'Y';
+      end;
+      if BrokerResults.Count > 2 then begin
+        Tray      := Pos('T', BrokerResults[2]) > 0;
+        Cafeteria := Pos('C', BrokerResults[2]) > 0;
+        DiningRm  := Pos('D', BrokerResults[2]) > 0;
+        RegIEN    := StrToIntDef(Piece(BrokerResults[2], U, 2), 0);
+        NPOIEN    := StrToIntDef(Piece(BrokerResults[2], U, 3), 0);
+        EarlyIEN  := Piece(BrokerResults[2], U, 4);
+        LateIEN   := Piece(BrokerResults[2], U, 5);
+        CurTF     := Piece(BrokerResults[2], U, 6);
+      end;
+      if (not Tray) and (not Cafeteria) and (not DiningRm) then begin
+        Tray := True;
+      end;
+      if BrokerResults.Count > 3 then begin
+        OPMaxDays := StrToIntDef(BrokerResults[3], 30);
+      end else begin
+        OPMaxDays := 30;
+      end;
+      if BrokerResults.Count > 4 then begin
+        OPDefaultDiet := StrToIntDef(BrokerResults[4], 0);
+      end;
     end;
-    if Results.Count > 1 then
-    begin
-      Alarms := Pieces(Results[1], U, 1, 6);
-      Bagged := Piece(Results[1], U, 10) = 'Y';
-    end;
-    if Results.Count > 2 then
-    begin
-      Tray      := Pos('T', Results[2]) > 0;
-      Cafeteria := Pos('C', Results[2]) > 0;
-      DiningRm  := Pos('D', Results[2]) > 0;
-      RegIEN    := StrToIntDef(Piece(Results[2], U, 2), 0);
-      NPOIEN    := StrToIntDef(Piece(Results[2], U, 3), 0);
-      EarlyIEN  := Piece(Results[2], U, 4);
-      LateIEN   := Piece(Results[2], U, 5);
-      CurTF     := Piece(Results[2], U, 6);
-    end;
-    if (not Tray) and (not Cafeteria) and (not DiningRm) then Tray := True;
-    if Results.Count > 3 then
-      OPMaxDays := StrToIntDef(Results[3], 30)
-    else
-      OPMaxDays := 30;
-    if Results.Count > 4 then
-      OPDefaultDiet := StrToIntDef(Results[4], 0)
-  end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function CurrentDietText: string;
+var
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWDFH TXT', [Patient.DFN]);
-  Result := RPCBrokerV.Results.Text;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original --> CallV('ORWDFH TXT', [Patient.DFN]);
+  //kt //codex original --> Result := RPCBrokerV.Results.Text;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWDFH TXT', [Patient.DFN]);
+    Result := BrokerResults.Text;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function CurrentTFText(const IENStr: string): string;
@@ -114,9 +178,19 @@ begin
 end;
 
 procedure AppendTFProducts(Dest: TStrings);
+var
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWDFH TFPROD', [nil]);
-  FastAddStrings(RPCBrokerV.Results, Dest);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original --> CallV('ORWDFH TFPROD', [nil]);
+  //kt //codex original --> FastAddStrings(RPCBrokerV.Results, Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWDFH TFPROD', [nil]);
+    FastAddStrings(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function ExpandedQuantity(Product, Strength: Integer; const Qty: string): string;
@@ -126,26 +200,56 @@ begin
   Result := sCallV('ORWDFH QTY2CC', [Product, Strength, Qty]);
 end;
 
-function SubSetOfDiets(const StartFrom: string; Direction: Integer): TStrings;
-{ returns a pointer to a list of orderable items matching an S.xxx cross reference (for use in
-  a long list box) -  The return value is  a pointer to RPCBrokerV.Results, so the data must
-  be used BEFORE the next broker call! }
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfDiets(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> { returns a pointer to a list of orderable items matching an S.xxx cross reference (for use in
+//kt //codex original -->   a long list box) -  The return value is  a pointer to RPCBrokerV.Results, so the data must
+//kt //codex original -->   be used BEFORE the next broker call! }
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWDFH DIETS', [StartFrom, Direction]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubSetOfDiets(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORWDFH DIETS', [StartFrom, Direction]);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORWDFH DIETS', [StartFrom, Direction]);
+end; //kt //codex 11/27/26 -- end mod --
 
-function SubSetOfOPDiets: TStrings;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfOPDiets: TStrings;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWDFH OPDIETS', [nil]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure AppendOPDiets(Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
+var
+  BrokerResults: TStringList;
 begin
-  CallV('ORWDFH OPDIETS', [nil]);
-  Result := RPCBrokerV.Results;
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWDFH OPDIETS', [nil]);
+    FastAddStrings(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure OrderLateTray(NewOrder: TOrder; Meal: Char; const MealTime: string; Bagged: Boolean);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWDFH ADDLATE', [Patient.DFN, Encounter.Provider, Encounter.Location, Meal, MealTime, Bagged]);
+//kt //codex original -->   SetOrderFromResults(NewOrder);
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  CallV('ORWDFH ADDLATE', [Patient.DFN, Encounter.Provider, Encounter.Location, Meal, MealTime, Bagged]);
-  SetOrderFromResults(NewOrder);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWDFH ADDLATE', [Patient.DFN, Encounter.Provider, Encounter.Location, Meal, MealTime, Bagged]);
+    SetOrderFromResults(NewOrder, BrokerResults);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function IsolationID: string;
 begin
@@ -159,14 +263,16 @@ end;
 
 procedure LoadIsolations(Dest: TStrings);
 begin
-  CallV('ORWDFH ISOLIST', [nil]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWDFH ISOLIST', [nil]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWDFH ISOLIST', [nil]); //kt //codex 11/27/26
 end;
 
 procedure LoadDietQuickList(Dest: TStrings; const GroupID: string);
 begin
-  CallV('ORWDXQ GETQLST', [GroupID, 'Q']);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWDXQ GETQLST', [GroupID, 'Q']);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWDXQ GETQLST', [GroupID, 'Q']); //kt //codex 11/27/26
 end;
 
 function DietDialogType(GroupIEN: Integer): Char;
@@ -202,8 +308,9 @@ end;
 
 procedure GetCurrentRecurringOPMeals(Dest: TStrings; MealType: string = '');
 begin
-  CallV('ORWDFH CURRENT MEALS', [Patient.DFN, MealType]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWDFH CURRENT MEALS', [Patient.DFN, MealType]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWDFH CURRENT MEALS', [Patient.DFN, MealType]); //kt //codex 11/27/26
   MixedCaseList(Dest);
 end;
 

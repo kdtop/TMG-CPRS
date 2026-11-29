@@ -591,7 +591,7 @@ type
     procedure InsertNamedImage(FName: string);                                          //kt 9/11
     //kt 8/19/21 function HTMLResize(ImageFName:string) : string;                       //kt 9/11
     function ProcessNote(Lines : TStrings;NoteIEN: String): TStrings;                   //kt 4/13
-    function ViewTOC(Lines : TStringList): TStrings;                                    //TMG 1/23/24
+    //kt //codex original --> function ViewTOC(Lines : TStringList): TStrings;                                    //TMG 1/23/24
     procedure SortBtnGroupClick(GroupBy : string);                                      //kt 3/14
     procedure SetSortBtnGroupDisplay(GroupBy : string);                                 //kt 3/14
     procedure DoHideTitle;                                                              //kt 5/14
@@ -3157,37 +3157,74 @@ begin
 end;
 
 procedure TfrmNotes.RunMacro(Sender:TObject);
-var ProcessedNote : TStrings;  //pointer to other objects
-    OriginalNote : TStringList;
-    Selection,SelText : string;
-    ErrMsg:string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var ProcessedNote : TStrings;  //pointer to other objects
+//kt //codex original -->     OriginalNote : TStringList;
+//kt //codex original -->     Selection,SelText : string;
+//kt //codex original -->     ErrMsg:string;
+//kt //codex original --> begin
+//kt //codex original -->   inherited;
+//kt //codex original -->   if not boolAutosaving then DoAutoSave;      //elh added 1/15/18
+//kt //codex original -->   //What call will properly save text for Processing Note????
+//kt //codex original -->   OriginalNote := TStringList.Create;
+//kt //codex original -->   if (vmHTML in FViewMode) then begin
+//kt //codex original -->     SplitHTMLToArray(WrapHTML(GetEditorHTMLText), OriginalNote);
+//kt //codex original -->     //breaks image paths - should not be necessary HTMLTools.InsertSubs(OriginalNote);
+//kt //codex original -->     if HTMLEditor.SelText<>'' then begin
+//kt //codex original -->       Selection := '1';
+//kt //codex original -->       SelText := HTMLEditor.SelText;
+//kt //codex original -->     end else begin
+//kt //codex original -->       Selection := '0';
+//kt //codex original -->       SelText := '';
+//kt //codex original -->     end;
+//kt //codex original -->     ProcessedNote := TMGTIUResolveMacro(inttostr(TMenuItem(Sender).Tag),GetCurrentNoteIEN, OriginalNote, SelText,Selection, ErrMsg);
+//kt //codex original -->     if ErrMsg<>'' then begin
+//kt //codex original -->       messagedlg('Error with macro'+#13#10+ErrMsg,mtError,[mbOk],0);
+//kt //codex original -->     end else begin
+//kt //codex original -->       if Selection='1' then
+//kt //codex original -->         HtmlEditor.SelText := ProcessedNote.Text
+//kt //codex original -->       else
+//kt //codex original -->         HtmlEditor.HTMLText := ProcessedNote.Text;
+//kt //codex original -->       GLOBAL_HTMLTemplateDialogsMgr.SyncFromHTMLDocument(HtmlEditor); //later I can embed this functionality in THtmlObj
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  OriginalNote: TStringList;
+  Selection, SelText, ErrMsg: string;
 begin
   inherited;
-  if not boolAutosaving then DoAutoSave;      //elh added 1/15/18
-  //What call will properly save text for Processing Note????
+  if not boolAutosaving then begin
+    DoAutoSave;
+  end;
+  if not (vmHTML in FViewMode) then begin
+    Exit;
+  end;
   OriginalNote := TStringList.Create;
-  if (vmHTML in FViewMode) then begin
+  try
     SplitHTMLToArray(WrapHTML(GetEditorHTMLText), OriginalNote);
-    //breaks image paths - should not be necessary HTMLTools.InsertSubs(OriginalNote);
-    if HTMLEditor.SelText<>'' then begin
+    if HTMLEditor.SelText <> '' then begin
       Selection := '1';
       SelText := HTMLEditor.SelText;
     end else begin
       Selection := '0';
       SelText := '';
     end;
-    ProcessedNote := TMGTIUResolveMacro(inttostr(TMenuItem(Sender).Tag),GetCurrentNoteIEN, OriginalNote, SelText,Selection, ErrMsg);
-    if ErrMsg<>'' then begin
-      messagedlg('Error with macro'+#13#10+ErrMsg,mtError,[mbOk],0);
+    TMGTIUResolveMacro(IntToStr(TMenuItem(Sender).Tag), GetCurrentNoteIEN, OriginalNote, SelText, Selection, ErrMsg);
+    if ErrMsg <> '' then begin
+      MessageDlg('Error with macro' + CRLF + ErrMsg, mtError, [mbOK], 0);
     end else begin
-      if Selection='1' then
-        HtmlEditor.SelText := ProcessedNote.Text
-      else
-        HtmlEditor.HTMLText := ProcessedNote.Text;
-      GLOBAL_HTMLTemplateDialogsMgr.SyncFromHTMLDocument(HtmlEditor); //later I can embed this functionality in THtmlObj
+      if Selection = '1' then begin
+        HtmlEditor.SelText := OriginalNote.Text;
+      end else begin
+        HtmlEditor.HTMLText := OriginalNote.Text;
+      end;
+      GLOBAL_HTMLTemplateDialogsMgr.SyncFromHTMLDocument(HtmlEditor);
     end;
+  finally
+    OriginalNote.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure TfrmNotes.HandleInsertDate(Sender: TObject);  //kt
 begin
@@ -5196,8 +5233,16 @@ begin
     Exit;
   end;
   if not LockConsultRequestAndNote(NoteIEN) then Exit;
-  Exclusions := GetCurrentSigners(NoteIEN);
-  SelectAdditionalSigners(Font.Size, NoteIEN, SigAction, Exclusions, SignerList, CT_NOTES, ARefDate);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   Exclusions := GetCurrentSigners(NoteIEN);
+  //kt //codex original -->   SelectAdditionalSigners(Font.Size, NoteIEN, SigAction, Exclusions, SignerList, CT_NOTES, ARefDate);
+  Exclusions := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    GetCurrentSigners(NoteIEN, Exclusions);
+    SelectAdditionalSigners(Font.Size, NoteIEN, SigAction, Exclusions, SignerList, CT_NOTES, ARefDate);
+  finally
+    Exclusions.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   with SignerList do begin
     case SigAction of
       SG_ADDITIONAL:  if Changed and (Signers <> nil) and (Signers.Count > 0) then
@@ -5720,8 +5765,9 @@ begin
               noteId := PieceAsIntDef(FDocList.Strings[x], '^', 1, -1); //kt //codex 8/18/26
               if (noteId = INVALID_ID) or (noteId = INFO_ID) then
                 Continue;
-              CallV('TIU GET RECORD TEXT', [IntToStr(noteId)]); //kt //codex 8/18/26
-              FastAssign(RPCBrokerV.Results, Dest);
+              //kt //codex original --> CallV('TIU GET RECORD TEXT', [IntToStr(noteId)]); //kt //codex 8/18/26
+              //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+              tCallV(Dest, 'TIU GET RECORD TEXT', [IntToStr(noteId)]); //kt //codex 11/28/26
               if Dest.Count > 0 then begin
                 for xx := 0 to Dest.Count-1 do begin
                   //Dest.Strings[xx] := StringReplace(Dest.Strings[xx],'#13',' ',[rfReplaceAll, rfIgnoreCase]);
@@ -6961,7 +7007,10 @@ begin
   end else begin
     OriginalNote.Assign(memNewNote.Lines);
     ProcessedNote := ProcessNote(OriginalNote,GetCurrentNoteIEN);
-    memNewNote.Lines.Assign(ProcessedNote);
+    //kt //codex original --> memNewNote.Lines.Assign(ProcessedNote);
+    if Assigned(ProcessedNote) then begin //kt //codex 11/27/26 -- begin mod --
+      memNewNote.Lines.Assign(ProcessedNote);
+    end; //kt //codex 11/27/26 -- end mod --
   end;
   OriginalNote.Free;
 end;
@@ -6974,7 +7023,9 @@ begin
   Result := nil;
   if MessageDlg('Are you sure you want to process this note?'+#13#10+
                 'This cannot be undone.', mtConfirmation,[mbYes,mbNo],0) <> mrYes then exit;
-  Result := TMGProcessNote(Lines, NoteIEN, ErrStr);
+  //kt //codex original --> Result := TMGProcessNote(Lines, NoteIEN, ErrStr);
+  TMGProcessNote(Lines, NoteIEN, ErrStr); //kt //codex 11/27/26
+  Result := Lines; //kt //codex 11/27/26
   if ErrStr <> '' then MessageDlg('Error Processing Note: ' + ErrStr, mtError, [mbOK],0);
 end;
 
@@ -8047,33 +8098,43 @@ begin
 end;
 
 function TfrmNotes.PreFetchThisTOC():string;
-var OriginalNote : TStringList;
-    FetchedTOC : TStrings;
-    CurrentNoteIEN: string;
-    intValue : integer;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var OriginalNote : TStringList;
+//kt //codex original -->     FetchedTOC : TStrings;
+//kt //codex original -->     CurrentNoteIEN: string;
+//kt //codex original -->     intValue : integer;
+//kt //codex original --> begin
+//kt //codex original -->     CurrentNoteIEN := GetCurrentNoteIEN;
+//kt //codex original -->     if TryStrToInt(CurrentNoteIEN,intValue) = False then exit;   //If doc doesn't have an IEN
+//kt //codex original -->     //FetchedTOC := TStringList.Create;
+//kt //codex original -->     OriginalNote := TStringList.Create;
+//kt //codex original -->     if not (vmEdit in FViewMode) then begin
+//kt //codex original -->       SplitHTMLToArray(WrapHTML(HTMLViewer.HTMLText), OriginalNote);
+//kt //codex original -->     end else begin
+//kt //codex original -->       SplitHTMLToArray(WrapHTML(GetEditorHTMLText), OriginalNote);
+//kt //codex original -->     end;
+//kt //codex original -->     FetchedTOC := ViewTOC(OriginalNote);
+//kt //codex original -->     Result := UniqueCacheFName(CurrentNoteIEN+'.html');
+//kt //codex original -->     FetchedTOC.SaveToFile(Result);
+//kt //codex original -->     OriginalNote.Free;
+//kt //codex original -->     //FetchedTOC.Free;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  NoteIEN: Integer;
 begin
-    CurrentNoteIEN := GetCurrentNoteIEN;
-    if TryStrToInt(CurrentNoteIEN,intValue) = False then exit;   //If doc doesn't have an IEN
-    //FetchedTOC := TStringList.Create;
-    OriginalNote := TStringList.Create;
-    if not (vmEdit in FViewMode) then begin
-      SplitHTMLToArray(WrapHTML(HTMLViewer.HTMLText), OriginalNote);
-    end else begin
-      SplitHTMLToArray(WrapHTML(GetEditorHTMLText), OriginalNote);
-    end;
-    FetchedTOC := ViewTOC(OriginalNote);
-    Result := UniqueCacheFName(CurrentNoteIEN+'.html');
-    FetchedTOC.SaveToFile(Result);
-    OriginalNote.Free;
-    //FetchedTOC.Free;
-end;
+  Result := '';
+  if not TryStrToInt(GetCurrentNoteIEN, NoteIEN) then begin
+    Exit;
+  end;
+  Result := RefreshTOC();
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure TfrmNotes.ViewThisTocClick(Sender: TObject);
 //kt added entire function    5/1/13
-var TOCNote : TStrings;  //pointer to other objects
-    OriginalNote : TStringList;
-    TempFile: string;
-    var
+//kt //codex original --> var TOCNote : TStrings;  //pointer to other objects
+    //kt //codex original --> OriginalNote : TStringList;
+var TempFile: string; //kt //codex 11/27/26
+    //kt //codex original --> var
     (* MoveTo:string; *)
     ControlScreenPos,ControlPanelPos : TPoint;
     ScreenWidth: Integer;
@@ -8083,21 +8144,27 @@ begin
   // EDDIE NOTES: Add a button to top, this opens the TOC box... align to right hand side of CPRS
   //    Always on top
   //  Serverside all FOLLOW UP APPT to search, test PE section, A&P section
-  TempFile := UniqueCacheFName(GetCurrentNoteIEN+'.html');
-  if (PrefetchTOC=True)and(FetchedFileName<>'')and(not (vmEdit in FViewMode)) then begin
-     //FetchedTOC.SaveToFile(TempFile);
-     TempFile := FetchedFileName;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   TempFile := UniqueCacheFName(GetCurrentNoteIEN+'.html');
+  //kt //codex original -->   if (PrefetchTOC=True)and(FetchedFileName<>'')and(not (vmEdit in FViewMode)) then begin
+  //kt //codex original -->      //FetchedTOC.SaveToFile(TempFile);
+  //kt //codex original -->      TempFile := FetchedFileName;
+  //kt //codex original -->   end else begin
+  //kt //codex original -->      OriginalNote := TStringList.Create;
+  //kt //codex original -->     if not (vmEdit in FViewMode) then begin
+  //kt //codex original -->       SplitHTMLToArray(WrapHTML(HTMLViewer.HTMLText), OriginalNote);
+  //kt //codex original -->     end else begin
+  //kt //codex original -->       SplitHTMLToArray(WrapHTML(GetEditorHTMLText), OriginalNote);
+  //kt //codex original -->     end;
+  //kt //codex original -->     TOCNote := ViewTOC(OriginalNote);
+  //kt //codex original -->     TOCNote.SaveToFile(TempFile);
+  //kt //codex original -->     OriginalNote.Free;
+  //kt //codex original -->   end;
+  if PrefetchTOC and (FetchedFileName <> '') and not (vmEdit in FViewMode) then begin //kt //codex 11/27/26 -- begin mod --
+    TempFile := FetchedFileName;
   end else begin
-     OriginalNote := TStringList.Create;
-    if not (vmEdit in FViewMode) then begin
-      SplitHTMLToArray(WrapHTML(HTMLViewer.HTMLText), OriginalNote);
-    end else begin
-      SplitHTMLToArray(WrapHTML(GetEditorHTMLText), OriginalNote);
-    end;
-    TOCNote := ViewTOC(OriginalNote);
-    TOCNote.SaveToFile(TempFile);
-    OriginalNote.Free;
-  end;
+    TempFile := RefreshTOC();
+  end; //kt //codex 11/27/26 -- end mod --
 
   frmNoteTOC := TfrmNoteTOC.create(nil);
   ControlScreenPos := frmNotes.ClientToScreen(Point(0,0));
@@ -8132,23 +8199,47 @@ end;
 
 function TfrmNotes.RefreshTOC():string;
 //This function will refresh the TOC and pass back the file name to TOC form
-var TOCNote : TStrings;  //pointer to other objects
-    OriginalNote : TStringList;
-    TempFile: string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var TOCNote : TStrings;  //pointer to other objects
+//kt //codex original -->     OriginalNote : TStringList;
+//kt //codex original -->     TempFile: string;
+//kt //codex original --> begin
+//kt //codex original -->   inherited;
+//kt //codex original -->   TempFile := UniqueCacheFName(GetCurrentNoteIEN+'.html');
+//kt //codex original -->   OriginalNote := TStringList.Create;
+//kt //codex original -->   if not (vmEdit in FViewMode) then begin
+//kt //codex original -->     SplitHTMLToArray(WrapHTML(HTMLViewer.HTMLText), OriginalNote);
+//kt //codex original -->   end else begin
+//kt //codex original -->     SplitHTMLToArray(WrapHTML(GetEditorHTMLText), OriginalNote);
+//kt //codex original -->   end;
+//kt //codex original -->   TOCNote := ViewTOC(OriginalNote);
+//kt //codex original -->   TOCNote.SaveToFile(TempFile);
+//kt //codex original -->   OriginalNote.Free;
+//kt //codex original -->   result := TempFile;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  NoteLines: TStringList;
+  TempFile, ErrStr: string;
 begin
   inherited;
-  TempFile := UniqueCacheFName(GetCurrentNoteIEN+'.html');
-  OriginalNote := TStringList.Create;
-  if not (vmEdit in FViewMode) then begin
-    SplitHTMLToArray(WrapHTML(HTMLViewer.HTMLText), OriginalNote);
-  end else begin
-    SplitHTMLToArray(WrapHTML(GetEditorHTMLText), OriginalNote);
+  TempFile := UniqueCacheFName(GetCurrentNoteIEN + '.html');
+  NoteLines := TStringList.Create;
+  try
+    if not (vmEdit in FViewMode) then begin
+      SplitHTMLToArray(WrapHTML(HTMLViewer.HTMLText), NoteLines);
+    end else begin
+      SplitHTMLToArray(WrapHTML(GetEditorHTMLText), NoteLines);
+    end;
+    rTIU.ViewTOC(NoteLines, ErrStr);
+    if ErrStr <> '' then begin
+      MessageDlg('Error Processing Note: ' + ErrStr, mtError, [mbOK], 0);
+    end;
+    NoteLines.SaveToFile(TempFile);
+  finally
+    NoteLines.Free;
   end;
-  TOCNote := ViewTOC(OriginalNote);
-  TOCNote.SaveToFile(TempFile);
-  OriginalNote.Free;
-  result := TempFile;
-end;
+  Result := TempFile;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure TfrmNotes.JumpToText(TextToFind:string);
     function FindTextInWebBrowser(WebBrowser: TWebBrowser; const Text: string):boolean;
@@ -8210,33 +8301,34 @@ begin
   Result := vmEdit in FViewMode;
 end;
 
-function TfrmNotes.ViewTOC(Lines : TStringList): TStrings;
-//TMG added entire function    1/23/24
-//   This function will send the entire note to the server and it will return
-//   a Table of Contents for easily jumping to sections
-var
-  RPCResult : string;
-  i : integer;
-begin
-    RPCBrokerV.remoteprocedure := 'TMG CPRS GET NOTE TOC';
-    RPCBrokerV.Param[0].Value := '.X';  // not used
-    RPCBrokerV.param[0].ptype := list;
-    RPCBrokerV.Param[0].Mult['"DFN"'] := Patient.DFN;
-    for i := 0 to Lines.Count-1 do begin
-      RPCBrokerV.Param[0].Mult['"TEXT",' + IntToStr(i+1)] := Lines.Strings[i];
-    end;
-    CallBroker;
-    RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-    if piece(RPCResult,'^',1)='-1' then begin
-      //error - return original note
-      MessageDlg('Error Processing Note: ' + Piece(RPCResult,'^',2),mtError,[mbOK],0);
-      Result := Lines;
-    end else begin
-      //success - return result
-      RPCBrokerV.Results.Delete(0);
-      Result := RPCBrokerV.Results;
-    end;
-end;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function TfrmNotes.ViewTOC(Lines : TStringList): TStrings;
+//kt //codex original --> //TMG added entire function    1/23/24
+//kt //codex original --> //   This function will send the entire note to the server and it will return
+//kt //codex original --> //   a Table of Contents for easily jumping to sections
+//kt //codex original --> var
+//kt //codex original -->   RPCResult : string;
+//kt //codex original -->   i : integer;
+//kt //codex original --> begin
+//kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG CPRS GET NOTE TOC';
+//kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';  // not used
+//kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+//kt //codex original -->     RPCBrokerV.Param[0].Mult['"DFN"'] := Patient.DFN;
+//kt //codex original -->     for i := 0 to Lines.Count-1 do begin
+//kt //codex original -->       RPCBrokerV.Param[0].Mult['"TEXT",' + IntToStr(i+1)] := Lines.Strings[i];
+//kt //codex original -->     end;
+//kt //codex original -->     CallBroker;
+//kt //codex original -->     RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+//kt //codex original -->     if piece(RPCResult,'^',1)='-1' then begin
+//kt //codex original -->       //error - return original note
+//kt //codex original -->       MessageDlg('Error Processing Note: ' + Piece(RPCResult,'^',2),mtError,[mbOK],0);
+//kt //codex original -->       Result := Lines;
+//kt //codex original -->     end else begin
+//kt //codex original -->       //success - return result
+//kt //codex original -->       RPCBrokerV.Results.Delete(0);
+//kt //codex original -->       Result := RPCBrokerV.Results;
+//kt //codex original -->     end;
+//kt //codex original --> end;
 
 procedure TfrmNotes.ViewWindowsMessages1Click(Sender: TObject);
 //kt added 8/16  -- debugging tool

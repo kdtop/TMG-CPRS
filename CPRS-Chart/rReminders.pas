@@ -10,22 +10,33 @@ type
   DllFound: boolean;
 end;
 
-procedure GetCurrentReminders;
+//kt //codex original --> procedure GetCurrentReminders;
+procedure GetCurrentReminders(Dest: TStrings); //kt //codex 11/28/26
 procedure GetOtherReminders(Dest: TStrings);
-procedure EvaluateReminders(RemList: TStringList);
+//kt //codex original --> procedure EvaluateReminders(RemList: TStringList);
+procedure EvaluateReminders(RemList, Dest: TStrings); //kt //codex 11/27/26
 function EvaluateReminder(IEN: string): string;
-procedure GetEducationTopicsForReminder(ReminderID: integer);
-procedure GetEducationSubtopics(TopicID: integer);
-procedure GetReminderWebPages(ReminderID: string);
-function DetailReminder(IEN: Integer): TStrings;
-function ReminderInquiry(IEN: Integer): TStrings;
-function EducationTopicDetail(IEN: Integer): TStrings;
-function GetDialogInfo(IEN: string; RemIEN: boolean): TStrings;
-function GetDialogPrompts(IEN: string; Historical: boolean; FindingType: string): TStrings;
+//kt //codex original --> procedure GetEducationTopicsForReminder(ReminderID: integer);
+procedure GetEducationTopicsForReminder(ReminderID: integer; Dest: TStrings); //kt //codex 11/28/26
+//kt //codex original --> procedure GetEducationSubtopics(TopicID: integer);
+procedure GetEducationSubtopics(TopicID: integer; Dest: TStrings); //kt //codex 11/28/26
+//kt //codex original --> procedure GetReminderWebPages(ReminderID: string);
+procedure GetReminderWebPages(ReminderID: string; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function DetailReminder(IEN: Integer): TStrings;
+procedure DetailReminder(IEN: Integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function ReminderInquiry(IEN: Integer): TStrings;
+procedure ReminderInquiry(IEN: Integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function EducationTopicDetail(IEN: Integer): TStrings;
+procedure EducationTopicDetail(IEN: Integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function GetDialogInfo(IEN: string; RemIEN: boolean): TStrings;
+procedure GetDialogInfo(IEN: string; RemIEN: boolean; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function GetDialogPrompts(IEN: string; Historical: boolean; FindingType: string): TStrings;
+procedure GetDialogPrompts(IEN: string; Historical: boolean; FindingType: string; Dest: TStrings); //kt //codex 11/27/26
 procedure GetDialogStatus(AList: TStringList);
 function GetRemindersActive: boolean;
 function GetProgressNoteHeader: string;
-function LoadMentalHealthTest(TestName: string): TStrings;
+//kt //codex original --> function LoadMentalHealthTest(TestName: string): TStrings;
+procedure LoadMentalHealthTest(TestName: string; Dest: TStrings); //kt //codex 11/27/26
 procedure MentalHealthTestResults(var AText: string; const DlgIEN: string; const TestName:
                                   string; const AProvider: Int64; const Answers: string);
 procedure SaveMentalHealthTest(const TestName: string; ADate: TFMDateTime;
@@ -41,10 +52,13 @@ function InsertRemTextAtCursor: boolean;
 
 function NewRemCoverSheetListActive: boolean;
 function CanEditAllRemCoverSheetLists: boolean;
-function GetCoverSheetLevelData(ALevel, AClass: string): TStrings;
+//kt //codex original --> function GetCoverSheetLevelData(ALevel, AClass: string): TStrings;
+procedure GetCoverSheetLevelData(ALevel, AClass: string; Dest: TStrings); //kt //codex 11/27/26
 procedure SetCoverSheetLevelData(ALevel, AClass: string; Data: TStrings);
-function GetCategoryItems(CatIEN: integer): TStrings;
-function GetAllRemindersAndCategories: TStrings;
+//kt //codex original --> function GetCategoryItems(CatIEN: integer): TStrings;
+procedure GetCategoryItems(CatIEN: integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function GetAllRemindersAndCategories: TStrings;
+procedure GetAllRemindersAndCategories(Dest: TStrings); //kt //codex 11/27/26
 function VerifyMentalHealthTestComplete(TestName, Answers: string): String;
 function MHDLLFound: boolean;
 function UsedMHDllRPC: boolean;
@@ -65,129 +79,243 @@ var
   uCanEditAllCoverSheetLists: integer = -1;
   MHDLL: TMHDllFound;
 
-procedure GetCurrentReminders;
+//kt //codex original --> procedure GetCurrentReminders;
+procedure GetCurrentReminders(Dest: TStrings); //kt //codex 11/28/26
 begin
-  CallV('ORQQPXRM REMINDERS UNEVALUATED', [Patient.DFN, Encounter.Location]);
+  //kt //codex original --> CallV('ORQQPXRM REMINDERS UNEVALUATED', [Patient.DFN, Encounter.Location]);
+  tCallV(Dest, 'ORQQPXRM REMINDERS UNEVALUATED', [Patient.DFN, Encounter.Location]); //kt //codex 11/28/26
 end;
 
 procedure GetOtherReminders(Dest: TStrings);
 begin
-  CallV('ORQQPXRM REMINDER CATEGORIES', [Patient.DFN, Encounter.Location]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORQQPXRM REMINDER CATEGORIES', [Patient.DFN, Encounter.Location]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORQQPXRM REMINDER CATEGORIES', [Patient.DFN, Encounter.Location]); //kt //codex 11/27/26
 end;
 
-procedure EvaluateReminders(RemList: TStringList);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure EvaluateReminders(RemList: TStringList);
+//kt //codex original --> var
+//kt //codex original -->   i: integer;
+//kt //codex original -->
+//kt //codex original --> begin
+//kt //codex original -->   with RPCBrokerV do
+//kt //codex original -->   begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'ORQQPXRM REMINDER EVALUATION';
+//kt //codex original -->     Param[0].PType := literal;
+//kt //codex original -->     Param[0].Value := Patient.DFN;
+//kt //codex original -->     Param[1].PType := list;
+//kt //codex original -->     for i := 0 to RemList.Count-1 do
+//kt //codex original -->       Param[1].Mult[IntToStr(i+1)] := Piece(RemList[i],U,1);
+//kt //codex original -->     CallBroker;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+procedure EvaluateReminders(RemList, Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 var
-  i: integer;
-
+  RPCParam: TParamRecord;
+  i: Integer;
 begin
-  with RPCBrokerV do
-  begin
-    ClearParameters := True;
-    RemoteProcedure := 'ORQQPXRM REMINDER EVALUATION';
-    Param[0].PType := literal;
-    Param[0].Value := Patient.DFN;
-    Param[1].PType := list;
-    for i := 0 to RemList.Count-1 do
-      Param[1].Mult[IntToStr(i+1)] := Piece(RemList[i],U,1);
-    CallBroker;
+  RPCParam := TParamRecord.Create(nil);
+  try
+    RPCParam.PType := list;
+    for i := 0 to RemList.Count - 1 do begin
+      RPCParam.Mult[IntToStr(i + 1)] := Piece(RemList[i], U, 1);
+    end;
+    tCallV(Dest, 'ORQQPXRM REMINDER EVALUATION', [Patient.DFN, RPCParam]);
+  finally
+    RPCParam.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
-function EvaluateReminder(IEN: string): string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function EvaluateReminder(IEN: string): string;
+//kt //codex original --> var
+//kt //codex original -->   TmpSL: TStringList;
+//kt //codex original -->
+//kt //codex original --> begin
+//kt //codex original -->   TmpSL := TStringList.Create;
+//kt //codex original -->   try
+//kt //codex original -->     TmpSL.Add(IEN);
+//kt //codex original -->     EvaluateReminders(TmpSL);
+//kt //codex original -->     if(RPCBrokerV.Results.Count > 0) then
+//kt //codex original -->       Result := RPCBrokerV.Results[0]
+//kt //codex original -->     else
+//kt //codex original -->       Result := IEN;
+//kt //codex original -->   finally
+//kt //codex original -->     TmpSL.Free;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+function EvaluateReminder(IEN: string): string; //kt //codex 11/27/26 -- begin mod --
 var
   TmpSL: TStringList;
-
 begin
   TmpSL := TStringList.Create;
   try
     TmpSL.Add(IEN);
-    EvaluateReminders(TmpSL);
-    if(RPCBrokerV.Results.Count > 0) then
-      Result := RPCBrokerV.Results[0]
-    else
+    EvaluateReminders(TmpSL, TmpSL);
+    if TmpSL.Count > 0 then begin
+      Result := TmpSL[0];
+    end else begin
       Result := IEN;
+    end;
   finally
     TmpSL.Free;
   end;
+end; //kt //codex 11/27/26 -- end mod --
+
+//kt //codex original --> procedure GetEducationTopicsForReminder(ReminderID: integer);
+procedure GetEducationTopicsForReminder(ReminderID: integer; Dest: TStrings); //kt //codex 11/28/26
+begin
+  //kt //codex original --> CallV('ORQQPXRM EDUCATION SUMMARY', [ReminderID]);
+  tCallV(Dest, 'ORQQPXRM EDUCATION SUMMARY', [ReminderID]); //kt //codex 11/28/26
 end;
 
-procedure GetEducationTopicsForReminder(ReminderID: integer);
+//kt //codex original --> procedure GetEducationSubtopics(TopicID: integer);
+procedure GetEducationSubtopics(TopicID: integer; Dest: TStrings); //kt //codex 11/28/26
 begin
-  CallV('ORQQPXRM EDUCATION SUMMARY', [ReminderID]);
+  //kt //codex original --> CallV('ORQQPXRM EDUCATION SUBTOPICS', [TopicID]);
+  tCallV(Dest, 'ORQQPXRM EDUCATION SUBTOPICS', [TopicID]); //kt //codex 11/28/26
 end;
 
-procedure GetEducationSubtopics(TopicID: integer);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure GetReminderWebPages(ReminderID: string);
+//kt //codex original --> begin
+//kt //codex original -->   if(User.WebAccess) then
+//kt //codex original -->     CallV('ORQQPXRM REMINDER WEB', [ReminderID])
+//kt //codex original -->   else
+//kt //codex original -->     RPCBrokerV.ClearParameters := True;
+//kt //codex original --> end;
+procedure GetReminderWebPages(ReminderID: string; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORQQPXRM EDUCATION SUBTOPICS', [TopicID]);
-end;
-
-procedure GetReminderWebPages(ReminderID: string);
-begin
-  if(User.WebAccess) then
-    CallV('ORQQPXRM REMINDER WEB', [ReminderID])
-  else
-    RPCBrokerV.ClearParameters := True;
-end;
-
-function DetailReminder(IEN: Integer): TStrings; // Clinical Maintenance
-begin
-  if InteractiveRemindersActive then
-    CallV('ORQQPXRM REMINDER DETAIL', [Patient.DFN, IEN])
-  else
-    CallV('ORQQPX REMINDER DETAIL', [Patient.DFN, IEN]);
-  Result := RPCBrokerV.Results;
-end;
-
-function ReminderInquiry(IEN: Integer): TStrings;
-begin
-  CallV('ORQQPXRM REMINDER INQUIRY', [IEN]);
-  Result := RPCBrokerV.Results;
-end;
-
-function EducationTopicDetail(IEN: Integer): TStrings;
-begin
-  CallV('ORQQPXRM EDUCATION TOPIC', [IEN]);
-  Result := RPCBrokerV.Results;
-end;
-
-function GetDialogInfo(IEN: string; RemIEN: boolean): TStrings;
-begin
-     if RemIEN then
-        CallV('ORQQPXRM REMINDER DIALOG', [IEN, Patient.DFN])
-     else
-        CallV('PXRM REMINDER DIALOG (TIU)', [IEN, Patient.DFN]);
-     Result := RPCBrokerV.Results;
-end;
-
-function GetDialogPrompts(IEN: string; Historical: boolean; FindingType: string): TStrings;
-begin
-  CallV('ORQQPXRM DIALOG PROMPTS', [IEN, Historical, FindingType]);
-  Result := RPCBrokerV.Results;
-end;
-
-procedure GetDialogStatus(AList: TStringList);
-var
-  i: integer;
-
-begin
-  if(Alist.Count = 0) then exit;
-  with RPCBrokerV do
-  begin
-    ClearParameters := True;
-    RemoteProcedure := 'ORQQPXRM DIALOG ACTIVE';
-    Param[0].PType := list;
-    for i := 0 to AList.Count-1 do
-      Param[0].Mult[AList[i]] := '';
-    CallBroker;
-    FastAssign(Results, AList);
+  if User.WebAccess then begin
+    tCallV(Dest, 'ORQQPXRM REMINDER WEB', [ReminderID]);
+  end else begin
+    Dest.Clear;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
+
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function DetailReminder(IEN: Integer): TStrings; // Clinical Maintenance
+//kt //codex original --> begin
+//kt //codex original -->   if InteractiveRemindersActive then
+//kt //codex original -->     CallV('ORQQPXRM REMINDER DETAIL', [Patient.DFN, IEN])
+//kt //codex original -->   else
+//kt //codex original -->     CallV('ORQQPX REMINDER DETAIL', [Patient.DFN, IEN]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure DetailReminder(IEN: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
+begin
+  if InteractiveRemindersActive then begin
+    tCallV(Dest, 'ORQQPXRM REMINDER DETAIL', [Patient.DFN, IEN]);
+  end else begin
+    tCallV(Dest, 'ORQQPX REMINDER DETAIL', [Patient.DFN, IEN]);
+  end;
+end; //kt //codex 11/27/26 -- end mod --
+
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function ReminderInquiry(IEN: Integer): TStrings;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORQQPXRM REMINDER INQUIRY', [IEN]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure ReminderInquiry(IEN: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
+begin
+  tCallV(Dest, 'ORQQPXRM REMINDER INQUIRY', [IEN]);
+end; //kt //codex 11/27/26 -- end mod --
+
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function EducationTopicDetail(IEN: Integer): TStrings;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORQQPXRM EDUCATION TOPIC', [IEN]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure EducationTopicDetail(IEN: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
+begin
+  tCallV(Dest, 'ORQQPXRM EDUCATION TOPIC', [IEN]);
+end; //kt //codex 11/27/26 -- end mod --
+
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function GetDialogInfo(IEN: string; RemIEN: boolean): TStrings;
+//kt //codex original --> begin
+//kt //codex original -->      if RemIEN then
+//kt //codex original -->         CallV('ORQQPXRM REMINDER DIALOG', [IEN, Patient.DFN])
+//kt //codex original -->      else
+//kt //codex original -->         CallV('PXRM REMINDER DIALOG (TIU)', [IEN, Patient.DFN]);
+//kt //codex original -->      Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure GetDialogInfo(IEN: string; RemIEN: boolean; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
+begin
+  if RemIEN then begin
+    tCallV(Dest, 'ORQQPXRM REMINDER DIALOG', [IEN, Patient.DFN]);
+  end else begin
+    tCallV(Dest, 'PXRM REMINDER DIALOG (TIU)', [IEN, Patient.DFN]);
+  end;
+end; //kt //codex 11/27/26 -- end mod --
+
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function GetDialogPrompts(IEN: string; Historical: boolean; FindingType: string): TStrings;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORQQPXRM DIALOG PROMPTS', [IEN, Historical, FindingType]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure GetDialogPrompts(IEN: string; Historical: boolean; FindingType: string; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
+begin
+  tCallV(Dest, 'ORQQPXRM DIALOG PROMPTS', [IEN, Historical, FindingType]);
+end; //kt //codex 11/27/26 -- end mod --
+
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure GetDialogStatus(AList: TStringList);
+//kt //codex original --> var
+//kt //codex original -->   i: integer;
+//kt //codex original -->
+//kt //codex original --> begin
+//kt //codex original -->   if(Alist.Count = 0) then exit;
+//kt //codex original -->   with RPCBrokerV do
+//kt //codex original -->   begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'ORQQPXRM DIALOG ACTIVE';
+//kt //codex original -->     Param[0].PType := list;
+//kt //codex original -->     for i := 0 to AList.Count-1 do
+//kt //codex original -->       Param[0].Mult[AList[i]] := '';
+//kt //codex original -->     CallBroker;
+//kt //codex original -->     FastAssign(Results, AList);
+//kt //codex original -->   end;
+//kt //codex original --> end;
+procedure GetDialogStatus(AList: TStringList); //kt //codex 11/27/26 -- begin mod --
+var
+  RPCParam: TParamRecord;
+  i: Integer;
+begin
+  if AList.Count = 0 then begin
+    Exit;
+  end;
+  RPCParam := TParamRecord.Create(nil);
+  try
+    RPCParam.PType := list;
+    for i := 0 to AList.Count - 1 do begin
+      RPCParam.Mult[AList[i]] := '';
+    end;
+    tCallV(AList, 'ORQQPXRM DIALOG ACTIVE', [RPCParam]);
+  finally
+    RPCParam.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function GetRemindersActive: boolean;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORQQPX NEW REMINDERS ACTIVE', []);
-  Result := ((RPCBrokerV.Results.Count = 1) and (RPCBrokerV.Results[0] = '1'));
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORQQPX NEW REMINDERS ACTIVE', []);
+  //kt //codex original -->   Result := ((RPCBrokerV.Results.Count = 1) and (RPCBrokerV.Results[0] = '1'));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORQQPX NEW REMINDERS ACTIVE', []);
+    Result := ((BrokerResults.Count = 1) and (BrokerResults[0] = '1'));
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function GetProgressNoteHeader: string;
@@ -195,86 +323,168 @@ begin
   Result := sCallV('ORQQPXRM PROGRESS NOTE HEADER', [Encounter.Location]);
 end;
 
-function LoadMentalHealthTest(TestName: string): TStrings;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function LoadMentalHealthTest(TestName: string): TStrings;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORQQPXRM MENTAL HEALTH', [TestName]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure LoadMentalHealthTest(TestName: string; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORQQPXRM MENTAL HEALTH', [TestName]);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORQQPXRM MENTAL HEALTH', [TestName]);
+end; //kt //codex 11/27/26 -- end mod --
 
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure MentalHealthTestResults(var AText: string; const DlgIEN: string; const TestName:
+//kt //codex original -->                                   string; const AProvider: Int64; const Answers: string);
+//kt //codex original --> var
+//kt //codex original -->   i, R: integer;
+//kt //codex original -->   Ans, tmp: string;
+//kt //codex original -->
+//kt //codex original --> begin
+//kt //codex original -->   with RPCBrokerV do
+//kt //codex original -->   begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'ORQQPXRM MENTAL HEALTH RESULTS';
+//kt //codex original -->     Param[0].PType := literal;
+//kt //codex original -->     Param[0].Value := DlgIEN;
+//kt //codex original -->     Param[1].PType := list;
+//kt //codex original -->     Param[1].Mult['"DFN"'] := Patient.DFN;
+//kt //codex original -->     Param[1].Mult['"CODE"'] := TestName;
+//kt //codex original -->     Param[1].Mult['"ADATE"'] := 'T';
+//kt //codex original -->     Param[1].Mult['"STAFF"'] := IntToStr(AProvider);
+//kt //codex original -->     R := 0;
+//kt //codex original -->     tmp := '';
+//kt //codex original -->     Ans := Answers;
+//kt //codex original -->     repeat
+//kt //codex original -->       tmp := copy(Ans,1,200);
+//kt //codex original -->       delete(Ans,1,200);
+//kt //codex original -->       inc(R);
+//kt //codex original -->       Param[1].Mult['"R' + IntToStr(R) + '"'] := tmp;
+//kt //codex original -->     until(Ans = '');
+//kt //codex original -->     CallBroker;
+//kt //codex original -->     AText := '';
+//kt //codex original -->     for i := 0 to Results.Count-1 do
+//kt //codex original -->     begin
+//kt //codex original -->       tmp := Results[i];
+//kt //codex original -->       if(Piece(tmp,U,1) = '7') then
+//kt //codex original -->       begin
+//kt //codex original -->         if(AText <> '') then
+//kt //codex original -->         begin
+//kt //codex original -->           if(copy(AText, length(AText), 1) = '.') then
+//kt //codex original -->             AText := AText + ' ';
+//kt //codex original -->           AText := AText + ' ';
+//kt //codex original -->         end;
+//kt //codex original -->         AText := AText + Trim(Piece(tmp, U, 2));
+//kt //codex original -->       end;
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original --> end;
 procedure MentalHealthTestResults(var AText: string; const DlgIEN: string; const TestName:
-                                  string; const AProvider: Int64; const Answers: string);
+                                  string; const AProvider: Int64; const Answers: string); //kt //codex 11/27/26 -- begin mod --
 var
   i, R: integer;
   Ans, tmp: string;
-
+  RPCParam: TParamRecord;
+  BrokerResults: TStringList;
 begin
-  with RPCBrokerV do
-  begin
-    ClearParameters := True;
-    RemoteProcedure := 'ORQQPXRM MENTAL HEALTH RESULTS';
-    Param[0].PType := literal;
-    Param[0].Value := DlgIEN;
-    Param[1].PType := list;
-    Param[1].Mult['"DFN"'] := Patient.DFN;
-    Param[1].Mult['"CODE"'] := TestName;
-    Param[1].Mult['"ADATE"'] := 'T';
-    Param[1].Mult['"STAFF"'] := IntToStr(AProvider);
+  RPCParam := TParamRecord.Create(nil);
+  try
+    RPCParam.PType := list;
+    RPCParam.Mult['"DFN"'] := Patient.DFN;
+    RPCParam.Mult['"CODE"'] := TestName;
+    RPCParam.Mult['"ADATE"'] := 'T';
+    RPCParam.Mult['"STAFF"'] := IntToStr(AProvider);
     R := 0;
     tmp := '';
     Ans := Answers;
     repeat
-      tmp := copy(Ans,1,200);
-      delete(Ans,1,200);
-      inc(R);
-      Param[1].Mult['"R' + IntToStr(R) + '"'] := tmp;
-    until(Ans = '');
-    CallBroker;
-    AText := '';
-    for i := 0 to Results.Count-1 do
-    begin
-      tmp := Results[i];
-      if(Piece(tmp,U,1) = '7') then
-      begin
-        if(AText <> '') then
-        begin
-          if(copy(AText, length(AText), 1) = '.') then
+      tmp := Copy(Ans, 1, 200);
+      Delete(Ans, 1, 200);
+      Inc(R);
+      RPCParam.Mult['"R' + IntToStr(R) + '"'] := tmp;
+    until Ans = '';
+    BrokerResults := TStringList.Create;
+    try
+      tCallV(BrokerResults, 'ORQQPXRM MENTAL HEALTH RESULTS', [DlgIEN, RPCParam]);
+      AText := '';
+      for i := 0 to BrokerResults.Count - 1 do begin
+        tmp := BrokerResults[i];
+        if Piece(tmp, U, 1) = '7' then begin
+          if AText <> '' then begin
+            if Copy(AText, Length(AText), 1) = '.' then begin
+              AText := AText + ' ';
+            end;
             AText := AText + ' ';
-          AText := AText + ' ';
+          end;
+          AText := AText + Trim(Piece(tmp, U, 2));
         end;
-        AText := AText + Trim(Piece(tmp, U, 2));
       end;
+    finally
+      BrokerResults.Free;
     end;
+  finally
+    RPCParam.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure SaveMentalHealthTest(const TestName: string; ADate: TFMDateTime;
+//kt //codex original -->                                const AProvider: Int64; const Answers: string);
+//kt //codex original --> var
+//kt //codex original -->   R: integer;
+//kt //codex original -->   Ans, tmp: string;
+//kt //codex original -->
+//kt //codex original --> begin
+//kt //codex original -->   with RPCBrokerV do
+//kt //codex original -->   begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'ORQQPXRM MENTAL HEALTH SAVE';
+//kt //codex original -->     Param[0].PType := list;
+//kt //codex original -->     Param[0].Mult['"DFN"'] := Patient.DFN;
+//kt //codex original -->     Param[0].Mult['"CODE"'] := TestName;
+//kt //codex original -->     Param[0].Mult['"ADATE"'] := FloatToStr(ADate);
+//kt //codex original -->     Param[0].Mult['"STAFF"'] := IntToStr(AProvider);
+//kt //codex original -->     R := 0;
+//kt //codex original -->     tmp := '';
+//kt //codex original -->     Ans := Answers;
+//kt //codex original -->     repeat
+//kt //codex original -->       tmp := copy(Ans,1,200);
+//kt //codex original -->       delete(Ans,1,200);
+//kt //codex original -->       inc(R);
+//kt //codex original -->       Param[0].Mult['"R' + IntToStr(R) + '"'] := tmp;
+//kt //codex original -->     until(Ans = '');
+//kt //codex original -->     CallBroker;
+//kt //codex original -->   end;
+//kt //codex original --> end;
 procedure SaveMentalHealthTest(const TestName: string; ADate: TFMDateTime;
-                               const AProvider: Int64; const Answers: string);
+                               const AProvider: Int64; const Answers: string); //kt //codex 11/27/26 -- begin mod --
 var
   R: integer;
   Ans, tmp: string;
-
+  RPCParam: TParamRecord;
 begin
-  with RPCBrokerV do
-  begin
-    ClearParameters := True;
-    RemoteProcedure := 'ORQQPXRM MENTAL HEALTH SAVE';
-    Param[0].PType := list;
-    Param[0].Mult['"DFN"'] := Patient.DFN;
-    Param[0].Mult['"CODE"'] := TestName;
-    Param[0].Mult['"ADATE"'] := FloatToStr(ADate);
-    Param[0].Mult['"STAFF"'] := IntToStr(AProvider);
+  RPCParam := TParamRecord.Create(nil);
+  try
+    RPCParam.PType := list;
+    RPCParam.Mult['"DFN"'] := Patient.DFN;
+    RPCParam.Mult['"CODE"'] := TestName;
+    RPCParam.Mult['"ADATE"'] := FloatToStr(ADate);
+    RPCParam.Mult['"STAFF"'] := IntToStr(AProvider);
     R := 0;
     tmp := '';
     Ans := Answers;
     repeat
-      tmp := copy(Ans,1,200);
-      delete(Ans,1,200);
-      inc(R);
-      Param[0].Mult['"R' + IntToStr(R) + '"'] := tmp;
-    until(Ans = '');
-    CallBroker;
+      tmp := Copy(Ans, 1, 200);
+      Delete(Ans, 1, 200);
+      Inc(R);
+      RPCParam.Mult['"R' + IntToStr(R) + '"'] := tmp;
+    until Ans = '';
+    CallV('ORQQPXRM MENTAL HEALTH SAVE', [RPCParam]);
+  finally
+    RPCParam.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure SaveWomenHealthData(var WHData: TStringlist);
 begin
@@ -381,63 +591,116 @@ begin
     Result := Boolean(uCanEditAllCoverSheetLists);
 end;
 
-function GetCoverSheetLevelData(ALevel, AClass: string): TStrings;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function GetCoverSheetLevelData(ALevel, AClass: string): TStrings;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORQQPX LVREMLST', [ALevel, AClass]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure GetCoverSheetLevelData(ALevel, AClass: string; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORQQPX LVREMLST', [ALevel, AClass]);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORQQPX LVREMLST', [ALevel, AClass]);
+end; //kt //codex 11/27/26 -- end mod --
 
-procedure SetCoverSheetLevelData(ALevel, AClass: string; Data: TStrings);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure SetCoverSheetLevelData(ALevel, AClass: string; Data: TStrings);
+//kt //codex original --> var
+//kt //codex original -->   i: integer;
+//kt //codex original -->
+//kt //codex original --> begin
+//kt //codex original -->   with RPCBrokerV do
+//kt //codex original -->   begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'ORQQPX SAVELVL';
+//kt //codex original -->     Param[0].PType := literal;
+//kt //codex original -->     Param[0].Value := ALevel;
+//kt //codex original -->     Param[1].PType := literal;
+//kt //codex original -->     Param[1].Value := AClass;
+//kt //codex original -->     Param[2].PType := list;
+//kt //codex original -->     for i := 0 to Data.Count-1 do
+//kt //codex original -->       Param[2].Mult[IntToStr(i+1)] := Data[i];
+//kt //codex original -->     CallBroker;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+procedure SetCoverSheetLevelData(ALevel, AClass: string; Data: TStrings); //kt //codex 11/27/26 -- begin mod --
 var
-  i: integer;
-
+  RPCParam: TParamRecord;
+  i: Integer;
 begin
-  with RPCBrokerV do
-  begin
-    ClearParameters := True;
-    RemoteProcedure := 'ORQQPX SAVELVL';
-    Param[0].PType := literal;
-    Param[0].Value := ALevel;
-    Param[1].PType := literal;
-    Param[1].Value := AClass;
-    Param[2].PType := list;
-    for i := 0 to Data.Count-1 do
-      Param[2].Mult[IntToStr(i+1)] := Data[i];
-    CallBroker;
+  RPCParam := TParamRecord.Create(nil);
+  try
+    RPCParam.PType := list;
+    for i := 0 to Data.Count - 1 do begin
+      RPCParam.Mult[IntToStr(i + 1)] := Data[i];
+    end;
+    CallV('ORQQPX SAVELVL', [ALevel, AClass, RPCParam]);
+  finally
+    RPCParam.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
-function GetCategoryItems(CatIEN: integer): TStrings;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function GetCategoryItems(CatIEN: integer): TStrings;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('PXRM REMINDER CATEGORY', [CatIEN]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure GetCategoryItems(CatIEN: integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('PXRM REMINDER CATEGORY', [CatIEN]);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'PXRM REMINDER CATEGORY', [CatIEN]);
+end; //kt //codex 11/27/26 -- end mod --
 
-function GetAllRemindersAndCategories: TStrings;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function GetAllRemindersAndCategories: TStrings;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('PXRM REMINDERS AND CATEGORIES', []);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure GetAllRemindersAndCategories(Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('PXRM REMINDERS AND CATEGORIES', []);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'PXRM REMINDERS AND CATEGORIES', []);
+end; //kt //codex 11/27/26 -- end mod --
 
 function VerifyMentalHealthTestComplete(TestName, Answers: string): String;
 
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-    CallV('ORQQPXRM MHV', [Patient.DFN, TestName, Answers]);
-    if RPCBrokerV.Results[0]='2' then
-      begin
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->     CallV('ORQQPXRM MHV', [Patient.DFN, TestName, Answers]);
+  //kt //codex original -->     if RPCBrokerV.Results[0]='2' then
+  //kt //codex original -->       begin
+  //kt //codex original -->         Result := '2'+ U;
+  //kt //codex original -->         EXIT;
+  //kt //codex original -->       end;
+  //kt //codex original -->     if RPCBrokerV.Results[0] = '1' then
+  //kt //codex original -->       begin
+  //kt //codex original -->         Result := '1' + U;
+  //kt //codex original -->         EXIT;
+  //kt //codex original -->       end;
+  //kt //codex original -->     if RPCBrokerV.Results[0] = '0' then
+  //kt //codex original -->       begin
+  //kt //codex original -->         Result := '0' + U + RPCBrokerV.Results[1];
+  //kt //codex original -->         EXIT;
+  //kt //codex original -->       end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORQQPXRM MHV', [Patient.DFN, TestName, Answers]);
+    if BrokerResults[0]='2' then begin
         Result := '2'+ U;
         EXIT;
       end;
-    if RPCBrokerV.Results[0] = '1' then
-      begin
+    if BrokerResults[0] = '1' then begin
         Result := '1' + U;
         EXIT;
       end;
-    if RPCBrokerV.Results[0] = '0' then
-      begin
-        Result := '0' + U + RPCBrokerV.Results[1];
+    if BrokerResults[0] = '0' then begin
+        Result := '0' + U + BrokerResults[1];
         EXIT;
       end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function MHDLLFound: boolean;
@@ -465,72 +728,132 @@ begin
 end;
 
 procedure GetMHResultText(var AText: string; ResultsGroups, Scores: TStringList);
-var
-i, j: integer;
-tmp, info: string;
-tempInfo: TStringList;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original --> i, j: integer;
+//kt //codex original --> tmp, info: string;
+//kt //codex original --> tempInfo: TStringList;
+//kt //codex original --> begin
+//kt //codex original -->  //AGP for some reason in some account passing two arrays in the RPC was
+//kt //codex original -->  //not working had to convert back to the old method for the RPC for now
+//kt //codex original -->  with RPCBrokerV do
+//kt //codex original -->   begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'ORQQPXRM MHDLL';
+//kt //codex original -->     Param[0].PType := literal;
+//kt //codex original -->     Param[0].Value := PATIENT.DFN;  //*DFN*
+//kt //codex original -->     Param[1].PType := list;
+//kt //codex original -->     j := 0;
+//kt //codex original -->     for i := 0 to ResultsGroups.Count-1 do
+//kt //codex original -->       begin
+//kt //codex original -->         j := j + 1;
+//kt //codex original -->         Param[1].Mult['"RESULTS",'+ InttoStr(j)]:=ResultsGroups.Strings[i];
+//kt //codex original -->       end;
+//kt //codex original -->     j := 0;
+//kt //codex original -->     for i := 0 to Scores.Count-1 do
+//kt //codex original -->       begin
+//kt //codex original -->         j := j + 1;
+//kt //codex original -->         Param[1].Mult['"SCORES",'+ InttoStr(j)]:=Scores.Strings[i];
+//kt //codex original -->       end;
+//kt //codex original -->   end;
+//kt //codex original -->   CallBroker;
+//kt //codex original -->   //CallV('ORQQPXRM MHDLL',[ResultsGroups, Scores, Patient.DFN]);
+//kt //codex original -->   AText := '';
+//kt //codex original -->   info := '';
+//kt //codex original -->   for i := 0 to RPCBrokerV.Results.Count - 1 do
+//kt //codex original -->     begin
+//kt //codex original -->       tmp := RPCBrokerV.Results[i];
+//kt //codex original -->       if pos('[INFOTEXT]',tmp)>0 then
+//kt //codex original -->         begin
+//kt //codex original -->            if info <> '' then info := info + ' ' + Copy(tmp,11,(Length(tmp)-1))
+//kt //codex original -->            else info := Copy(tmp,11,(Length(tmp)-1));
+//kt //codex original -->         end
+//kt //codex original -->       else
+//kt //codex original -->       begin
+//kt //codex original -->         if(AText <> '') then
+//kt //codex original -->         begin
+//kt //codex original -->           if(copy(AText, length(AText), 1) = '.') then
+//kt //codex original -->             AText := AText;
+//kt //codex original -->           AText := AText + ' ';
+//kt //codex original -->         end;
+//kt //codex original -->         AText := AText + Trim(tmp);
+//kt //codex original -->       end;
+//kt //codex original -->   end;
+//kt //codex original -->   if info <> '' then
+//kt //codex original -->     begin
+//kt //codex original -->       if pos(U, info) > 0 then
+//kt //codex original -->         begin
+//kt //codex original -->           tempInfo := TStringList.Create;
+//kt //codex original -->           PiecestoList(info,'^',tempInfo);
+//kt //codex original -->           info := '';
+//kt //codex original -->           for i := 0 to tempInfo.Count -1 do
+//kt //codex original -->             begin
+//kt //codex original -->               if info = '' then info := tempInfo.Strings[i]
+//kt //codex original -->               else info := info + CRLF + tempInfo.Strings[i];
+//kt //codex original -->             end;
+//kt //codex original -->         end;
+//kt //codex original -->       InfoBox(info,'Attention Needed',MB_OK);
+//kt //codex original -->     end;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  i: Integer;
+  Line, Info: string;
+  InfoLines, BrokerResults: TStringList;
+  ResultParam: TParamRecord;
 begin
- //AGP for some reason in some account passing two arrays in the RPC was
- //not working had to convert back to the old method for the RPC for now
- with RPCBrokerV do
-  begin
-    ClearParameters := True;
-    RemoteProcedure := 'ORQQPXRM MHDLL';
-    Param[0].PType := literal;
-    Param[0].Value := PATIENT.DFN;  //*DFN*
-    Param[1].PType := list;
-    j := 0;
-    for i := 0 to ResultsGroups.Count-1 do
-      begin
-        j := j + 1;
-        Param[1].Mult['"RESULTS",'+ InttoStr(j)]:=ResultsGroups.Strings[i];
-      end;
-    j := 0;
-    for i := 0 to Scores.Count-1 do
-      begin
-        j := j + 1;
-        Param[1].Mult['"SCORES",'+ InttoStr(j)]:=Scores.Strings[i];
-      end;
-  end;
-  CallBroker;
-  //CallV('ORQQPXRM MHDLL',[ResultsGroups, Scores, Patient.DFN]);
-  AText := '';
-  info := '';
-  for i := 0 to RPCBrokerV.Results.Count - 1 do
-    begin
-      tmp := RPCBrokerV.Results[i];
-      if pos('[INFOTEXT]',tmp)>0 then
-        begin
-           if info <> '' then info := info + ' ' + Copy(tmp,11,(Length(tmp)-1))
-           else info := Copy(tmp,11,(Length(tmp)-1));
-        end
-      else
-      begin
-        if(AText <> '') then
-        begin
-          if(copy(AText, length(AText), 1) = '.') then
-            AText := AText;
+  BrokerResults := TStringList.Create;
+  ResultParam := nil;
+  try
+    ResultParam := TParamRecord.Create(nil);
+    // The server expects both groups in a single list.
+    ResultParam.PType := list;
+    for i := 0 to ResultsGroups.Count - 1 do begin
+      ResultParam.Mult['"RESULTS",' + IntToStr(i + 1)] := ResultsGroups[i];
+    end;
+    for i := 0 to Scores.Count - 1 do begin
+      ResultParam.Mult['"SCORES",' + IntToStr(i + 1)] := Scores[i];
+    end;
+    tCallV(BrokerResults, 'ORQQPXRM MHDLL', [Patient.DFN, ResultParam]);
+    AText := '';
+    Info := '';
+    for i := 0 to BrokerResults.Count - 1 do begin
+      Line := BrokerResults[i];
+      if Pos('[INFOTEXT]', Line) > 0 then begin
+        if Info <> '' then begin
+          Info := Info + ' ';
+        end;
+        Info := Info + Copy(Line, 11, Length(Line) - 1);
+      end else begin
+        if AText <> '' then begin
           AText := AText + ' ';
         end;
-        AText := AText + Trim(tmp);
+        AText := AText + Trim(Line);
       end;
-  end;
-  if info <> '' then
-    begin
-      if pos(U, info) > 0 then
-        begin
-          tempInfo := TStringList.Create;
-          PiecestoList(info,'^',tempInfo);
-          info := '';
-          for i := 0 to tempInfo.Count -1 do
-            begin
-              if info = '' then info := tempInfo.Strings[i]
-              else info := info + CRLF + tempInfo.Strings[i];
-            end;
-        end;
-      InfoBox(info,'Attention Needed',MB_OK);
     end;
-end;
+  finally
+    ResultParam.Free;
+    BrokerResults.Free;
+  end;
+
+  if Info <> '' then begin
+    if Pos(U, Info) > 0 then begin
+      InfoLines := TStringList.Create;
+      try
+        PiecesToList(Info, U, InfoLines);
+        Info := '';
+        for i := 0 to InfoLines.Count - 1 do begin
+          if Info <> '' then begin
+            Info := Info + CRLF;
+          end;
+          Info := Info + InfoLines[i];
+        end;
+      finally
+        InfoLines.Free;
+      end;
+    end;
+    InfoBox(Info, 'Attention Needed', MB_OK);
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 initialization
 
 finalization

@@ -248,6 +248,7 @@ var
   crypto: TCryptography;
   i: Integer;
   setUPN, successMsg: string;
+  BrokerResults: TStringList; //kt //codex 11/28/26
 begin
     Result := '';
     if InfoBox(
@@ -266,7 +267,8 @@ begin
       'Digital Signing Setup',MB_YESNO or MB_ICONQUESTION) = IDYES then
       begin
         crypto := TCryptography.Create();
-        crypto.VistaUserName := RPCBrokerV.User.Name;
+        //kt //codex original --> crypto.VistaUserName := RPCBrokerV.User.Name;
+        crypto.VistaUserName := BrokerUserName;  //kt //codex 11/28/26
         Result := getSANFromCard(Self,crypto);
         if Result='' then ShowMsg('CPRS was not able to link your VistA account to a PIV card.')
         else
@@ -287,11 +289,21 @@ begin
               + CRLF
               + 'controlled substance prescription orders.'
               + CRLF;
-            CallV('ORDEA LNKMSG',[]);
-            for i := 0 to RPCBrokerV.Results.Count - 1 do
-            begin
-              successMsg := successMsg + CRLF + RPCBrokerV.Results.Strings[i];
-            end;
+            //kt //codex 11/28/26 -- prior code below --
+            //kt //codex original --> CallV('ORDEA LNKMSG',[]);
+            //kt //codex original --> for i := 0 to RPCBrokerV.Results.Count - 1 do
+            //kt //codex original --> begin
+            //kt //codex original -->   successMsg := successMsg + CRLF + RPCBrokerV.Results.Strings[i];
+            //kt //codex original --> end;
+            BrokerResults := TStringList.Create; //kt //codex 11/28/26 -- begin mod --
+            try
+              tCallV(BrokerResults, 'ORDEA LNKMSG', []);
+              for i := 0 to BrokerResults.Count - 1 do begin
+                successMsg := successMsg + CRLF + BrokerResults[i];
+              end;
+            finally
+              BrokerResults.Free;
+            end; //kt //codex 11/28/26 -- end mod --
             ShowMsg(successMsg);
             end
           else begin

@@ -474,17 +474,34 @@ begin
   if FTimeSchedule.Count = 0 then EnabledSch(True);
 end;
 
-function TfrmOtherSchedule.GetSiteMessage: string;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> function TfrmOtherSchedule.GetSiteMessage: string;
+//kt //codex original --> var
+//kt //codex original -->   i: integer;
+//kt //codex original -->   rstStr: string;
+//kt //codex original --> begin
+//kt //codex original -->   rstStr := '';
+//kt //codex original -->   CallV('ORWNSS NSSMSG',[nil]);
+//kt //codex original -->   for i := 0 to RPCBrokerV.Results.Count - 1 do
+//kt //codex original -->     rstStr := rstStr + RPCBrokerV.Results[i];
+//kt //codex original -->   Result := rstStr;
+//kt //codex original --> end;
+function TfrmOtherSchedule.GetSiteMessage: string; //kt //codex 11/28/26 -- begin mod --
 var
-  i: integer;
-  rstStr: string;
+  i: Integer;
+  BrokerResults: TStringList;
 begin
-  rstStr := '';
-  CallV('ORWNSS NSSMSG',[nil]);
-  for i := 0 to RPCBrokerV.Results.Count - 1 do
-    rstStr := rstStr + RPCBrokerV.Results[i];
-  Result := rstStr;
-end;
+  Result := '';
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWNSS NSSMSG', [nil]);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      Result := Result + BrokerResults[i];
+    end;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/28/26 -- end mod --
 
 procedure TfrmOtherSchedule.FormClose(Sender: TObject;
   var Action: TCloseAction);

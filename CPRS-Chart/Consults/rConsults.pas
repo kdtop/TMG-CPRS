@@ -20,8 +20,10 @@ function  IdentifyConsultsClass: integer;
 function  IdentifyClinProcClass: integer;
 procedure ListConsultTitlesShort(Dest: TStrings);
 procedure ListClinProcTitlesShort(Dest: TStrings);
-function SubSetOfConsultTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean): TStrings;
-function SubSetOfClinProcTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean): TStrings;
+//kt //codex original --> function SubSetOfConsultTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean): TStrings;
+procedure SubSetOfConsultTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function SubSetOfClinProcTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean): TStrings;
+procedure SubSetOfClinProcTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean; Dest: TStrings); //kt //codex 11/27/26
 procedure ResetConsultTitles;
 procedure ResetClinProcTitles;
 
@@ -33,20 +35,28 @@ function  GetCurrentContext: TSelectContext;
 procedure SaveCurrentContext(AContext: TSelectContext) ;
 procedure DisplayResults(Dest: TStrings; IEN: integer) ;
 procedure GetConsultRec(IEN: integer) ;
-function  ShowSF513(ConsultIEN: integer): TStrings ;
+//kt //codex original --> function  ShowSF513(ConsultIEN: integer): TStrings ;
+procedure ShowSF513(ConsultIEN: integer; Dest: TStrings); //kt //codex 11/27/26
 procedure PrintSF513ToDevice(AConsult: Integer; const ADevice: string; ChartCopy: string;
   var ErrMsg: string);
-function GetFormattedSF513(AConsult: Integer; ChartCopy: string): TStrings;
+//kt //codex original --> function GetFormattedSF513(AConsult: Integer; ChartCopy: string): TStrings;
+procedure GetFormattedSF513(AConsult: Integer; ChartCopy: string; Dest: TStrings); //kt //codex 11/27/26
 function UnresolvedConsultsExist: boolean;
 procedure GetUnresolvedConsultsInfo;
 
 {list box fillers}
-function  SubSetOfStatus: TStrings;
-function  SubSetOfUrgencies(ConsultIEN: integer): TStrings;
-function  LoadServiceList(Purpose: integer): TStrings ;
-function  LoadServiceListWithSynonyms(Purpose: integer): TStrings ; overload;
-function  LoadServiceListWithSynonyms(Purpose, ConsultIEN: integer): TStrings ; overload;
-function  SubSetOfServices(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> function  SubSetOfStatus: TStrings;
+procedure SubSetOfStatus(Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function  SubSetOfUrgencies(ConsultIEN: integer): TStrings;
+procedure SubSetOfUrgencies(ConsultIEN: integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function  LoadServiceList(Purpose: integer): TStrings ;
+procedure LoadServiceList(Purpose: integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function  LoadServiceListWithSynonyms(Purpose: integer): TStrings ; overload;
+procedure LoadServiceListWithSynonyms(Purpose: integer; Dest: TStrings); overload; //kt //codex 11/27/26
+//kt //codex original --> function  LoadServiceListWithSynonyms(Purpose, ConsultIEN: integer): TStrings ; overload;
+procedure LoadServiceListWithSynonyms(Purpose, ConsultIEN: integer; Dest: TStrings); overload; //kt //codex 11/27/26
+//kt //codex original --> function  SubSetOfServices(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfServices(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
 function  FindConsult(ConsultIEN: integer): string ;
 
 {user access level functions}
@@ -54,9 +64,12 @@ function  ConsultServiceUser(ServiceIEN: integer; DUZ: int64): boolean ;
 function GetActionMenuLevel(ConsultIEN: integer): TMenuAccessRec ;
 
 {consult result functions}
-function  GetAssignableMedResults(ConsultIEN: integer): TStrings;
-function  GetRemovableMedResults(ConsultIEN: integer): TStrings;
-function  GetDetailedMedicineResults(ResultID: string): TStrings;
+//kt //codex original --> function  GetAssignableMedResults(ConsultIEN: integer): TStrings;
+procedure GetAssignableMedResults(ConsultIEN: integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function  GetRemovableMedResults(ConsultIEN: integer): TStrings;
+procedure GetRemovableMedResults(ConsultIEN: integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function  GetDetailedMedicineResults(ResultID: string): TStrings;
+procedure GetDetailedMedicineResults(ResultID: string; Dest: TStrings); //kt //codex 11/27/26
 procedure AttachMedicineResult(ConsultIEN: integer; ResultID: string; DateTime: TFMDateTime; ResponsiblePerson: int64; AlertTo: string);
 procedure RemoveMedicineResult(ConsultIEN: integer; ResultID: string; DateTime: TFMDateTime; ResponsiblePerson: int64);
 
@@ -78,22 +91,29 @@ procedure AdminComplete(Dest: TStrings; IEN: integer; SigFindingsFlag: string; C
           RespProv: Int64; ActionDate: TFMDateTime; Alert: integer; AlertTo: string) ;
 
      { Consults Ordering Calls }
-function ODForConsults: TStrings;
-function ODForProcedures: TStrings;
+//kt //codex original --> function ODForConsults: TStrings;
+procedure ODForConsults(Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function ODForProcedures: TStrings;
+procedure ODForProcedures(Dest: TStrings); //kt //codex 11/27/26
 function ConsultMessage(AnIEN: Integer): string;
-function LoadConsultsQuickList: TStrings ;
-function GetProcedureServices(ProcIEN: integer): TStrings;
+//kt //codex original --> function LoadConsultsQuickList: TStrings ;
+procedure LoadConsultsQuickList(Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function GetProcedureServices(ProcIEN: integer): TStrings;
+procedure GetProcedureServices(ProcIEN: integer; Dest: TStrings); //kt //codex 11/27/26
 function ConsultCanBeResubmitted(ConsultIEN: integer): string;
 function LoadConsultForEdit(ConsultIEN: integer): TEditResubmitRec;
 function ResubmitConsult(EditResubmitRec: TEditResubmitRec): string;
-function SubSetOfProcedures(const StartFrom: string; Direction: Integer): TStrings;
-function GetDefaultReasonForRequest(Service: string; Resolve: Boolean): TStrings;
+//kt //codex original --> function SubSetOfProcedures(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfProcedures(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function GetDefaultReasonForRequest(Service: string; Resolve: Boolean): TStrings;
+procedure GetDefaultReasonForRequest(Service: string; Resolve: Boolean; Dest: TStrings); //kt //codex 11/27/26
 function ReasonForRequestEditable(Service: string): string;
 function GetNewDialog(OrderType: string): string;
 function GetServiceIEN(ORIEN: string): string;
 function GetProcedureIEN(ORIEN: string): string;
 function GetConsultOrderIEN(ConsultIEN: integer): string;
-function GetServicePrerequisites(Service: string): TStrings;
+//kt //codex original --> function GetServicePrerequisites(Service: string): TStrings;
+procedure GetServicePrerequisites(Service: string; Dest: TStrings); //kt //codex 11/27/26
 procedure GetProvDxMode(var ProvDx: TProvisionalDiagnosis; SvcIEN: string);
 function IsProstheticsService(SvcIen: int64) : string;
 
@@ -126,18 +146,39 @@ end;
 
 procedure LoadConsultTitles;
 { private - called one time to set up the uConsultTitles object }
-var
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original --> x: string;
+//kt //codex original --> begin
+//kt //codex original --> if uConsultTitles <> nil then Exit;
+//kt //codex original --> CallV('TIU PERSONAL TITLE LIST', [User.DUZ, IdentifyConsultsClass]);
+//kt //codex original --> RPCBrokerV.Results.Insert(0, '~SHORT LIST');  // insert so can call ExtractItems
+//kt //codex original --> uConsultTitles := TConsultTitles.Create;
+//kt //codex original --> ExtractItems(uConsultTitles.ShortList, RPCBrokerV.Results, 'SHORT LIST');
+//kt //codex original --> x := ExtractDefault(RPCBrokerV.Results, 'SHORT LIST');
+//kt //codex original --> uConsultTitles.DfltTitle := StrToIntDef(Piece(x, U, 1), 0);
+//kt //codex original --> uConsultTitles.DfltTitleName := Piece(x, U, 2);
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
   x: string;
+  BrokerResults: TStringList;
 begin
-  if uConsultTitles <> nil then Exit;
-  CallV('TIU PERSONAL TITLE LIST', [User.DUZ, IdentifyConsultsClass]);
-  RPCBrokerV.Results.Insert(0, '~SHORT LIST');  // insert so can call ExtractItems
-  uConsultTitles := TConsultTitles.Create;
-  ExtractItems(uConsultTitles.ShortList, RPCBrokerV.Results, 'SHORT LIST');
-  x := ExtractDefault(RPCBrokerV.Results, 'SHORT LIST');
-  uConsultTitles.DfltTitle := StrToIntDef(Piece(x, U, 1), 0);
-  uConsultTitles.DfltTitleName := Piece(x, U, 2);
-end;
+  if uConsultTitles <> nil then begin
+    Exit;
+  end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'TIU PERSONAL TITLE LIST', [User.DUZ, IdentifyConsultsClass]);
+    BrokerResults.Insert(0, '~SHORT LIST');
+    uConsultTitles := TConsultTitles.Create;
+    ExtractItems(uConsultTitles.ShortList, BrokerResults, 'SHORT LIST');
+    x := ExtractDefault(BrokerResults, 'SHORT LIST');
+    uConsultTitles.DfltTitle := StrToIntDef(Piece(x, U, 1), 0);
+    uConsultTitles.DfltTitleName := Piece(x, U, 2);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure ResetConsultTitles;
 begin
@@ -175,18 +216,25 @@ begin
   end;
 end;
 
-function SubSetOfConsultTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean): TStrings;
-{ returns a pointer to a list of consults progress note titles (for use in a long list box) -
-  The return value is a pointer to RPCBrokerV.Results, so the data must be used BEFORE
-  the next broker call! }
-begin
-(*  if IDNoteTitlesOnly then        //  This RPC not changed for initial ID Notes release
-    CallV('TIU LONG LIST CONSULT TITLES', [StartFrom, Direction, IDNoteTitlesOnly])
-  else*)
-    CallV('TIU LONG LIST CONSULT TITLES', [StartFrom, Direction]);
-  //MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
-end;
+//kt //codex original --> function SubSetOfConsultTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean): TStrings;
+procedure SubSetOfConsultTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> { returns a pointer to a list of consults progress note titles (for use in a long list box) -
+//kt //codex original -->   The return value is a pointer to RPCBrokerV.Results, so the data must be used BEFORE
+//kt //codex original -->   the next broker call! }
+// Fills Dest with consults progress note titles for a long list box. //kt //codex 11/27/26
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> (*  if IDNoteTitlesOnly then        //  This RPC not changed for initial ID Notes release
+//kt //codex original --> CallV('TIU LONG LIST CONSULT TITLES', [StartFrom, Direction, IDNoteTitlesOnly])
+//kt //codex original --> else*)
+//kt //codex original --> CallV('TIU LONG LIST CONSULT TITLES', [StartFrom, Direction]);
+//kt //codex original --> //MixedCaseList(RPCBrokerV.Results);
+//kt //codex original --> Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  tCallV(Dest, 'TIU LONG LIST CONSULT TITLES', [StartFrom, Direction]);
+end; //kt //codex 11/27/26 -- end mod --
 
 
 { -------------------------- Clinical Procedures Titles --------------------------------- }
@@ -199,18 +247,39 @@ end;
 
 procedure LoadClinProcTitles;
 { private - called one time to set up the uConsultTitles object }
-var
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original --> x: string;
+//kt //codex original --> begin
+//kt //codex original --> if uClinProcTitles <> nil then Exit;
+//kt //codex original --> CallV('TIU PERSONAL TITLE LIST', [User.DUZ, IdentifyClinProcClass]);
+//kt //codex original --> RPCBrokerV.Results.Insert(0, '~SHORT LIST');  // insert so can call ExtractItems
+//kt //codex original --> uClinProcTitles := TClinProcTitles.Create;
+//kt //codex original --> ExtractItems(uClinProcTitles.ShortList, RPCBrokerV.Results, 'SHORT LIST');
+//kt //codex original --> x := ExtractDefault(RPCBrokerV.Results, 'SHORT LIST');
+//kt //codex original --> uClinProcTitles.DfltTitle := StrToIntDef(Piece(x, U, 1), 0);
+//kt //codex original --> uClinProcTitles.DfltTitleName := Piece(x, U, 2);
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
   x: string;
+  BrokerResults: TStringList;
 begin
-  if uClinProcTitles <> nil then Exit;
-  CallV('TIU PERSONAL TITLE LIST', [User.DUZ, IdentifyClinProcClass]);
-  RPCBrokerV.Results.Insert(0, '~SHORT LIST');  // insert so can call ExtractItems
-  uClinProcTitles := TClinProcTitles.Create;
-  ExtractItems(uClinProcTitles.ShortList, RPCBrokerV.Results, 'SHORT LIST');
-  x := ExtractDefault(RPCBrokerV.Results, 'SHORT LIST');
-  uClinProcTitles.DfltTitle := StrToIntDef(Piece(x, U, 1), 0);
-  uClinProcTitles.DfltTitleName := Piece(x, U, 2);
-end;
+  if uClinProcTitles <> nil then begin
+    Exit;
+  end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'TIU PERSONAL TITLE LIST', [User.DUZ, IdentifyClinProcClass]);
+    BrokerResults.Insert(0, '~SHORT LIST');
+    uClinProcTitles := TClinProcTitles.Create;
+    ExtractItems(uClinProcTitles.ShortList, BrokerResults, 'SHORT LIST');
+    x := ExtractDefault(BrokerResults, 'SHORT LIST');
+    uClinProcTitles.DfltTitle := StrToIntDef(Piece(x, U, 1), 0);
+    uClinProcTitles.DfltTitleName := Piece(x, U, 2);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure ResetClinProcTitles;
 begin
@@ -248,65 +317,111 @@ begin
   end;
 end;
 
-function SubSetOfClinProcTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean): TStrings;
-{ returns a pointer to a list of clinical procedures titles (for use in a long list box) -
-  The return value is a pointer to RPCBrokerV.Results, so the data must be used BEFORE
-  the next broker call! }
-begin
-(*  if IDNoteTitlesOnly then        //  This RPC not changed for initial ID Notes release
-    CallV('TIU LONG LIST CLINPROC TITLES', [StartFrom, Direction, IDNoteTitlesOnly])
-  else*)
-    CallV('TIU LONG LIST CLINPROC TITLES', [StartFrom, Direction]);
-  //MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
-end;
+//kt //codex original --> function SubSetOfClinProcTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean): TStrings;
+procedure SubSetOfClinProcTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> { returns a pointer to a list of clinical procedures titles (for use in a long list box) -
+//kt //codex original -->   The return value is a pointer to RPCBrokerV.Results, so the data must be used BEFORE
+//kt //codex original -->   the next broker call! }
+// Fills Dest with clinical procedures titles for a long list box. //kt //codex 11/27/26
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> (*  if IDNoteTitlesOnly then        //  This RPC not changed for initial ID Notes release
+//kt //codex original --> CallV('TIU LONG LIST CLINPROC TITLES', [StartFrom, Direction, IDNoteTitlesOnly])
+//kt //codex original --> else*)
+//kt //codex original --> CallV('TIU LONG LIST CLINPROC TITLES', [StartFrom, Direction]);
+//kt //codex original --> //MixedCaseList(RPCBrokerV.Results);
+//kt //codex original --> Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  tCallV(Dest, 'TIU LONG LIST CLINPROC TITLES', [StartFrom, Direction]);
+end; //kt //codex 11/27/26 -- end mod --
 
 {--------------- data retrieval ------------------------------------------}
 
 procedure GetConsultsList(Dest: TStrings; Early, Late: double;
   Service, Status: string; SortAscending: Boolean);
 { returns a list of consults for a patient, based on selected dates, service, status, or ALL}
-var
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original --> i: Integer;
+//kt //codex original --> x, date1, date2: string;
+//kt //codex original --> begin
+//kt //codex original --> if Early <= 0 then date1 := '' else date1 := FloatToStr(Early) ;
+//kt //codex original --> if Late  <= 0 then date2 := '' else date2 := FloatToStr(Late)  ;
+//kt //codex original --> CallV('ORQQCN LIST', [Patient.DFN, date1, date2, Service, Status]);
+//kt //codex original --> with RPCBrokerV do
+//kt //codex original --> begin
+//kt //codex original --> if Copy(Results[0],1,1) <> '<' then
+//kt //codex original --> begin
+//kt //codex original --> SortByPiece(TStringList(Results), U, 2);
+//kt //codex original --> if not SortAscending then InvertStringList(TStringList(Results));
+//kt //codex original --> //SetListFMDateTime('mmm dd,yy', TStringList(Results), U, 2);
+//kt //codex original --> for i := 0 to Results.Count - 1 do
+//kt //codex original --> begin
+//kt //codex original --> x := MakeConsultListItem(Results[i]);
+//kt //codex original --> Results[i] := x;
+//kt //codex original --> end;
+//kt //codex original --> FastAssign(Results, Dest);
+//kt //codex original --> end
+//kt //codex original --> else
+//kt //codex original --> begin
+//kt //codex original --> Dest.Clear ;
+//kt //codex original --> Dest.Add('-1^No Matches') ;
+//kt //codex original --> end ;
+//kt //codex original --> end;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
   i: Integer;
   x, date1, date2: string;
+  BrokerResults: TStringList;
 begin
-  if Early <= 0 then date1 := '' else date1 := FloatToStr(Early) ;
-  if Late  <= 0 then date2 := '' else date2 := FloatToStr(Late)  ;
-  CallV('ORQQCN LIST', [Patient.DFN, date1, date2, Service, Status]);
-  with RPCBrokerV do
-   begin
-    if Copy(Results[0],1,1) <> '<' then
-      begin
-       SortByPiece(TStringList(Results), U, 2);
-       if not SortAscending then InvertStringList(TStringList(Results));
-       //SetListFMDateTime('mmm dd,yy', TStringList(Results), U, 2);
-       for i := 0 to Results.Count - 1 do
-         begin
-           x := MakeConsultListItem(Results[i]);
-           Results[i] := x;
-         end;
-       FastAssign(Results, Dest);
-     end
-    else
-     begin
-       Dest.Clear ;
-       Dest.Add('-1^No Matches') ;
-     end ;
+  if Early <= 0 then begin
+    date1 := '';
+  end else begin
+    date1 := FloatToStr(Early);
   end;
-end;
+  if Late <= 0 then begin
+    date2 := '';
+  end else begin
+    date2 := FloatToStr(Late);
+  end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORQQCN LIST', [Patient.DFN, date1, date2, Service, Status]);
+    if Copy(BrokerResults[0], 1, 1) <> '<' then begin
+      SortByPiece(BrokerResults, U, 2);
+      if not SortAscending then begin
+        InvertStringList(BrokerResults);
+      end;
+      for i := 0 to BrokerResults.Count - 1 do begin
+        x := MakeConsultListItem(BrokerResults[i]);
+        BrokerResults[i] := x;
+      end;
+      FastAssign(BrokerResults, Dest);
+    end else begin
+      Dest.Clear;
+      Dest.Add('-1^No Matches');
+    end;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure LoadConsultDetail(Dest: TStrings; IEN: integer) ;
 { returns the detail of a consult }
 begin
-  CallV('ORQQCN DETAIL', [IEN]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORQQCN DETAIL', [IEN]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORQQCN DETAIL', [IEN]); //kt //codex 11/27/26
 end;
 
 procedure DisplayResults(Dest: TStrings; IEN: integer) ;
 { returns the results for a consult }
 begin
-  CallV('ORQQCN MED RESULTS', [IEN]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORQQCN MED RESULTS', [IEN]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORQQCN MED RESULTS', [IEN]); //kt //codex 11/27/26
 end;
 
 procedure GetConsultRec(IEN: integer);
@@ -323,11 +438,13 @@ var
  ^EntMode^ReqTyp^InOut^SigFnd^TIUPtr^OrdFac^FrgnCslt}
 begin
   FillChar(ConsultRec, SizeOf(ConsultRec), 0);
-  CallV('ORQQCN GET CONSULT', [IEN, SHOW_ADDENDA]);
-  ConsultRec.IEN := IEN ;
+  //kt //codex original --> CallV('ORQQCN GET CONSULT', [IEN, SHOW_ADDENDA]);
+  //kt //codex original --> ConsultRec.IEN := IEN ;
   alist := TStringList.Create ;
  try
-  FastAssign(RPCBrokerV.Results, aList);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, aList);
+  tCallV(aList, 'ORQQCN GET CONSULT', [IEN, SHOW_ADDENDA]); //kt //codex 11/27/26
+  ConsultRec.IEN := IEN; //kt //codex 11/27/26
   x := alist[0] ;
   if Piece(x,u,1) <> '-1' then
     with ConsultRec do
@@ -379,21 +496,33 @@ end ;
 
 {---------------- list box fillers -----------------------------------}
 
-function SubSetOfStatus: TStrings;
+//kt //codex original --> function SubSetOfStatus: TStrings;
+procedure SubSetOfStatus(Dest: TStrings); //kt //codex 11/27/26
 { returns a pointer to a list of stati (for use in a list box) }
-begin
-  CallV('ORQQCN STATUS', [nil]);
-  MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
-end;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORQQCN STATUS', [nil]);
+//kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+//kt //codex original --> Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  tCallV(Dest, 'ORQQCN STATUS', [nil]);
+  MixedCaseList(Dest);
+end; //kt //codex 11/27/26 -- end mod --
 
-function SubSetOfUrgencies(ConsultIEN: integer): TStrings;
+//kt //codex original --> function SubSetOfUrgencies(ConsultIEN: integer): TStrings;
+procedure SubSetOfUrgencies(ConsultIEN: integer; Dest: TStrings); //kt //codex 11/27/26
 { returns a pointer to a list of urgencies  }
-begin
-  CallV('ORQQCN URGENCIES',[ConsultIEN]) ;
-  MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
-end;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORQQCN URGENCIES',[ConsultIEN]) ;
+//kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+//kt //codex original --> Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  tCallV(Dest, 'ORQQCN URGENCIES',[ConsultIEN]);
+  MixedCaseList(Dest);
+end; //kt //codex 11/27/26 -- end mod --
 
 function FindConsult(ConsultIEN: integer): string ;
 var
@@ -404,23 +533,32 @@ begin
 end;
 
 {-----------------consult result functions-----------------------------------}
-function GetAssignableMedResults(ConsultIEN: integer): TStrings;
+//kt //codex original --> function GetAssignableMedResults(ConsultIEN: integer): TStrings;
+procedure GetAssignableMedResults(ConsultIEN: integer; Dest: TStrings); //kt //codex 11/27/26
 begin
-  CallV('ORQQCN ASSIGNABLE MED RESULTS', [ConsultIEN]);
-  Result := RPCBrokerV.Results;
+  //kt //codex original --> CallV('ORQQCN ASSIGNABLE MED RESULTS', [ConsultIEN]);
+  //kt //codex original --> Result := RPCBrokerV.Results;
+  tCallV(Dest, 'ORQQCN ASSIGNABLE MED RESULTS', [ConsultIEN]); //kt //codex 11/27/26
 end;
 
-function GetRemovableMedResults(ConsultIEN: integer): TStrings;
+//kt //codex original --> function GetRemovableMedResults(ConsultIEN: integer): TStrings;
+procedure GetRemovableMedResults(ConsultIEN: integer; Dest: TStrings); //kt //codex 11/27/26
 begin
-  CallV('ORQQCN REMOVABLE MED RESULTS', [ConsultIEN]);
-  Result := RPCBrokerV.Results;
+  //kt //codex original --> CallV('ORQQCN REMOVABLE MED RESULTS', [ConsultIEN]);
+  //kt //codex original --> Result := RPCBrokerV.Results;
+  tCallV(Dest, 'ORQQCN REMOVABLE MED RESULTS', [ConsultIEN]); //kt //codex 11/27/26
 end;
 
-function GetDetailedMedicineResults(ResultID: string): TStrings;
-begin
-  CallV('ORQQCN GET MED RESULT DETAILS', [ResultID]);
-  Result := RPCBrokerV.Results;
-end;
+//kt //codex original --> function GetDetailedMedicineResults(ResultID: string): TStrings;
+procedure GetDetailedMedicineResults(ResultID: string; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORQQCN GET MED RESULT DETAILS', [ResultID]);
+//kt //codex original --> Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  tCallV(Dest, 'ORQQCN GET MED RESULT DETAILS', [ResultID]);
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure AttachMedicineResult(ConsultIEN: integer; ResultID: string; DateTime: TFMDateTime; ResponsiblePerson: int64; AlertTo: string);
 begin
@@ -434,14 +572,32 @@ end;
 {-------------- user access level functions ---------------------------------}
 
 function ConsultServiceUser(ServiceIEN: integer; DUZ: int64): boolean ;
-var
-  i: integer ;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original --> i: integer ;
+//kt //codex original --> begin
+//kt //codex original --> Result := False ;
+//kt //codex original --> CallV('ORWU GENERIC', ['',1,'^GMR(123.5,'+IntToStr(ServiceIEN)+',123.3,"B")']) ;
+//kt //codex original --> for i:=0 to RPCBrokerV.Results.Count-1 do
+//kt //codex original --> if StrToInt64(Piece(RPCBrokerV.Results[i],u,2))=DUZ then result := True  ;
+//kt //codex original --> end ;
+var //kt //codex 11/27/26 -- begin mod --
+  i: Integer;
+  BrokerResults: TStringList;
 begin
-  Result := False ;
-  CallV('ORWU GENERIC', ['',1,'^GMR(123.5,'+IntToStr(ServiceIEN)+',123.3,"B")']) ;
-  for i:=0 to RPCBrokerV.Results.Count-1 do
-      if StrToInt64(Piece(RPCBrokerV.Results[i],u,2))=DUZ then result := True  ;
-end ;
+  Result := False;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWU GENERIC', ['', 1, '^GMR(123.5,' + IntToStr(ServiceIEN) + ',123.3,"B")']);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      if StrToInt64(Piece(BrokerResults[i], U, 2)) = DUZ then begin
+        Result := True;
+      end;
+    end;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function GetActionMenuLevel(ConsultIEN: integer): TMenuAccessRec ;
 var
@@ -460,139 +616,189 @@ end ;
 
 procedure ReceiveConsult(Dest: TStrings; IEN: integer; ReceivedBy: int64; RcptDate: TFMDateTime; Comments: TStrings);
 begin
-  CallV('ORQQCN RECEIVE', [IEN, ReceivedBy, RcptDate, Comments]);
-  FastAssign(RPCBrokerV.Results, Dest);   {1^Error message' or '0'}
+  //kt //codex original --> CallV('ORQQCN RECEIVE', [IEN, ReceivedBy, RcptDate, Comments]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest); {1^Error message' or '0'}
+  tCallV(Dest, 'ORQQCN RECEIVE', [IEN, ReceivedBy, RcptDate, Comments]); {1^Error message' or '0'} //kt //codex 11/27/26
 end;
 
 procedure ScheduleConsult(Dest: TStrings; IEN: integer; ScheduledBy: Int64; SchdDate: TFMDateTime; Alert: integer;
      AlertTo: string; Comments: TStrings);
 begin
-  CallV('ORQQCN2 SCHEDULE CONSULT', [IEN, ScheduledBy, SchdDate, Alert, AlertTo, Comments]);
-  FastAssign(RPCBrokerV.Results, Dest);   {1^Error message' or '0'}
+  //kt //codex original --> CallV('ORQQCN2 SCHEDULE CONSULT', [IEN, ScheduledBy, SchdDate, Alert, AlertTo, Comments]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest); {1^Error message' or '0'}
+  tCallV(Dest, 'ORQQCN2 SCHEDULE CONSULT', [IEN, ScheduledBy, SchdDate, Alert, AlertTo, Comments]); {1^Error message' or '0'} //kt //codex 11/27/26
 end;
 
 procedure DenyConsult(Dest: TStrings; IEN: integer; DeniedBy: int64;
             DenialDate: TFMDateTime; Comments: TStrings);
 begin
-  CallV('ORQQCN DISCONTINUE', [IEN, DeniedBy, DenialDate,'DY',Comments]);
-  FastAssign(RPCBrokerV.Results, Dest);   {1^Error message' or '0'}
+  //kt //codex original --> CallV('ORQQCN DISCONTINUE', [IEN, DeniedBy, DenialDate,'DY',Comments]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest); {1^Error message' or '0'}
+  tCallV(Dest, 'ORQQCN DISCONTINUE', [IEN, DeniedBy, DenialDate,'DY',Comments]); {1^Error message' or '0'} //kt //codex 11/27/26
 end;
 
 procedure DiscontinueConsult(Dest: TStrings; IEN: integer; DiscontinuedBy: int64;
             DiscontinueDate: TFMDateTime; Comments: TStrings);
 begin
-  CallV('ORQQCN DISCONTINUE', [IEN, DiscontinuedBy, DiscontinueDate,'DC',Comments]);
-  FastAssign(RPCBrokerV.Results, Dest);   {1^Error message' or '0'}
+  //kt //codex original --> CallV('ORQQCN DISCONTINUE', [IEN, DiscontinuedBy, DiscontinueDate,'DC',Comments]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest); {1^Error message' or '0'}
+  tCallV(Dest, 'ORQQCN DISCONTINUE', [IEN, DiscontinuedBy, DiscontinueDate,'DC',Comments]); {1^Error message' or '0'} //kt //codex 11/27/26
 end;
 
 procedure ForwardConsult(Dest: TStrings; IEN, ToService: integer; Forwarder, AttentionOf: int64; Urgency: integer;
      ActionDate: TFMDateTime; Comments: TStrings);
 begin
-  CallV('ORQQCN FORWARD', [IEN, ToService, Forwarder, AttentionOf, Urgency, ActionDate, Comments]);
-  FastAssign(RPCBrokerV.Results, Dest);   {1^Error message' or '0'}
+  //kt //codex original --> CallV('ORQQCN FORWARD', [IEN, ToService, Forwarder, AttentionOf, Urgency, ActionDate, Comments]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest); {1^Error message' or '0'}
+  tCallV(Dest, 'ORQQCN FORWARD', [IEN, ToService, Forwarder, AttentionOf, Urgency, ActionDate, Comments]); {1^Error message' or '0'} //kt //codex 11/27/26
 end ;
 
 procedure AddComment(Dest: TStrings; IEN: integer; Comments: TStrings; ActionDate: TFMDateTime; Alert: integer;
 AlertTo: string) ;
 begin
-  CallV('ORQQCN ADDCMT', [IEN, Comments, Alert, AlertTo, ActionDate]);
-  FastAssign(RPCBrokerV.Results, Dest);   {1^Error message' or '0'}
+  //kt //codex original --> CallV('ORQQCN ADDCMT', [IEN, Comments, Alert, AlertTo, ActionDate]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest); {1^Error message' or '0'}
+  tCallV(Dest, 'ORQQCN ADDCMT', [IEN, Comments, Alert, AlertTo, ActionDate]); {1^Error message' or '0'} //kt //codex 11/27/26
 end ;
 
 procedure AdminComplete(Dest: TStrings; IEN: integer; SigFindingsFlag: string; Comments: TStrings;
           RespProv: Int64; ActionDate: TFMDateTime; Alert: integer; AlertTo: string) ;
 begin
-  CallV('ORQQCN ADMIN COMPLETE', [IEN, SigFindingsFlag, Comments, RespProv, Alert, AlertTo, ActionDate]);
-  FastAssign(RPCBrokerV.Results, Dest);   {1^Error message' or '0'}
+  //kt //codex original --> CallV('ORQQCN ADMIN COMPLETE', [IEN, SigFindingsFlag, Comments, RespProv, Alert, AlertTo, ActionDate]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest); {1^Error message' or '0'}
+  tCallV(Dest, 'ORQQCN ADMIN COMPLETE', [IEN, SigFindingsFlag, Comments, RespProv, Alert, AlertTo, ActionDate]); {1^Error message' or '0'} //kt //codex 11/27/26
 end ;
 
 procedure SigFindings(Dest: TStrings; IEN: integer; SigFindingsFlag: string; Comments: TStrings; ActionDate: TFMDateTime; Alert: integer;
 AlertTo: string) ;
 begin
-  CallV('ORQQCN SIGFIND', [IEN, SigFindingsFlag, Comments, Alert, AlertTo, ActionDate]);
-  FastAssign(RPCBrokerV.Results, Dest);   {1^Error message' or '0'}
+  //kt //codex original --> CallV('ORQQCN SIGFIND', [IEN, SigFindingsFlag, Comments, Alert, AlertTo, ActionDate]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest); {1^Error message' or '0'}
+  tCallV(Dest, 'ORQQCN SIGFIND', [IEN, SigFindingsFlag, Comments, Alert, AlertTo, ActionDate]); {1^Error message' or '0'} //kt //codex 11/27/26
 end ;
 
 //==================  Ordering functions   ===================================
-function ODForConsults: TStrings;
+//kt //codex original --> function ODForConsults: TStrings;
+procedure ODForConsults(Dest: TStrings); //kt //codex 11/27/26
 { Returns init values for consults dialog.  The results must be used immediately. }
 begin
-  CallV('ORWDCN32 DEF', ['C']);
-  Result := RPCBrokerV.Results;
+  //kt //codex original --> CallV('ORWDCN32 DEF', ['C']);
+  //kt //codex original --> Result := RPCBrokerV.Results;
+  tCallV(Dest, 'ORWDCN32 DEF', ['C']); //kt //codex 11/27/26
 end;
 
-function ODForProcedures: TStrings;
+//kt //codex original --> function ODForProcedures: TStrings;
+procedure ODForProcedures(Dest: TStrings); //kt //codex 11/27/26
 { Returns init values for procedures dialog.  The results must be used immediately. }
 begin
-  CallV('ORWDCN32 DEF', ['P']);
-  Result := RPCBrokerV.Results;
+  //kt //codex original --> CallV('ORWDCN32 DEF', ['P']);
+  //kt //codex original --> Result := RPCBrokerV.Results;
+  tCallV(Dest, 'ORWDCN32 DEF', ['P']); //kt //codex 11/27/26
 end;
 
-function SubSetOfProcedures(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> function SubSetOfProcedures(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfProcedures(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
 begin
 begin
-  CallV('ORWDCN32 PROCEDURES', [StartFrom, Direction]);
-  Result := RPCBrokerV.Results;
+  //kt //codex original --> CallV('ORWDCN32 PROCEDURES', [StartFrom, Direction]);
+  //kt //codex original --> Result := RPCBrokerV.Results;
+  tCallV(Dest, 'ORWDCN32 PROCEDURES', [StartFrom, Direction]); //kt //codex 11/27/26
 end;
 end;
 
-function LoadServiceList(Purpose: integer): TStrings ;
+//kt //codex original --> function LoadServiceList(Purpose: integer): TStrings ;
+procedure LoadServiceList(Purpose: integer; Dest: TStrings); //kt //codex 11/27/26
 // Purpose:  0=display all services, 1=forward or order from possible services
-begin
-  Callv('ORQQCN SVCTREE',[Purpose]) ;
-  MixedCaseList(RPCBrokerV.Results) ;
-  Result := RPCBrokerV.Results;
-end ;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> Callv('ORQQCN SVCTREE',[Purpose]) ;
+//kt //codex original --> MixedCaseList(RPCBrokerV.Results) ;
+//kt //codex original --> Result := RPCBrokerV.Results;
+//kt //codex original --> end ;
+begin //kt //codex 11/27/26 -- begin mod --
+  tCallV(Dest, 'ORQQCN SVCTREE', [Purpose]);
+  MixedCaseList(Dest);
+end; //kt //codex 11/27/26 -- end mod --
 
-function LoadServiceListWithSynonyms(Purpose: integer): TStrings ;
+//kt //codex original --> function LoadServiceListWithSynonyms(Purpose: integer): TStrings ;
+procedure LoadServiceListWithSynonyms(Purpose: integer; Dest: TStrings); //kt //codex 11/27/26
 // Param 1 = Starting service (1=All Services)
 // Param 2 = Purpose:  0=display all services, 1=forward or order from possible services
 // Param 3 = Show synonyms
-begin
-  Callv('ORQQCN SVC W/SYNONYMS',[1, Purpose, True]) ;
-  MixedCaseList(RPCBrokerV.Results) ;
-  Result := RPCBrokerV.Results;
-end ;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> Callv('ORQQCN SVC W/SYNONYMS',[1, Purpose, True]) ;
+//kt //codex original --> MixedCaseList(RPCBrokerV.Results) ;
+//kt //codex original --> Result := RPCBrokerV.Results;
+//kt //codex original --> end ;
+begin //kt //codex 11/27/26 -- begin mod --
+  tCallV(Dest, 'ORQQCN SVC W/SYNONYMS', [1, Purpose, True]);
+  MixedCaseList(Dest);
+end; //kt //codex 11/27/26 -- end mod --
 
-function LoadServiceListWithSynonyms(Purpose, ConsultIEN: integer): TStrings ;
+//kt //codex original --> function LoadServiceListWithSynonyms(Purpose, ConsultIEN: integer): TStrings ;
+procedure LoadServiceListWithSynonyms(Purpose, ConsultIEN: integer; Dest: TStrings); //kt //codex 11/27/26
 // Param 1 = Starting service (1=All Services)
 // Param 2 = Purpose:  0=display all services, 1=forward or order from possible services
 // Param 3 = Show synonyms
 // Param 4 = Consult IEN
-begin
-  Callv('ORQQCN SVC W/SYNONYMS',[1, Purpose, True, ConsultIEN]) ;
-  MixedCaseList(RPCBrokerV.Results) ;
-  Result := RPCBrokerV.Results;
-end ;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> Callv('ORQQCN SVC W/SYNONYMS',[1, Purpose, True, ConsultIEN]) ;
+//kt //codex original --> MixedCaseList(RPCBrokerV.Results) ;
+//kt //codex original --> Result := RPCBrokerV.Results;
+//kt //codex original --> end ;
+begin //kt //codex 11/27/26 -- begin mod --
+  tCallV(Dest, 'ORQQCN SVC W/SYNONYMS', [1, Purpose, True, ConsultIEN]);
+  MixedCaseList(Dest);
+end; //kt //codex 11/27/26 -- end mod --
 
-function SubSetOfServices(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> function SubSetOfServices(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfServices(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
 //  used only on consults order dialog for service long combo box, which needs to include quick orders
 begin
-  CallV('ORQQCN SVCLIST', [StartFrom, Direction]);
-  Result := RPCBrokerV.Results;
+  //kt //codex original --> CallV('ORQQCN SVCLIST', [StartFrom, Direction]);
+  //kt //codex original --> Result := RPCBrokerV.Results;
+  tCallV(Dest, 'ORQQCN SVCLIST', [StartFrom, Direction]); //kt //codex 11/27/26
 end;
 
-function LoadConsultsQuickList: TStrings ;
+//kt //codex original --> function LoadConsultsQuickList: TStrings ;
+procedure LoadConsultsQuickList(Dest: TStrings); //kt //codex 11/27/26
 begin
-  Callv('ORWDXQ GETQLST',['CSLT', 'Q']) ;
-  Result := RPCBrokerV.Results;
+  //kt //codex original --> Callv('ORWDXQ GETQLST',['CSLT', 'Q']) ;
+  //kt //codex original --> Result := RPCBrokerV.Results;
+  tCallV(Dest, 'ORWDXQ GETQLST', ['CSLT', 'Q']); //kt //codex 11/27/26
 end ;
 
-function ShowSF513(ConsultIEN: integer): TStrings ;
-var
+//kt //codex original --> function ShowSF513(ConsultIEN: integer): TStrings ;
+procedure ShowSF513(ConsultIEN: integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original --> x: string;
+//kt //codex original --> i: integer;
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORQQCN SHOW SF513',[ConsultIEN]) ;
+//kt //codex original --> if RPCBrokerV.Results.Count > 0 then
+//kt //codex original --> begin
+//kt //codex original --> x := RPCBrokerV.Results[0];
+//kt //codex original --> i := Pos('-', x);
+//kt //codex original --> x := Copy(x, i, 999);
+//kt //codex original --> RPCBrokerV.Results[0] := x;
+//kt //codex original --> end;
+//kt //codex original --> Result := RPCBrokerV.Results;
+//kt //codex original --> end ;
+var //kt //codex 11/27/26 -- begin mod --
   x: string;
-  i: integer;
+  i: Integer;
 begin
-  CallV('ORQQCN SHOW SF513',[ConsultIEN]) ;
-  if RPCBrokerV.Results.Count > 0 then
-    begin
-      x := RPCBrokerV.Results[0];
-      i := Pos('-', x);
-      x := Copy(x, i, 999);
-      RPCBrokerV.Results[0] := x;
-    end;
-  Result := RPCBrokerV.Results;
-end ;
+  tCallV(Dest, 'ORQQCN SHOW SF513', [ConsultIEN]);
+  if Dest.Count > 0 then begin
+    x := Dest[0];
+    i := Pos('-', x);
+    x := Copy(x, i, 999);
+    Dest[0] := x;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure PrintSF513ToDevice(AConsult: Integer; const ADevice: string; ChartCopy: string;
   var ErrMsg: string);
@@ -602,11 +808,16 @@ begin
 //  if Piece(ErrMsg, U, 1) = '0' then ErrMsg := '' else ErrMsg := Piece(ErrMsg, U, 2);
 end;
 
-function GetFormattedSF513(AConsult: Integer; ChartCopy: string): TStrings;
-begin
-  CallV('ORQQCN SF513 WINDOWS PRINT',[AConsult, ChartCopy]);
-  Result := RPCBrokerV.Results;
-end;
+//kt //codex original --> function GetFormattedSF513(AConsult: Integer; ChartCopy: string): TStrings;
+procedure GetFormattedSF513(AConsult: Integer; ChartCopy: string; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORQQCN SF513 WINDOWS PRINT',[AConsult, ChartCopy]);
+//kt //codex original --> Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  tCallV(Dest, 'ORQQCN SF513 WINDOWS PRINT', [AConsult, ChartCopy]);
+end; //kt //codex 11/27/26 -- end mod --
 
 function UnresolvedConsultsExist: boolean;
 begin
@@ -640,10 +851,12 @@ begin
   Result := sCallV('ORQQCN GET PROC IEN', [ORIEN]);
 end;
 
-function GetProcedureServices(ProcIEN: integer): TStrings;
+//kt //codex original --> function GetProcedureServices(ProcIEN: integer): TStrings;
+procedure GetProcedureServices(ProcIEN: integer; Dest: TStrings); //kt //codex 11/27/26
 begin
-  CallV('ORQQCN GET PROC SVCS',[ProcIEN]) ;
-  Result := RPCBrokerV.Results;
+  //kt //codex original --> CallV('ORQQCN GET PROC SVCS',[ProcIEN]) ;
+  //kt //codex original --> Result := RPCBrokerV.Results;
+  tCallV(Dest, 'ORQQCN GET PROC SVCS', [ProcIEN]); //kt //codex 11/27/26
 end;
 
 function ConsultCanBeResubmitted(ConsultIEN: integer): string;
@@ -696,58 +909,115 @@ begin
 end;
 
 function ResubmitConsult(EditResubmitRec: TEditResubmitRec): string;
-var
-  i: integer;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original --> i: integer;
+//kt //codex original --> begin
+//kt //codex original --> with RPCBrokerV, EditResubmitRec do
+//kt //codex original --> begin
+//kt //codex original --> ClearParameters := True;
+//kt //codex original --> RemoteProcedure := 'ORQQCN RESUBMIT';
+//kt //codex original --> Param[0].PType := literal;
+//kt //codex original --> Param[0].Value := IntToStr(IEN);
+//kt //codex original --> Param[1].PType := list;
+//kt //codex original --> with Param[1] do
+//kt //codex original --> begin
+//kt //codex original --> if ToService > 0 then
+//kt //codex original --> Mult['1']  := 'GMRCSS^'   + IntToStr(ToService);
+//kt //codex original --> if ConsultProc <> '' then
+//kt //codex original --> Mult['2']  := 'GMRCPROC^' + ConsultProc ;
+//kt //codex original --> if Urgency > 0 then
+//kt //codex original --> Mult['3']  := 'GMRCURG^'  + IntToStr(Urgency);
+//kt //codex original --> if Length(Place) > 0 then
+//kt //codex original --> Mult['4']  := 'GMRCPL^'   + Place;
+//kt //codex original --> if Attention > 0 then
+//kt //codex original --> Mult['5']  := 'GMRCATN^'  + IntToStr(Attention)
+//kt //codex original --> else if Attention = -1 then
+//kt //codex original --> Mult['5']  := 'GMRCATN^'  + '@';
+//kt //codex original --> if RequestType <> '' then
+//kt //codex original --> Mult['6']  := 'GMRCRQT^'  + RequestType;
+//kt //codex original --> if Length(InpOutP) > 0 then
+//kt //codex original --> Mult['7']  := 'GMRCION^'  + InpOutp;
+//kt //codex original --> if Length(ProvDiagnosis) > 0 then
+//kt //codex original --> Mult['8']  := 'GMRCDIAG^' + ProvDiagnosis + U + ProvDxCode;
+//kt //codex original --> if RequestReason.Count > 0 then
+//kt //codex original --> begin
+//kt //codex original --> Mult['9']  := 'GMRCRFQ^20';
+//kt //codex original --> for i := 0 to RequestReason.Count - 1 do
+//kt //codex original --> Mult['9,' + IntToStr(i+1)]  := RequestReason.Strings[i];
+//kt //codex original --> end;
+//kt //codex original --> if NewComments.Count > 0 then
+//kt //codex original --> begin
+//kt //codex original --> Mult['10'] := 'COMMENT^';
+//kt //codex original --> for i := 0 to NewComments.Count - 1 do
+//kt //codex original --> Mult['10,' + IntToStr(i+1)] := NewComments.Strings[i];
+//kt //codex original --> end;
+//kt //codex original --> if EarliestDate > 0 then
+//kt //codex original --> Mult['11']  := 'GMRCERDT^'  + FloatToStr(EarliestDate);  //wat renamed v28
+//kt //codex original --> {if LatestDate > 0 then
+//kt //codex original --> Mult['12']  := 'GMRCLATE^'  + FloatToStr(LatestDate);} //dropped requirement WAT
+//kt //codex original --> end;
+//kt //codex original --> CallBroker;
+//kt //codex original --> Result := '0';
+//kt //codex original --> //Result := Results[0];
+//kt //codex original --> end;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  i: Integer;
+  RPCParam: TParamRecord;
 begin
-  with RPCBrokerV, EditResubmitRec do
-    begin
-      ClearParameters := True;
-      RemoteProcedure := 'ORQQCN RESUBMIT';
-      Param[0].PType := literal;
-      Param[0].Value := IntToStr(IEN);
-      Param[1].PType := list;
-      with Param[1] do
-        begin
-          if ToService > 0 then
-            Mult['1']  := 'GMRCSS^'   + IntToStr(ToService);
-          if ConsultProc <> '' then
-            Mult['2']  := 'GMRCPROC^' + ConsultProc ;
-          if Urgency > 0 then
-            Mult['3']  := 'GMRCURG^'  + IntToStr(Urgency);
-          if Length(Place) > 0 then
-            Mult['4']  := 'GMRCPL^'   + Place;
-          if Attention > 0 then
-            Mult['5']  := 'GMRCATN^'  + IntToStr(Attention)
-          else if Attention = -1 then
-            Mult['5']  := 'GMRCATN^'  + '@';
-          if RequestType <> '' then
-            Mult['6']  := 'GMRCRQT^'  + RequestType;
-          if Length(InpOutP) > 0 then
-            Mult['7']  := 'GMRCION^'  + InpOutp;
-          if Length(ProvDiagnosis) > 0 then
-            Mult['8']  := 'GMRCDIAG^' + ProvDiagnosis + U + ProvDxCode;
-          if RequestReason.Count > 0 then
-            begin
-              Mult['9']  := 'GMRCRFQ^20';
-              for i := 0 to RequestReason.Count - 1 do
-                Mult['9,' + IntToStr(i+1)]  := RequestReason.Strings[i];
-            end;
-          if NewComments.Count > 0 then
-            begin
-              Mult['10'] := 'COMMENT^';
-              for i := 0 to NewComments.Count - 1 do
-                Mult['10,' + IntToStr(i+1)] := NewComments.Strings[i];
-            end;
-          if EarliestDate > 0 then
-             Mult['11']  := 'GMRCERDT^'  + FloatToStr(EarliestDate);  //wat renamed v28
-          {if LatestDate > 0 then
-             Mult['12']  := 'GMRCLATE^'  + FloatToStr(LatestDate);} //dropped requirement WAT
+  RPCParam := TParamRecord.Create(nil);
+  try
+    RPCParam.PType := list;
+    with EditResubmitRec do begin
+      if ToService > 0 then begin
+        RPCParam.Mult['1'] := 'GMRCSS^' + IntToStr(ToService);
+      end;
+      if ConsultProc <> '' then begin
+        RPCParam.Mult['2'] := 'GMRCPROC^' + ConsultProc;
+      end;
+      if Urgency > 0 then begin
+        RPCParam.Mult['3'] := 'GMRCURG^' + IntToStr(Urgency);
+      end;
+      if Length(Place) > 0 then begin
+        RPCParam.Mult['4'] := 'GMRCPL^' + Place;
+      end;
+      if Attention > 0 then begin
+        RPCParam.Mult['5'] := 'GMRCATN^' + IntToStr(Attention);
+      end else if Attention = -1 then begin
+        RPCParam.Mult['5'] := 'GMRCATN^@';
+      end;
+      if RequestType <> '' then begin
+        RPCParam.Mult['6'] := 'GMRCRQT^' + RequestType;
+      end;
+      if Length(InpOutP) > 0 then begin
+        RPCParam.Mult['7'] := 'GMRCION^' + InpOutp;
+      end;
+      if Length(ProvDiagnosis) > 0 then begin
+        RPCParam.Mult['8'] := 'GMRCDIAG^' + ProvDiagnosis + U + ProvDxCode;
+      end;
+      if RequestReason.Count > 0 then begin
+        RPCParam.Mult['9'] := 'GMRCRFQ^20';
+        for i := 0 to RequestReason.Count - 1 do begin
+          RPCParam.Mult['9,' + IntToStr(i + 1)] := RequestReason.Strings[i];
         end;
-      CallBroker;
-      Result := '0';
-      //Result := Results[0];
+      end;
+      if NewComments.Count > 0 then begin
+        RPCParam.Mult['10'] := 'COMMENT^';
+        for i := 0 to NewComments.Count - 1 do begin
+          RPCParam.Mult['10,' + IntToStr(i + 1)] := NewComments.Strings[i];
+        end;
+      end;
+      if EarliestDate > 0 then begin
+        RPCParam.Mult['11'] := 'GMRCERDT^' + FloatToStr(EarliestDate);
+      end;
+      CallV('ORQQCN RESUBMIT', [IntToStr(IEN), RPCParam]);
     end;
-end;
+    Result := '0';
+  finally
+    RPCParam.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function  GetCurrentContext: TSelectContext;
 var
@@ -784,10 +1054,12 @@ begin
   CallV('ORQQCN2 SAVE CONTEXT', [x]);
 end;
 
-function GetDefaultReasonForRequest(Service: string; Resolve: Boolean): TStrings;
+//kt //codex original --> function GetDefaultReasonForRequest(Service: string; Resolve: Boolean): TStrings;
+procedure GetDefaultReasonForRequest(Service: string; Resolve: Boolean; Dest: TStrings); //kt //codex 11/27/26
 begin
-  CallV('ORQQCN DEFAULT REQUEST REASON',[Service, Patient.DFN, Resolve]) ;
-  Result := RPCBrokerV.Results;
+  //kt //codex original --> CallV('ORQQCN DEFAULT REQUEST REASON',[Service, Patient.DFN, Resolve]);
+  //kt //codex original --> Result := RPCBrokerV.Results;
+  tCallV(Dest, 'ORQQCN DEFAULT REQUEST REASON', [Service, Patient.DFN, Resolve]); //kt //codex 11/27/26
 end;
 
 function ReasonForRequestEditable(Service: string): string;
@@ -795,10 +1067,12 @@ begin
   Result := sCallV('ORQQCN EDIT DEFAULT REASON', [Service]);
 end;
 
-function GetServicePrerequisites(Service: string): TStrings;
+//kt //codex original --> function GetServicePrerequisites(Service: string): TStrings;
+procedure GetServicePrerequisites(Service: string; Dest: TStrings); //kt //codex 11/27/26
 begin
-  CallV('ORQQCN2 GET PREREQUISITE',[Service, Patient.DFN]) ;
-  Result := RPCBrokerV.Results;
+  //kt //codex original --> CallV('ORQQCN2 GET PREREQUISITE',[Service, Patient.DFN]) ;
+  //kt //codex original --> Result := RPCBrokerV.Results;
+  tCallV(Dest, 'ORQQCN2 GET PREREQUISITE', [Service, Patient.DFN]); //kt //codex 11/27/26
 end;
 
 function GetNewDialog(OrderType: string): string;

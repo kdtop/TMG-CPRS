@@ -252,7 +252,8 @@ end;
 
 procedure Disabilities(Dest: TStrings; PtId: String);
 begin
-  CallV('ORWPCE SCDIS', [PtId]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWPCE SCDIS', [PtId]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWPCE SCDIS', [PtId]);  //kt //codex 11/28/26
 end;
 end.

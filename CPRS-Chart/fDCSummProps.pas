@@ -150,7 +150,8 @@ begin
         then cboNewTitle.SetExactByIEN(ASumm.Title, ASumm.TitleName);
       cboAuthor.InitLongList(ASumm.DictatorName);
       if ASumm.Dictator > 0 then cboAuthor.SelectByIEN(ASumm.Dictator);
-      FastAssign(LoadDCUrgencies, cboUrgency.Items);
+      //kt //codex original --> FastAssign(LoadDCUrgencies, cboUrgency.Items);
+      LoadDCUrgencies(cboUrgency.Items); //kt //codex 11/27/26
       cboUrgency.SelectByID('R');
       if Asumm.Attending = 0 then
         begin
@@ -299,8 +300,17 @@ end;
 
 procedure TfrmDCSummProperties.cboNewTitleNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboNewTitle.ForDataUse(SubSetOfDCSummTitles(StartFrom, Direction, FIDNoteTitlesOnly));
+  //kt //codex original --> cboNewTitle.ForDataUse(SubSetOfDCSummTitles(StartFrom, Direction, FIDNoteTitlesOnly));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfDCSummTitles(StartFrom, Direction, FIDNoteTitlesOnly, BrokerResults);
+    cboNewTitle.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmDCSummProperties.cboNewTitleEnter(Sender: TObject);
@@ -337,13 +347,23 @@ end;
 
 procedure TfrmDCSummProperties.cboAuthorNeedData(Sender: TObject; const StartFrom: String;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    (Sender as TORComboBox).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmDCSummProperties.cboAttendingNeedData(Sender: TObject; const StartFrom: String;
   Direction, InsertAt: Integer);
 var TitleIEN: Int64;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
 //  (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
 
@@ -355,8 +375,15 @@ begin
   TitleIEN := cboNewTitle.ItemIEN;
   if TitleIEN = 0 then TitleIEN := FDocType;
 
-  (Sender as TORComboBox).ForDataUse(SubSetOfCosigners(StartFrom, Direction,
-        FMToday, TitleIEN, 0));
+  //kt //codex original --> (Sender as TORComboBox).ForDataUse(SubSetOfCosigners(StartFrom, Direction,
+  //kt //codex original --> FMToday, TitleIEN, 0));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfCosigners(StartFrom, Direction, FMToday, TitleIEN, 0, BrokerResults);
+    (Sender as TORComboBox).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmDCSummProperties.cboAuthorEnter(Sender: TObject);
@@ -502,7 +529,8 @@ begin
         if AnEditSumm.Title > 0 then cboNewTitle.SelectByIEN(AnEditSumm.Title);
         cboAuthor.InitLongList(AnEditSumm.DictatorName);
         if AnEditSumm.Dictator > 0 then cboAuthor.SelectByIEN(AnEditSumm.Dictator);
-        FastAssign(LoadDCUrgencies, cboUrgency.Items);
+        //kt //codex original --> FastAssign(LoadDCUrgencies, cboUrgency.Items);
+        LoadDCUrgencies(cboUrgency.Items); //kt //codex 11/27/26
         cboUrgency.SelectByID('R');
         cboAttending.InitLongList(AnEditSumm.AttendingName);
         if AnEditSumm.Attending > 0 then cboAttending.SelectByIEN(AnEditSumm.Attending);

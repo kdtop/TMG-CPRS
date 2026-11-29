@@ -106,9 +106,18 @@ end;
 
 procedure TfrmODMisc.cboCareNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  cboCare.ForDataUse(SubSetOfOrderItems(StartFrom, Direction, 'S.NURS'));
+  //kt //codex original --> cboCare.ForDataUse(SubSetOfOrderItems(StartFrom, Direction, 'S.NURS'));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfOrderItems(BrokerResults, StartFrom, Direction, 'S.NURS');
+    cboCare.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmODMisc.ControlChange(Sender: TObject);

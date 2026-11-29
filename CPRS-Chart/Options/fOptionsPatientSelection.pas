@@ -420,50 +420,122 @@ end;
 
 procedure TfrmOptionsPatientSelection.cboMondayNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboMonday.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  //kt //codex original --> cboMonday.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfClinics(StartFrom, Direction, BrokerResults);
+    cboMonday.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmOptionsPatientSelection.cboTuesdayNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboTuesday.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  //kt //codex original --> cboTuesday.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfClinics(StartFrom, Direction, BrokerResults);
+    cboTuesday.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmOptionsPatientSelection.cboWednesdayNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboWednesday.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  //kt //codex original --> cboWednesday.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfClinics(StartFrom, Direction, BrokerResults);
+    cboWednesday.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmOptionsPatientSelection.cboThursdayNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboThursday.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  //kt //codex original --> cboThursday.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfClinics(StartFrom, Direction, BrokerResults);
+    cboThursday.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmOptionsPatientSelection.cboFridayNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboFriday.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  //kt //codex original --> cboFriday.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfClinics(StartFrom, Direction, BrokerResults);
+    cboFriday.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmOptionsPatientSelection.cboSaturdayNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboSaturday.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  //kt //codex original --> cboSaturday.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfClinics(StartFrom, Direction, BrokerResults);
+    cboSaturday.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmOptionsPatientSelection.cboSundayNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboSunday.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  //kt //codex original --> cboSunday.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfClinics(StartFrom, Direction, BrokerResults);
+    cboSunday.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmOptionsPatientSelection.cboProviderNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboProvider.ForDataUse(SubSetOfProviders(StartFrom, Direction));
+  //kt //codex original --> cboProvider.ForDataUse(SubSetOfProviders(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfProviders(StartFrom, Direction, BrokerResults);
+    cboProvider.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmOptionsPatientSelection.NextControl(Key: Char);

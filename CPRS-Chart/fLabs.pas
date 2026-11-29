@@ -529,7 +529,8 @@ begin
   PageID := CT_LABS;
   uFrozen := False;
   aList := TStringList.Create;
-  FastAssign(rpcGetGraphSettings, aList);
+  //kt //codex original --> FastAssign(rpcGetGraphSettings, aList);
+  rpcGetGraphSettings(aList); //kt //codex 11/27/26
   uGraphingActivated := aList.Count > 0;
   uGraphTestClicked := false;
   aList.Free;
@@ -1529,7 +1530,8 @@ begin
                uLabRemoteReportData.Clear;
                try
                  StatusText('Retrieving data for selected tests...');
-                 FastAssign(InterimSelect(Patient.DFN, date1, date2, lstTests.Items), uLabLocalReportData);
+                 //kt //codex original --> FastAssign(InterimSelect(Patient.DFN, date1, date2, lstTests.Items), uLabLocalReportData);
+                 InterimSelect(uLabLocalReportData, Patient.DFN, date1, date2, lstTests.Items); //kt //codex 11/27/26
                  if uLabLocalReportData.Count > 0 then
                    QuickCopy(uLabLocalReportData,memLab)
                  else
@@ -1548,8 +1550,10 @@ begin
                uLabRemoteReportData.Clear;
                grdLab.Align := alClient;
                StatusText('Retrieving data for worksheet...');
-               FastAssign(Worksheet(Patient.DFN, date1, date2,
-                 Piece(lblSpecimen.Caption, '^', 1), lstTests.Items), tmpGrid);
+               //kt //codex original --> FastAssign(Worksheet(Patient.DFN, date1, date2,
+               //kt //codex original --> Piece(lblSpecimen.Caption, '^', 1), lstTests.Items), tmpGrid);
+               Worksheet(tmpGrid, Patient.DFN, date1, date2,
+                 Piece(lblSpecimen.Caption, '^', 1), lstTests.Items); //kt //codex 11/27/26
                if ragHorV.ItemIndex = 0 then
                  HGrid(tmpGrid)
                else
@@ -1570,9 +1574,12 @@ begin
                  tmpList := TStringList.Create;
                  try
                    StatusText('Retrieving data for graph...');
-                   FastAssign(GetChart(Patient.DFN, date1, date2,
+                   //kt //codex original --> FastAssign(GetChart(Patient.DFN, date1, date2,
+                   //kt //codex original --> Piece(lblSpecimen.Caption, '^', 1),
+                   //kt //codex original --> Piece(lblSingleTest.Caption, '^', 1)), tmpList);
+                   GetChart(tmpList, Patient.DFN, date1, date2,
                      Piece(lblSpecimen.Caption, '^', 1),
-                     Piece(lblSingleTest.Caption, '^', 1)), tmpList);
+                     Piece(lblSingleTest.Caption, '^', 1)); //kt //codex 11/27/26
                    if tmpList.Count > 1 then
                    begin
                      chtChart.Visible := true;
@@ -1804,7 +1811,8 @@ begin
       uLabRemoteReportData.Clear;
       try
        StatusText('Retrieving data for selected tests...');
-       FastAssign(InterimSelect(Patient.DFN, date1, date2, lstTests.Items), uLabLocalReportData);
+       //kt //codex original --> FastAssign(InterimSelect(Patient.DFN, date1, date2, lstTests.Items), uLabLocalReportData);
+       InterimSelect(uLabLocalReportData, Patient.DFN, date1, date2, lstTests.Items); //kt //codex 11/27/26
        if uLabLocalReportData.Count > 0 then
          QuickCopy(uLabLocalReportData,memLab)
        else
@@ -1824,8 +1832,10 @@ begin
       uLabRemoteReportData.Clear;
       grdLab.Align := alClient;
       StatusText('Retrieving data for worksheet...');
-      FastAssign(Worksheet(Patient.DFN, date1, date2,
-       Piece(lblSpecimen.Caption, '^', 1), lstTests.Items), tmpGrid);
+      //kt //codex original --> FastAssign(Worksheet(Patient.DFN, date1, date2,
+      //kt //codex original --> Piece(lblSpecimen.Caption, '^', 1), lstTests.Items), tmpGrid);
+      Worksheet(tmpGrid, Patient.DFN, date1, date2,
+       Piece(lblSpecimen.Caption, '^', 1), lstTests.Items); //kt //codex 11/27/26
       if ragHorV.ItemIndex = 0 then
        HGrid(tmpGrid)
       else
@@ -1847,9 +1857,12 @@ begin
          tmpList := TStringList.Create;
          try
            StatusText('Retrieving data for graph...');
-           FastAssign(GetChart(Patient.DFN, date1, date2,
+           //kt //codex original --> FastAssign(GetChart(Patient.DFN, date1, date2,
+           //kt //codex original --> Piece(lblSpecimen.Caption, '^', 1),
+           //kt //codex original --> Piece(lblSingleTest.Caption, '^', 1)), tmpList);
+           GetChart(tmpList, Patient.DFN, date1, date2,
              Piece(lblSpecimen.Caption, '^', 1),
-             Piece(lblSingleTest.Caption, '^', 1)), tmpList);
+             Piece(lblSingleTest.Caption, '^', 1)); //kt //codex 11/27/26
            if tmpList.Count > 1 then
            begin
              chtChart.Visible := true;
@@ -2388,7 +2401,8 @@ begin
   lblSample.Caption := '';
   lblSample.Color := clBtnFace;
   try
-    FastAssign(InterimGrid(Patient.DFN, adatetime, direction, uFormat), tmpList);
+    //kt //codex original --> FastAssign(InterimGrid(Patient.DFN, adatetime, direction, uFormat), tmpList);
+    InterimGrid(tmpList, Patient.DFN, adatetime, direction, uFormat); //kt //codex 11/27/26
     if tmpList.Count > 0 then
     begin
       lblDateFloat.Caption := Piece(tmpList[0], '^', 3);
@@ -3381,6 +3395,7 @@ var
   OrderIFN: string;
   DT, AlertData : string;  //kt added
   FMDT : TFMDateTime;  //kt added
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   AlertData := Notifications.AlertData;  //kt   e.g. '0@OR|;3211101.0755;0;CH;6788897.9245@LRCH'
   //kt OrderIFN                := Piece(Notifications.AlertData, '@', 1);
@@ -3421,7 +3436,14 @@ begin
     uReportType := PReportTreeObject(tvReports.Selected.Data)^.RptType;
     uQualifier := PReportTreeObject(tvReports.Selected.Data)^.Qualifier;
     uQualifierType := StrToIntDef(Piece(uQualifier,';',4),0);
-    QuickCopy(ResultOrder(OrderIFN), memLab);
+    //kt //codex original --> QuickCopy(ResultOrder(OrderIFN), memLab);
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      ResultOrder(OrderIFN, BrokerResults);
+      QuickCopy(BrokerResults, memLab);
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
     memLab.SelStart := 0;
     memLab.Repaint;
     lblHeading.Caption      := Notifications.Text;
@@ -3623,7 +3645,8 @@ begin
     end else begin
       ADate1 := StrToFloat(lblDateFloat.Caption);
       ADate1 := ADate1 + 0.00000001;  //crazy inverse dates on server requires this!
-      TempSL.Assign(InterimGrid(Patient.DFN, ADate1, 1, 1));  //NOTE: could I just use uMostRecent rather than calling RPC again?
+      //kt //codex original --> TempSL.Assign(InterimGrid(Patient.DFN, ADate1, 1, 1));  //NOTE: could I just use uMostRecent rather than calling RPC again?
+      InterimGrid(TempSL, Patient.DFN, ADate1, 1, 1); //kt //codex 11/27/26
     end;
     If TempSL.Count < 1 then exit;
     s := TempSL.Strings[0];
@@ -3660,6 +3683,7 @@ var
   tmpList: TStringList;
   date1, date2: TFMDateTime;
   strdate1, strdate2: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
   Screen.Cursor := crHourGlass;
@@ -3691,7 +3715,14 @@ begin
       else
         tmpList.Add(Piece(lblSingleTest.Caption, '^', 1));
       StatusText('Retrieving data for ' + serTest.Title + '...');
-      ReportBox(InterimSelect(Patient.DFN, date1, date2, tmpList), Piece(serTest.Title, '(', 1) + 'results on ' + Patient.Name, True);
+      //kt //codex original --> ReportBox(InterimSelect(Patient.DFN, date1, date2, tmpList), Piece(serTest.Title, '(', 1) + 'results on ' + Patient.Name, True);
+      BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+      try
+        InterimSelect(BrokerResults, Patient.DFN, date1, date2, tmpList);
+        ReportBox(BrokerResults, Piece(serTest.Title, '(', 1) + 'results on ' + Patient.Name, True);
+      finally
+        BrokerResults.Free;
+      end; //kt //codex 11/27/26 -- end mod --
     finally
       tmpList.Free;
     end;
@@ -5278,7 +5309,8 @@ begin
   if LinkedOrder='' then exit;
   tmpList := TStringList.Create;
   BigOrderID := LinkedOrder+';1';
-  FastAssign(DetailOrder(BigOrderID), tmpList);
+  //kt //codex original --> FastAssign(DetailOrder(BigOrderID), tmpList);
+  DetailOrder(BigOrderID, tmpList); //kt //codex 11/27/26
   ReportBox(tmpList, 'Order Details - ' + BigOrderID, True);
 end;
 
@@ -5424,95 +5456,184 @@ end;
 
 
 procedure TfrmLabs.mnuUploadLabPDFClick(Sender: TObject);
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> const
+//kt //codex original -->   RefreshInterval = 250;
+//kt //codex original -->   BlockSize = 512;
+//kt //codex original -->   MaxRetries = 5;
+//kt //codex original -->   RetryDelay = 500; //milliseconds
+
+//kt //codex original --> var
+//kt //codex original -->   LocalFNamePath, FName: String;
+//kt //codex original -->   var
+//kt //codex original -->   (* FPath: AnsiString; *)
+//kt //codex original -->   ReadCount                     : Word;
+//kt //codex original -->   totalReadCount                : Integer;
+//kt //codex original -->   LocalFileSize                 : integer;
+//kt //codex original -->   ParamIndex                    : LongWord;
+//kt //codex original -->   j                             : word;
+//kt //codex original -->   InFile                        : TFileStream;
+//kt //codex original -->   Buffer                        : array[0..1024] of byte;
+//kt //codex original -->   OneLine                       : AnsiString; //kt //codex 8/30/26
+//kt //codex original -->   RPCResult                     : String;
+//kt //codex original -->   var
+//kt //codex original -->   (* Abort                         : boolean; *)
+//kt //codex original -->   frmImagePickPDF               : TfrmImagePickPDF;
+//kt //codex original -->   Retries                       : integer;
+//kt //codex original -->   FileOpened                    : boolean;
+//kt //codex original --> begin
+//kt //codex original -->   Retries := 0;
+//kt //codex original -->   FileOpened := False;
+//kt //codex original -->   InFile := nil;
+//kt //codex original -->   frmImagePickPDF := TfrmImagePickPDF.Create(Self);   //free'd in OnHide  <-- no longer true
+//kt //codex original -->   if frmImagePickPDF.Execute then begin
+//kt //codex original -->     LocalFNamePath := frmImagePickPDF.Files.Strings[0];
+//kt //codex original -->   end else begin
+//kt //codex original -->     ShowMessage('PDF picker was cancelled');
+//kt //codex original -->   end;
+//kt //codex original -->   FName := Patient.DFN+'-'+DateTimeToFMDTStr(Now)+'.pdf';
+//kt //codex original -->   frmImagePickPDF.Free;
+//kt //codex original -->   Application.ProcessMessages;
+//kt //codex original -->   LocalFileSize := FileSize(LocalFNamePath);
+//kt //codex original -->   while (not FileOpened) and (Retries < MaxRetries) do begin
+//kt //codex original -->     InFile := TFileStream.Create(LocalFNamePath,fmOpenRead or fmShareCompat);
+//kt //codex original -->     try
+//kt //codex original -->       FileOpened := True;
+//kt //codex original -->     except
+//kt //codex original -->       on E:EFOpenError do begin
+//kt //codex original -->         Inc(Retries);
+//kt //codex original -->         Sleep(RetryDelay);
+//kt //codex original -->       end;
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+
+//kt //codex original -->   if not FileOpened then begin
+//kt //codex original -->     if Assigned(InFile) then InFile.Free;
+//kt //codex original -->     ShowMessage('Error with streaming PDF to local variable');
+//kt //codex original -->     exit;
+//kt //codex original -->   end;
+//kt //codex original -->   RPCBrokerV.remoteprocedure := 'TMG LAB UPLOAD ONE PDF';
+//kt //codex original -->   RPCBrokerV.ClearParameters := true;
+
+//kt //codex original -->   RPCBrokerV.Param[0].PType := list;
+//kt //codex original -->   ParamIndex := 0;
+//kt //codex original -->   repeat
+//kt //codex original -->     ReadCount := InFile.Read(Buffer,BlockSize);
+//kt //codex original -->     totalReadCount := totalReadCount + ReadCount;
+//kt //codex original -->     OneLine := '';
+//kt //codex original -->     if ReadCount > 0 then begin
+//kt //codex original -->       SetLength(OneLine,ReadCount);
+//kt //codex original -->       for j := 1 to ReadCount do OneLine[j] := AnsiChar(Buffer[j-1]);
+//kt //codex original -->       RPCBrokerV.Param[0].Mult[IntToStr(ParamIndex)] := Encode64(OneLine);
+//kt //codex original -->       Inc(ParamIndex);
+//kt //codex original -->     end;
+//kt //codex original -->   until (ReadCount < BlockSize);
+
+
+//kt //codex original -->   RPCBrokerV.Param[1].PType := literal;
+//kt //codex original -->   RPCBrokerV.Param[1].Value := FName;  //FName;
+//kt //codex original -->   RPCBrokerV.Param[2].PType := literal;
+//kt //codex original -->   RPCBrokerV.Param[2].Value := Patient.DFN;  //DFN;
+//kt //codex original -->   RPCBrokerV.Param[3].PType := literal;
+//kt //codex original -->   RPCBrokerV.Param[3].Value := lblDateFloat.Caption;  //LABDT;
+
+//kt //codex original -->   CallBroker;
+//kt //codex original -->   RPCResult := RPCBrokerV.Results.Text;
+//kt //codex original -->   if piece(RPCResult,'^',1)='-1' then begin
+//kt //codex original -->       messagedlg('Error uploading lab PDF: '+piece(RPCResult,'^',2),mtError,[mbOk],0);
+//kt //codex original -->   end else begin
+//kt //codex original -->       messagedlg('PDF uploaded successfully',mtConfirmation,[mbOk],0);
+//kt //codex original -->       btnViewReport.enabled := TMGHasLabReport(Patient.DFN,lblDateFloat.Caption);  //kt    10/23/20
+//kt //codex original -->   end;
+//kt //codex original -->   InFile.Free;
+//kt //codex 11/28/26 -- begin mod --
 const
-  RefreshInterval = 250;
   BlockSize = 512;
   MaxRetries = 5;
   RetryDelay = 500; //milliseconds
-
 var
-  LocalFNamePath, FName: String;
-  var
-  (* FPath: AnsiString; *)
-  ReadCount                     : Word;
-  totalReadCount                : Integer;
-  LocalFileSize                 : integer;
-  ParamIndex                    : LongWord;
-  j                             : word;
-  InFile                        : TFileStream;
-  Buffer                        : array[0..1024] of byte;
-  OneLine                       : AnsiString; //kt //codex 8/30/26
-  RPCResult                     : String;
-  var
-  (* Abort                         : boolean; *)
-  frmImagePickPDF               : TfrmImagePickPDF;
-  Retries                       : integer;
-  FileOpened                    : boolean;
+  LocalFNamePath, FName: string;
+  ReadCount, ParamIndex, j: Integer;
+  InFile: TFileStream;
+  Buffer: array[0..BlockSize - 1] of Byte;
+  OneLine: AnsiString;
+  UploadParam: TParamRecord;
+  BrokerResults: TStringList;
+  RPCResult: string;
+  frmImagePickPDF: TfrmImagePickPDF;
+  Retries: Integer;
 begin
-  Retries := 0;
-  FileOpened := False;
-  InFile := nil;
-  frmImagePickPDF := TfrmImagePickPDF.Create(Self);   //free'd in OnHide  <-- no longer true
-  if frmImagePickPDF.Execute then begin
+  frmImagePickPDF := TfrmImagePickPDF.Create(Self);
+  try
+    if not frmImagePickPDF.Execute then begin
+      ShowMessage('PDF picker was cancelled');
+      Exit;
+    end;
     LocalFNamePath := frmImagePickPDF.Files.Strings[0];
-  end else begin
-    ShowMessage('PDF picker was cancelled');
+    FName := Patient.DFN + '-' + DateTimeToFMDTStr(Now) + '.pdf';
+  finally
+    frmImagePickPDF.Free;
   end;
-  FName := Patient.DFN+'-'+DateTimeToFMDTStr(Now)+'.pdf';
-  frmImagePickPDF.Free;
   Application.ProcessMessages;
-  LocalFileSize := FileSize(LocalFNamePath);
-  while (not FileOpened) and (Retries < MaxRetries) do begin
-    InFile := TFileStream.Create(LocalFNamePath,fmOpenRead or fmShareCompat);
+
+  InFile := nil;
+  Retries := 0;
+  while not Assigned(InFile) and (Retries < MaxRetries) do begin
     try
-      FileOpened := True;
+      InFile := TFileStream.Create(LocalFNamePath, fmOpenRead or fmShareCompat);
     except
-      on E:EFOpenError do begin
+      on EFOpenError do begin
         Inc(Retries);
-        Sleep(RetryDelay);
+        if Retries < MaxRetries then begin
+          Sleep(RetryDelay);
+        end;
       end;
     end;
   end;
-
-  if not FileOpened then begin
-    if Assigned(InFile) then InFile.Free;
+  if not Assigned(InFile) then begin
     ShowMessage('Error with streaming PDF to local variable');
-    exit;
+    Exit;
   end;
-  RPCBrokerV.remoteprocedure := 'TMG LAB UPLOAD ONE PDF';
-  RPCBrokerV.ClearParameters := true;
 
-  RPCBrokerV.Param[0].PType := list;
-  ParamIndex := 0;
-  repeat
-    ReadCount := InFile.Read(Buffer,BlockSize);
-    totalReadCount := totalReadCount + ReadCount;
-    OneLine := '';
-    if ReadCount > 0 then begin
-      SetLength(OneLine,ReadCount);
-      for j := 1 to ReadCount do OneLine[j] := AnsiChar(Buffer[j-1]);
-      RPCBrokerV.Param[0].Mult[IntToStr(ParamIndex)] := Encode64(OneLine);
-      Inc(ParamIndex);
+  try
+    UploadParam := TParamRecord.Create(nil);
+    try
+      UploadParam.PType := list;
+      ParamIndex := 0;
+      repeat
+        ReadCount := InFile.Read(Buffer, BlockSize);
+        if ReadCount > 0 then begin
+          SetLength(OneLine, ReadCount);
+          for j := 1 to ReadCount do begin
+            OneLine[j] := AnsiChar(Buffer[j - 1]);
+          end;
+          UploadParam.Mult[IntToStr(ParamIndex)] := Encode64(OneLine);
+          Inc(ParamIndex);
+        end;
+      until ReadCount < BlockSize;
+
+      BrokerResults := TStringList.Create;
+      try
+        tCallV(BrokerResults, 'TMG LAB UPLOAD ONE PDF',
+          [UploadParam, FName, Patient.DFN, lblDateFloat.Caption]);
+        RPCResult := BrokerResults.Text;
+      finally
+        BrokerResults.Free;
+      end;
+    finally
+      UploadParam.Free;
     end;
-  until (ReadCount < BlockSize);
-
-
-  RPCBrokerV.Param[1].PType := literal;
-  RPCBrokerV.Param[1].Value := FName;  //FName;
-  RPCBrokerV.Param[2].PType := literal;
-  RPCBrokerV.Param[2].Value := Patient.DFN;  //DFN;
-  RPCBrokerV.Param[3].PType := literal;
-  RPCBrokerV.Param[3].Value := lblDateFloat.Caption;  //LABDT;
-
-  CallBroker;
-  RPCResult := RPCBrokerV.Results.Text;
-  if piece(RPCResult,'^',1)='-1' then begin
-      messagedlg('Error uploading lab PDF: '+piece(RPCResult,'^',2),mtError,[mbOk],0);
-  end else begin
-      messagedlg('PDF uploaded successfully',mtConfirmation,[mbOk],0);
-      btnViewReport.enabled := TMGHasLabReport(Patient.DFN,lblDateFloat.Caption);  //kt    10/23/20
+  finally
+    InFile.Free;
   end;
-  InFile.Free;
+
+  if Piece(RPCResult, '^', 1) = '-1' then begin
+    MessageDlg('Error uploading lab PDF: ' + Piece(RPCResult, '^', 2), mtError, [mbOK], 0);
+  end else begin
+    MessageDlg('PDF uploaded successfully', mtConfirmation, [mbOK], 0);
+    btnViewReport.Enabled := TMGHasLabReport(Patient.DFN, lblDateFloat.Caption);
+  end;
+//kt //codex 11/28/26 -- end mod --
 end;
 
 procedure TfrmLabs.mnuViewInBrowserClick(Sender: TObject);

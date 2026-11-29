@@ -82,6 +82,7 @@ const
   TC_RESTRICT = 'Ordering Restrictions';
 var
   Restriction: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
   AllowQuickOrder := True;
@@ -96,7 +97,14 @@ begin
   StatusText('Loading Dialog Definition');
   Responses.Dialog := 'PSJ OR PAT OE';           // loads formatting info
   StatusText('Loading Default Values');
-  CtrlInits.LoadDefaults(ODForMedIn);            // ODForMedIn returns TStrings with defaults
+  //kt //codex original --> CtrlInits.LoadDefaults(ODForMedIn);            // ODForMedIn returns TStrings with defaults
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    ODForMedIn(BrokerResults);
+    CtrlInits.LoadDefaults(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   InitDialog;
 end;
 
@@ -225,11 +233,20 @@ begin
 end;
 
 procedure TfrmODMedIn.SetOnOISelect;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   with CtrlInits do
   begin
     FLastMedID := FMedCombo.ItemID;
-    LoadOrderItem(OIForMedIn(FMedCombo.ItemIEN));
+    //kt //codex original --> LoadOrderItem(OIForMedIn(FMedCombo.ItemIEN));
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      OIForMedIn(BrokerResults, FMedCombo.ItemIEN);
+      LoadOrderItem(BrokerResults);
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
     SetControl(cboDispense, 'Dispense');
     if cboDispense.Items.Count = 1 then cboDispense.ItemIndex := 0;
     SetControl(txtDosage,   'Instruct');
@@ -245,9 +262,18 @@ end;
 procedure TfrmODMedIn.cboMedicationNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
 { retrieves a subset of inpatient medication orderable items }
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  FMedCombo.ForDataUse(SubSetOfOrderItems(StartFrom, Direction, 'S.UD RX'));
+  //kt //codex original --> FMedCombo.ForDataUse(SubSetOfOrderItems(StartFrom, Direction, 'S.UD RX'));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfOrderItems(BrokerResults, StartFrom, Direction, 'S.UD RX');
+    FMedCombo.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmODMedIn.cboMedicationSelect(Sender: TObject);

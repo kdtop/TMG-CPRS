@@ -127,9 +127,18 @@ end;
 
 procedure TfrmLabPrint.cboDeviceNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
 inherited;
-  cboDevice.ForDataUse(SubsetOfDevices(StartFrom, Direction));
+  //kt //codex original --> cboDevice.ForDataUse(SubsetOfDevices(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfDevices(StartFrom, Direction, BrokerResults);
+    cboDevice.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function StringPad(aString: string; aStringCount, aPadCount: integer): String;
@@ -211,8 +220,10 @@ begin
                           ListItem := frmLabs.lvReports.Items[i];
                           aQualifier := ListItem.SubItems[0];
                           ADevice := Piece(cboDevice.ItemID, ';', 2);
-                          QuickCopy(GetFormattedReport(FReports, aQualifier,
-                            Patient.DFN, nil , RemoteSiteID, RemoteQuery, uHState), FReportText);
+                          //kt //codex original --> QuickCopy(GetFormattedReport(FReports, aQualifier,
+                          //kt //codex original --> Patient.DFN, nil , RemoteSiteID, RemoteQuery, uHState), FReportText);
+                          GetFormattedReport(FReports, aQualifier,
+                            Patient.DFN, nil , RemoteSiteID, RemoteQuery, uHState, FReportText); //kt //codex 11/27/26
                           aCaption := piece(uRemoteType,'^',4);    //nil used to be uHSComponents
                           PrintWindowsReport(FReportText, PAGE_BREAK, aCaption, ErrMsg);
                           if Length(ErrMsg) > 0 then InfoBox(ErrMsg, TX_ERR_CAP, MB_OK);
@@ -226,8 +237,10 @@ begin
                           ListItem := frmLabs.lvReports.Items[i];
                           aQualifier := ListItem.SubItems[0];
                           ADevice := Piece(cboDevice.ItemID, ';', 2);
-                          QuickCopy(GetFormattedReport(FReports, aQualifier + MoreID,
-                            Patient.DFN, nil, RemoteSiteID, RemoteQuery, uHState), FReportText);
+                          //kt //codex original --> QuickCopy(GetFormattedReport(FReports, aQualifier + MoreID,
+                          //kt //codex original --> Patient.DFN, nil, RemoteSiteID, RemoteQuery, uHState), FReportText);
+                          GetFormattedReport(FReports, aQualifier + MoreID,
+                            Patient.DFN, nil, RemoteSiteID, RemoteQuery, uHState, FReportText); //kt //codex 11/27/26
                           aCaption := piece(uRemoteType,'^',4);
                           PrintWindowsReport(FReportText, PAGE_BREAK, aCaption, ErrMsg);
                           if Length(ErrMsg) > 0 then InfoBox(ErrMsg, TX_ERR_CAP, MB_OK);
@@ -248,8 +261,10 @@ begin
                       end
                     else
                       begin
-                        QuickCopy(GetFormattedReport(FReports, aQualifier + MoreID,
-                          Patient.DFN, nil, RemoteSiteID, RemoteQuery, uHState), FReportText);
+                        //kt //codex original --> QuickCopy(GetFormattedReport(FReports, aQualifier + MoreID,
+                        //kt //codex original --> Patient.DFN, nil, RemoteSiteID, RemoteQuery, uHState), FReportText);
+                        GetFormattedReport(FReports, aQualifier + MoreID,
+                          Patient.DFN, nil, RemoteSiteID, RemoteQuery, uHState, FReportText); //kt //codex 11/27/26
                         aCaption := piece(uRemoteType,'^',4);
                         PrintWindowsReport(FReportText, PAGE_BREAK, aCaption, ErrMsg);
                         if Length(ErrMsg) > 0 then InfoBox(ErrMsg, TX_ERR_CAP, MB_OK);
@@ -270,8 +285,10 @@ begin
                       end
                     else
                       begin
-                        QuickCopy(GetFormattedReport(FReports, aQualifier + MoreID,
-                           Patient.DFN, nil, RemoteSiteID, RemoteQuery, uHState), FReportText);
+                        //kt //codex original --> QuickCopy(GetFormattedReport(FReports, aQualifier + MoreID,
+                        //kt //codex original --> Patient.DFN, nil, RemoteSiteID, RemoteQuery, uHState), FReportText);
+                        GetFormattedReport(FReports, aQualifier + MoreID,
+                           Patient.DFN, nil, RemoteSiteID, RemoteQuery, uHState, FReportText); //kt //codex 11/27/26
                         aCaption := piece(uRemoteType,'^',4);
                         PrintWindowsReport(FReportText, PAGE_BREAK, aCaption, ErrMsg);
                         if Length(ErrMsg) > 0 then InfoBox(ErrMsg, TX_ERR_CAP, MB_OK);
@@ -285,8 +302,10 @@ begin
                           ListItem := frmLabs.lvReports.Items[i];
                           aQualifier := ListItem.SubItems[0];
                           ADevice := Piece(cboDevice.ItemID, ';', 2);
-                          QuickCopy(GetFormattedReport(FReports, aQualifier,
-                            Patient.DFN, nil, RemoteSiteID, RemoteQuery, uHState), FReportText);
+                          //kt //codex original --> QuickCopy(GetFormattedReport(FReports, aQualifier,
+                          //kt //codex original --> Patient.DFN, nil, RemoteSiteID, RemoteQuery, uHState), FReportText);
+                          GetFormattedReport(FReports, aQualifier,
+                            Patient.DFN, nil, RemoteSiteID, RemoteQuery, uHState, FReportText); //kt //codex 11/27/26
                           aCaption := piece(uRemoteType,'^',4);
                           PrintWindowsReport(FReportText, PAGE_BREAK, aCaption, ErrMsg);
                           if Length(ErrMsg) > 0 then InfoBox(ErrMsg, TX_ERR_CAP, MB_OK);
@@ -300,8 +319,10 @@ begin
                           ListItem := frmLabs.lvReports.Items[i];
                           aQualifier := ListItem.SubItems[0];
                           ADevice := Piece(cboDevice.ItemID, ';', 2);
-                          QuickCopy(GetFormattedReport(FReports, aQualifier,
-                            Patient.DFN, nil, RemoteSiteID, RemoteQuery, uHState), FReportText);
+                          //kt //codex original --> QuickCopy(GetFormattedReport(FReports, aQualifier,
+                          //kt //codex original --> Patient.DFN, nil, RemoteSiteID, RemoteQuery, uHState), FReportText);
+                          GetFormattedReport(FReports, aQualifier,
+                            Patient.DFN, nil, RemoteSiteID, RemoteQuery, uHState, FReportText); //kt //codex 11/27/26
                           aCaption := piece(uRemoteType,'^',4);
                           PrintWindowsReport(FReportText, PAGE_BREAK, aCaption, ErrMsg);
                           if Length(ErrMsg) > 0 then InfoBox(ErrMsg, TX_ERR_CAP, MB_OK);
@@ -311,8 +332,10 @@ begin
             end
           else
             begin
-              QuickCopy(GetFormattedLabReport(FReports, FDaysBack, Patient.DFN,
-              frmLabs.lstTests.Items, date1, date2, RemoteSiteID, RemoteQuery), FReportText);
+              //kt //codex original --> QuickCopy(GetFormattedLabReport(FReports, FDaysBack, Patient.DFN,
+              //kt //codex original --> frmLabs.lstTests.Items, date1, date2, RemoteSiteID, RemoteQuery), FReportText);
+              GetFormattedLabReport(FReports, FDaysBack, Patient.DFN,
+              frmLabs.lstTests.Items, date1, date2, RemoteSiteID, RemoteQuery, FReportText); //kt //codex 11/27/26
               PrintWindowsReport(FReportText, PAGE_BREAK, Self.Caption, ErrMsg);
               if Length(ErrMsg) > 0 then InfoBox(ErrMsg, TX_ERR_CAP, MB_OK);
             end;

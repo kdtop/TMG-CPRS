@@ -137,9 +137,18 @@ end;
 
 procedure TfrmDeviceSelect.cboDeviceNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  cboDevice.ForDataUse(SubsetOfDevices(StartFrom, Direction));
+  //kt //codex original --> cboDevice.ForDataUse(SubsetOfDevices(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfDevices(StartFrom, Direction, BrokerResults);
+    cboDevice.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmDeviceSelect.FormClose(Sender: TObject;

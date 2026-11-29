@@ -358,11 +358,14 @@ begin
       EvtDelayLoc := StrToIntDef(GetEventLoc1(IntToStr(Self.EvtID)),0);
       EvtDivision := StrToIntDef(GetEventDiv1(IntToStr(Self.EvtID)),0);
       if EvtDelayLoc>0 then
-        FastAssign(ODForLab(EvtDelayLoc,EvtDivision), AList)
+        //kt //codex original --> FastAssign(ODForLab(EvtDelayLoc,EvtDivision), AList)
+        ODForLab(AList, EvtDelayLoc,EvtDivision) //kt //codex 11/27/26
       else
-        FastAssign(ODForLab(Encounter.Location,EvtDivision), AList);
+        //kt //codex original --> FastAssign(ODForLab(Encounter.Location,EvtDivision), AList);
+        ODForLab(AList, Encounter.Location,EvtDivision); //kt //codex 11/27/26
     end else
-      FastAssign(ODForLab(Encounter.Location), AList); // ODForLab returns TStrings with defaults
+      //kt //codex original --> FastAssign(ODForLab(Encounter.Location), AList); // ODForLab returns TStrings with defaults
+      ODForLab(AList, Encounter.Location); //kt //codex 11/27/26
     CtrlInits.LoadDefaults(AList);
     InitDialog;
     GroupBox1.Visible := True;
@@ -1490,7 +1493,8 @@ begin
         begin
           OneSamp := TStringList.Create;
           try
-            FastAssign(GetOneCollSamp(StrToInt(LRFSAMP)), OneSamp);
+            //kt //codex original --> FastAssign(GetOneCollSamp(StrToInt(LRFSAMP)), OneSamp);
+            GetOneCollSamp(StrToInt(LRFSAMP), OneSamp); //kt //codex 11/27/26
             FillCollSampList(OneSamp, CollSampList.Count);
           finally
             OneSamp.Free;
@@ -3179,14 +3183,32 @@ end;
 
 procedure TfrmODBBank.cboAvailTestNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboAvailTest.ForDataUse(SubsetOfOrderItems(StartFrom, Direction, FVbecLookup));
+  //kt //codex original --> cboAvailTest.ForDataUse(SubsetOfOrderItems(StartFrom, Direction, FVbecLookup));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubsetOfOrderItems(BrokerResults, StartFrom, Direction, FVbecLookup);
+    cboAvailTest.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmODBBank.cboAvailCompNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboAvailComp.ForDataUse(SubsetOfOrderItems(StartFrom, Direction, FVbecLookup));
+  //kt //codex original --> cboAvailComp.ForDataUse(SubsetOfOrderItems(StartFrom, Direction, FVbecLookup));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubsetOfOrderItems(BrokerResults, StartFrom, Direction, FVbecLookup);
+    cboAvailComp.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmODBBank.cmdImmedCollClick(Sender: TObject);

@@ -71,6 +71,9 @@ end;
 
 {-------------------------TfrmESEdit methods-------------------------------}
 procedure TfrmESEdit.btnOKClick(Sender: TObject);
+var //kt //codex 11/28/26
+  BrokerResults: TStringList; //kt //codex 11/28/26
+  Reply: string; //kt //codex 11/28/26
 begin
     if (Length(edtNewES.Text)<6) or (Length(edtNewES.Text)>20) then begin
       ShowMessage('Tme new code must be between 6 and 20 characters.');
@@ -96,26 +99,51 @@ begin
         ShowMessage('The confirmation code does not match.  Try again.');
         edtConfirmES.SetFocus;
       end;
-    end else
-    with RPCBrokerV do begin
-      RemoteProcedure := 'TMG CPRS CHANGE ES';
-      Param[0].PType := literal;
-      Param[0].Value := Encrypt(edtOldES.Text)
-                        + U + Encrypt(edtNewES.Text)
-                        + U + Encrypt(edtConfirmES.Text) ;
-      Call;
-      if Piece(Results.TEXT,'^',1) = '0' then begin
+    //kt //codex 11/28/26 -- prior code below --
+    //kt //codex original -->     end else
+    //kt //codex original -->     with RPCBrokerV do begin
+    //kt //codex original -->       RemoteProcedure := 'TMG CPRS CHANGE ES';
+    //kt //codex original -->       Param[0].PType := literal;
+    //kt //codex original -->       Param[0].Value := Encrypt(edtOldES.Text)
+    //kt //codex original -->                         + U + Encrypt(edtNewES.Text)
+    //kt //codex original -->                         + U + Encrypt(edtConfirmES.Text) ;
+    //kt //codex original -->       Call;
+    //kt //codex original -->       if Piece(Results.TEXT,'^',1) = '0' then begin
+    //kt //codex original -->         ShowMessage('Your ELECTRONIC SIGNATURE has been changed');
+    //kt //codex original -->         ModalResult := mrOK;  //Close form.
+    //kt //codex original -->       end else begin
+    //kt //codex original -->         //if Results.Count > 1 then
+    //kt //codex original -->         ShowMessage(Piece(Results.Text,'^',2));
+    //kt //codex original -->         //else
+    //kt //codex original -->         edtNewES.Text := '';
+    //kt //codex original -->         edtConfirmES.Text := '';
+    //kt //codex original -->         edtNewES.SetFocus;
+    //kt //codex original -->       end;
+    //kt //codex original -->     end;
+    end else begin //kt //codex 11/28/26 -- begin mod --
+      BrokerResults := TStringList.Create;
+      try
+        tCallV(BrokerResults, 'TMG CPRS CHANGE ES',
+          [Encrypt(edtOldES.Text) + U + Encrypt(edtNewES.Text) + U + Encrypt(edtConfirmES.Text)]);
+        Reply := BrokerResults.Text;
+      finally
+        BrokerResults.Free;
+      end;
+
+      if Piece(Reply, U, 1) = '0' then begin
         ShowMessage('Your ELECTRONIC SIGNATURE has been changed');
-        ModalResult := mrOK;  //Close form.
+        ModalResult := mrOK;
       end else begin
-        //if Results.Count > 1 then
-        ShowMessage(Piece(Results.Text,'^',2));
-        //else
+        if Reply = '' then begin
+          ShowMessage('The server did not return a signature change status.');
+        end else begin
+          ShowMessage(Piece(Reply, U, 2));
+        end;
         edtNewES.Text := '';
         edtConfirmES.Text := '';
         edtNewES.SetFocus;
       end;
-    end;
+    end; //kt //codex 11/28/26 -- end mod --
 end;
 
 

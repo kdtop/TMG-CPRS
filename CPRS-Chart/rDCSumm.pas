@@ -10,7 +10,8 @@ procedure ResetDCSummTitles;
 function  DfltDCSummTitle: Integer;
 function  DfltDCSummTitleName: string;
 procedure ListDCSummTitlesShort(Dest: TStrings);
-function SubSetOfDCSummTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean): TStrings;
+//kt //codex original --> function SubSetOfDCSummTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean): TStrings;
+procedure SubSetOfDCSummTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean; Dest: TStrings); //kt //codex 11/27/26
 
 { TIU Preferences }
 procedure ResetDCSummPreferences;
@@ -26,7 +27,8 @@ procedure ActOnDCDocument(var AuthSts: TActionRec; IEN: Integer; const ActionNam
 procedure ListSummsForTree(Dest: TStrings; Context: Integer; Early, Late: TFMDateTime;
   Person: int64; OccLim: Integer; SortAscending: Boolean);
 procedure GetDCSummForEdit(var EditRec: TEditDCSummRec; IEN: Integer);
-function  LoadDCUrgencies: TStrings;
+//kt //codex original --> function  LoadDCUrgencies: TStrings;
+procedure LoadDCUrgencies(Dest: TStrings); //kt //codex 11/27/26
 function  GetAttending(const DFN: string): string;  //*DFN*
 function  GetDischargeDate(const DFN: string; AdmitDateTime: string): string;  //*DFN*
 function RequireRelease(ANote, AType: Integer): Boolean;
@@ -60,18 +62,39 @@ var
 { Discharge Summary Titles  -------------------------------------------------------------------- }
 procedure LoadDCSummTitles;
 { private - called one time to set up the uNoteTitles object }
-var
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original --> x: string;
+//kt //codex original --> begin
+//kt //codex original --> if uDCSummTitles <> nil then Exit;
+//kt //codex original --> CallV('TIU PERSONAL TITLE LIST', [User.DUZ, CLS_DC_SUMM]);
+//kt //codex original --> RPCBrokerV.Results.Insert(0, '~SHORT LIST');  // insert so can call ExtractItems
+//kt //codex original --> uDCSummTitles := TDCSummTitles.Create;
+//kt //codex original --> ExtractItems(uDCSummTitles.ShortList, RPCBrokerV.Results, 'SHORT LIST');
+//kt //codex original --> x := ExtractDefault(RPCBrokerV.Results, 'SHORT LIST');
+//kt //codex original --> uDCSummTitles.DfltTitle := StrToIntDef(Piece(x, U, 1), 0);
+//kt //codex original --> uDCSummTitles.DfltTitleName := Piece(x, U, 2);
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
   x: string;
+  BrokerResults: TStringList;
 begin
-  if uDCSummTitles <> nil then Exit;
-  CallV('TIU PERSONAL TITLE LIST', [User.DUZ, CLS_DC_SUMM]);
-  RPCBrokerV.Results.Insert(0, '~SHORT LIST');  // insert so can call ExtractItems
-  uDCSummTitles := TDCSummTitles.Create;
-  ExtractItems(uDCSummTitles.ShortList, RPCBrokerV.Results, 'SHORT LIST');
-  x := ExtractDefault(RPCBrokerV.Results, 'SHORT LIST');
-  uDCSummTitles.DfltTitle := StrToIntDef(Piece(x, U, 1), 0);
-  uDCSummTitles.DfltTitleName := Piece(x, U, 2);
-end;
+  if uDCSummTitles <> nil then begin
+    Exit;
+  end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'TIU PERSONAL TITLE LIST', [User.DUZ, CLS_DC_SUMM]);
+    BrokerResults.Insert(0, '~SHORT LIST');
+    uDCSummTitles := TDCSummTitles.Create;
+    ExtractItems(uDCSummTitles.ShortList, BrokerResults, 'SHORT LIST');
+    x := ExtractDefault(BrokerResults, 'SHORT LIST');
+    uDCSummTitles.DfltTitle := StrToIntDef(Piece(x, U, 1), 0);
+    uDCSummTitles.DfltTitleName := Piece(x, U, 2);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure ResetDCSummTitles;
 begin
@@ -109,18 +132,27 @@ begin
   end;
 end;
 
-function SubSetOfDCSummTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean): TStrings;
-{ returns a pointer to a list of Discharge Summary titles (for use in a long list box) -
-  The return value is a pointer to RPCBrokerV.Results, so the data must be used BEFORE
-  the next broker call! }
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfDCSummTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean): TStrings;
+//kt //codex original --> { returns a pointer to a list of Discharge Summary titles (for use in a long list box) -
+//kt //codex original -->   The return value is a pointer to RPCBrokerV.Results, so the data must be used BEFORE
+//kt //codex original -->   the next broker call! }
+//kt //codex original --> begin
+//kt //codex original -->   if IDNoteTitlesOnly then
+//kt //codex original -->     CallV('TIU LONG LIST OF TITLES', [CLS_DC_SUMM, StartFrom, Direction, IDNoteTitlesOnly])
+//kt //codex original -->   else
+//kt //codex original -->     CallV('TIU LONG LIST OF TITLES', [CLS_DC_SUMM, StartFrom, Direction]);
+//kt //codex original -->   //MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubSetOfDCSummTitles(const StartFrom: string; Direction: Integer; IDNoteTitlesOnly: boolean; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  if IDNoteTitlesOnly then
-    CallV('TIU LONG LIST OF TITLES', [CLS_DC_SUMM, StartFrom, Direction, IDNoteTitlesOnly])
-  else
-    CallV('TIU LONG LIST OF TITLES', [CLS_DC_SUMM, StartFrom, Direction]);
-  //MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
-end;
+  if IDNoteTitlesOnly then begin
+    tCallV(Dest, 'TIU LONG LIST OF TITLES', [CLS_DC_SUMM, StartFrom, Direction, IDNoteTitlesOnly]);
+  end else begin
+    tCallV(Dest, 'TIU LONG LIST OF TITLES', [CLS_DC_SUMM, StartFrom, Direction]);
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 { TIU Preferences  ------------------------------------------------------------------------- }
 
@@ -226,28 +258,125 @@ begin
   if SortAscending then SortSeq := 'A' else SortSeq := 'D';
   if Context > 0 then
     begin
-      CallV('TIU DOCUMENTS BY CONTEXT', [CLS_DC_SUMM, Context, Patient.DFN, Early, Late, Person, OccLim, SortSeq, SHOW_ADDENDA]);
-      FastAssign(RPCBrokerV.Results, Dest);
+      //kt //codex original --> CallV('TIU DOCUMENTS BY CONTEXT', [CLS_DC_SUMM, Context, Patient.DFN, Early, Late, Person, OccLim, SortSeq, SHOW_ADDENDA]);
+      //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+      tCallV(Dest, 'TIU DOCUMENTS BY CONTEXT', [CLS_DC_SUMM, Context, Patient.DFN, Early, Late, Person, OccLim, SortSeq, SHOW_ADDENDA]); //kt //codex 11/27/26
     end;
 end;
 
-procedure GetDCSummForEdit(var EditRec: TEditDCSummRec; IEN: Integer);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure GetDCSummForEdit(var EditRec: TEditDCSummRec; IEN: Integer);
+//kt //codex original --> { retrieves internal/external values for Discharge Summary fields & loads them into EditRec
+//kt //codex original -->   Fields: Title:.01, RefDate:1301, Author:1204, Cosigner:1208, Subject:1701, Location:1205 }
+//kt //codex original --> var
+//kt //codex original -->   i, j: Integer;
+//kt //codex original -->
+//kt //codex original -->   function FindDT(const FieldID: string): TFMDateTime;
+//kt //codex original -->   var
+//kt //codex original -->     i: Integer;
+//kt //codex original -->   begin
+//kt //codex original -->     Result := 0;
+//kt //codex original -->     with RPCBrokerV do for i := 0 to Results.Count - 1 do
+//kt //codex original -->       if Piece(Results[i], U, 1) = FieldID then
+//kt //codex original -->       begin
+//kt //codex original -->         Result := MakeFMDateTime(Piece(Results[i], U, 2));
+//kt //codex original -->         Break;
+//kt //codex original -->       end;
+//kt //codex original -->   end;
+//kt //codex original -->
+//kt //codex original -->   function FindExt(const FieldID: string): string;
+//kt //codex original -->   var
+//kt //codex original -->     i: Integer;
+//kt //codex original -->   begin
+//kt //codex original -->     Result := '';
+//kt //codex original -->     with RPCBrokerV do for i := 0 to Results.Count - 1 do
+//kt //codex original -->       if Piece(Results[i], U, 1) = FieldID then
+//kt //codex original -->       begin
+//kt //codex original -->         Result := Piece(Results[i], U, 3);
+//kt //codex original -->         Break;
+//kt //codex original -->       end;
+//kt //codex original -->   end;
+//kt //codex original -->
+//kt //codex original -->   function FindInt(const FieldID: string): Integer;
+//kt //codex original -->   var
+//kt //codex original -->     i: Integer;
+//kt //codex original -->   begin
+//kt //codex original -->     Result := 0;
+//kt //codex original -->     with RPCBrokerV do for i := 0 to Results.Count - 1 do
+//kt //codex original -->       if Piece(Results[i], U, 1) = FieldID then
+//kt //codex original -->       begin
+//kt //codex original -->         Result := StrToIntDef(Piece(Results[i], U, 2), 0);
+//kt //codex original -->         Break;
+//kt //codex original -->       end;
+//kt //codex original -->   end;
+//kt //codex original -->
+//kt //codex original -->   function FindInt64(const FieldID: string): Int64;
+//kt //codex original -->   var
+//kt //codex original -->     i: Integer;
+//kt //codex original -->   begin
+//kt //codex original -->     Result := 0;
+//kt //codex original -->     with RPCBrokerV do for i := 0 to Results.Count - 1 do
+//kt //codex original -->       if Piece(Results[i], U, 1) = FieldID then
+//kt //codex original -->       begin
+//kt //codex original -->         Result := StrToInt64Def(Piece(Results[i], U, 2), 0);
+//kt //codex original -->         Break;
+//kt //codex original -->       end;
+//kt //codex original -->   end;
+//kt //codex original -->
+//kt //codex original -->
+//kt //codex original --> begin
+//kt //codex original -->   CallV('TIU LOAD RECORD FOR EDIT', [IEN, '.01;.06;.07;.09;1202;1205;1208;1209;1301;1302;1307;1701']);
+//kt //codex original -->   FillChar(EditRec, SizeOf(EditRec), 0);
+//kt //codex original -->   with EditRec do
+//kt //codex original -->   begin
+//kt //codex original -->     Title                 := FindInt('.01');
+//kt //codex original -->     TitleName             := FindExt('.01');
+//kt //codex original -->     AdmitDateTime         := FindDT('.07');
+//kt //codex original -->     DischargeDateTime     := FindDT('1301');
+//kt //codex original -->     UrgencyName           := FindExt('.09');
+//kt //codex original -->     Urgency               := Copy(UrgencyName,1,1);
+//kt //codex original -->     Dictator              := FindInt64('1202');
+//kt //codex original -->     DictatorName          := FindExt('1202');
+//kt //codex original -->     Cosigner              := FindInt64('1208');
+//kt //codex original -->     CosignerName          := FindExt('1208');
+//kt //codex original -->     DictDateTime          := FindDT('1307');
+//kt //codex original -->     Attending             := FindInt64('1209');
+//kt //codex original -->     AttendingName         := FindExt('1209');
+//kt //codex original -->     Transcriptionist      := FindInt64('1302');
+//kt //codex original -->     TranscriptionistName  := FindExt('1302');
+//kt //codex original -->     Location              := FindInt('1205');
+//kt //codex original -->     LocationName          := FindExt('1205');
+//kt //codex original -->     if Title = TYP_ADDENDUM then Addend := FindInt('.06');
+//kt //codex original -->     with RPCBrokerV do
+//kt //codex original -->     begin
+//kt //codex original -->       for i := 0 to Results.Count - 1 do if Results[i] = '$TXT' then break;
+//kt //codex original -->       for j := i downto 0 do Results.Delete(j);
+//kt //codex original -->       // -------------------- v19.1 (RV) LOST NOTES?----------------------------
+//kt //codex original -->       //Lines := Results;   'Lines' is being overwritten by subsequent Broker calls
+//kt //codex original -->       if not Assigned(Lines) then Lines := TStringList.Create;
+//kt //codex original -->       FastAssign(RPCBrokerV.Results, Lines);
+//kt //codex original -->       // -----------------------------------------------------------------------
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+procedure GetDCSummForEdit(var EditRec: TEditDCSummRec; IEN: Integer); //kt //codex 11/27/26 -- begin mod --
 { retrieves internal/external values for Discharge Summary fields & loads them into EditRec
   Fields: Title:.01, RefDate:1301, Author:1204, Cosigner:1208, Subject:1701, Location:1205 }
 var
   i, j: Integer;
+  BrokerResults: TStringList;
 
   function FindDT(const FieldID: string): TFMDateTime;
   var
     i: Integer;
   begin
     Result := 0;
-    with RPCBrokerV do for i := 0 to Results.Count - 1 do
-      if Piece(Results[i], U, 1) = FieldID then
-      begin
-        Result := MakeFMDateTime(Piece(Results[i], U, 2));
+    for i := 0 to BrokerResults.Count - 1 do begin
+      if Piece(BrokerResults[i], U, 1) = FieldID then begin
+        Result := MakeFMDateTime(Piece(BrokerResults[i], U, 2));
         Break;
       end;
+    end;
   end;
 
   function FindExt(const FieldID: string): string;
@@ -255,12 +384,12 @@ var
     i: Integer;
   begin
     Result := '';
-    with RPCBrokerV do for i := 0 to Results.Count - 1 do
-      if Piece(Results[i], U, 1) = FieldID then
-      begin
-        Result := Piece(Results[i], U, 3);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      if Piece(BrokerResults[i], U, 1) = FieldID then begin
+        Result := Piece(BrokerResults[i], U, 3);
         Break;
       end;
+    end;
   end;
 
   function FindInt(const FieldID: string): Integer;
@@ -268,12 +397,12 @@ var
     i: Integer;
   begin
     Result := 0;
-    with RPCBrokerV do for i := 0 to Results.Count - 1 do
-      if Piece(Results[i], U, 1) = FieldID then
-      begin
-        Result := StrToIntDef(Piece(Results[i], U, 2), 0);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      if Piece(BrokerResults[i], U, 1) = FieldID then begin
+        Result := StrToIntDef(Piece(BrokerResults[i], U, 2), 0);
         Break;
       end;
+    end;
   end;
 
   function FindInt64(const FieldID: string): Int64;
@@ -281,61 +410,86 @@ var
     i: Integer;
   begin
     Result := 0;
-    with RPCBrokerV do for i := 0 to Results.Count - 1 do
-      if Piece(Results[i], U, 1) = FieldID then
-      begin
-        Result := StrToInt64Def(Piece(Results[i], U, 2), 0);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      if Piece(BrokerResults[i], U, 1) = FieldID then begin
+        Result := StrToInt64Def(Piece(BrokerResults[i], U, 2), 0);
         Break;
       end;
-  end;
-
-
-begin
-  CallV('TIU LOAD RECORD FOR EDIT', [IEN, '.01;.06;.07;.09;1202;1205;1208;1209;1301;1302;1307;1701']);
-  FillChar(EditRec, SizeOf(EditRec), 0);
-  with EditRec do
-  begin
-    Title                 := FindInt('.01');
-    TitleName             := FindExt('.01');
-    AdmitDateTime         := FindDT('.07');
-    DischargeDateTime     := FindDT('1301');
-    UrgencyName           := FindExt('.09');
-    Urgency               := Copy(UrgencyName,1,1);
-    Dictator              := FindInt64('1202');
-    DictatorName          := FindExt('1202');
-    Cosigner              := FindInt64('1208');
-    CosignerName          := FindExt('1208');
-    DictDateTime          := FindDT('1307');
-    Attending             := FindInt64('1209');
-    AttendingName         := FindExt('1209');
-    Transcriptionist      := FindInt64('1302');
-    TranscriptionistName  := FindExt('1302');
-    Location              := FindInt('1205');
-    LocationName          := FindExt('1205');
-    if Title = TYP_ADDENDUM then Addend := FindInt('.06');
-    with RPCBrokerV do
-    begin
-      for i := 0 to Results.Count - 1 do if Results[i] = '$TXT' then break;
-      for j := i downto 0 do Results.Delete(j);
-      // -------------------- v19.1 (RV) LOST NOTES?----------------------------
-      //Lines := Results;   'Lines' is being overwritten by subsequent Broker calls
-      if not Assigned(Lines) then Lines := TStringList.Create;
-      FastAssign(RPCBrokerV.Results, Lines);
-      // -----------------------------------------------------------------------
     end;
   end;
-end;
 
-function LoadDCUrgencies: TStrings;
-var
-  i: integer;
 begin
-  CallV('TIU GET DS URGENCIES',[nil]);
-  with RPCBrokerV do
-    for i := 0 to Results.Count-1 do
-      Results[i] := MixedCase(UpperCase(Results[i]));
-  Result := RPCBrokerV.Results;
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'TIU LOAD RECORD FOR EDIT', [IEN, '.01;.06;.07;.09;1202;1205;1208;1209;1301;1302;1307;1701']);
+    FillChar(EditRec, SizeOf(EditRec), 0);
+    with EditRec do
+    begin
+      Title                 := FindInt('.01');
+      TitleName             := FindExt('.01');
+      AdmitDateTime         := FindDT('.07');
+      DischargeDateTime     := FindDT('1301');
+      UrgencyName           := FindExt('.09');
+      Urgency               := Copy(UrgencyName,1,1);
+      Dictator              := FindInt64('1202');
+      DictatorName          := FindExt('1202');
+      Cosigner              := FindInt64('1208');
+      CosignerName          := FindExt('1208');
+      DictDateTime          := FindDT('1307');
+      Attending             := FindInt64('1209');
+      AttendingName         := FindExt('1209');
+      Transcriptionist      := FindInt64('1302');
+      TranscriptionistName  := FindExt('1302');
+      Location              := FindInt('1205');
+      LocationName          := FindExt('1205');
+      if Title = TYP_ADDENDUM then begin
+        Addend := FindInt('.06');
+      end;
+      for i := 0 to BrokerResults.Count - 1 do begin
+        if BrokerResults[i] = '$TXT' then begin
+          Break;
+        end;
+      end;
+      for j := i downto 0 do begin
+        BrokerResults.Delete(j);
+      end;
+      if not Assigned(Lines) then begin
+        Lines := TStringList.Create;
+      end;
+      FastAssign(BrokerResults, Lines);
+    end;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
+
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function LoadDCUrgencies: TStrings;
+//kt //codex original --> var
+//kt //codex original -->   i: integer;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('TIU GET DS URGENCIES',[nil]);
+//kt //codex original -->   with RPCBrokerV do
+//kt //codex original -->     for i := 0 to Results.Count-1 do
+//kt //codex original -->       Results[i] := MixedCase(UpperCase(Results[i]));
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure LoadDCUrgencies(Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
+var
+  i: Integer;
+  BrokerResults: TStringList;
+begin
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'TIU GET DS URGENCIES', [nil]);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      BrokerResults[i] := MixedCase(UpperCase(BrokerResults[i]));
+    end;
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 { Data Updates ----------------------------------------------------------------------------- }
 
@@ -369,199 +523,367 @@ begin
   SignSts.Reason  := Piece(x, U, 2);
 end;
 
-procedure PutNewDCSumm(var CreatedDoc: TCreatedDoc; const DCSummRec: TDCSummRec);
-{ create a new discharge summary with the data in DCSummRec and return its internal entry number
-  load broker directly since there isn't a good way to set up multiple subscript arrays }
-(*var
-  i: Integer;*)
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure PutNewDCSumm(var CreatedDoc: TCreatedDoc; const DCSummRec: TDCSummRec);
+//kt //codex original --> { create a new discharge summary with the data in DCSummRec and return its internal entry number
+//kt //codex original -->   load broker directly since there isn't a good way to set up multiple subscript arrays }
+//kt //codex original --> (*var
+//kt //codex original -->   i: Integer;*)
+//kt //codex original --> var
+//kt //codex original -->   ErrMsg: string;
+//kt //codex original --> begin
+//kt //codex original -->   with RPCBrokerV do
+//kt //codex original -->   begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'TIU CREATE RECORD';
+//kt //codex original -->     Param[0].PType := literal;
+//kt //codex original -->     Param[0].Value := Patient.DFN;  //*DFN*
+//kt //codex original -->     Param[1].PType := literal;
+//kt //codex original -->     Param[1].Value := IntToStr(DCSummRec.Title);
+//kt //codex original -->     Param[2].PType := literal;
+//kt //codex original -->     Param[2].Value := '';
+//kt //codex original -->     Param[3].PType := literal;
+//kt //codex original -->     Param[3].Value := '';
+//kt //codex original -->     Param[4].PType := literal;
+//kt //codex original -->     Param[4].Value := '';
+//kt //codex original -->     Param[5].PType := list;
+//kt //codex original -->     with Param[5] do
+//kt //codex original -->     begin
+//kt //codex original -->       Mult['.07']    := FloatToStr(DCSummRec.AdmitDateTime);
+//kt //codex original -->       Mult['.09']    := DCSummRec.Urgency;
+//kt //codex original -->       Mult['1202']   := IntToStr(DCSummRec.Dictator);
+//kt //codex original -->       Mult['1205']   := IntToStr(Encounter.Location);
+//kt //codex original -->       Mult['1301']   := FloatToStr(DCSummRec.DischargeDateTime);
+//kt //codex original -->       Mult['1307']   := FloatToStr(DCSummRec.DictDateTime);
+//kt //codex original -->       if DCSummRec.Cosigner > 0 then
+//kt //codex original -->         begin
+//kt //codex original -->           Mult['1208'] := IntToStr(DCSummRec.Cosigner);
+//kt //codex original -->           Mult['1506'] := '1';
+//kt //codex original -->         end
+//kt //codex original -->       else
+//kt //codex original -->         begin
+//kt //codex original -->           Mult['1208'] := '';
+//kt //codex original -->           Mult['1506'] := '0';
+//kt //codex original -->         end  ;
+//kt //codex original -->       Mult['1209']   := IntToStr(DCSummRec.Attending);
+//kt //codex original -->       Mult['1302']   := IntToStr(DCSummRec.Transcriptionist);
+//kt //codex original -->       if DCSummRec.IDParent > 0 then Mult['2101'] := IntToStr(DCSummRec.IDParent);
+//kt //codex original --> (*      if DCSummRec.Lines <> nil then
+//kt //codex original -->         for i := 0 to DCSummRec.Lines.Count - 1 do
+//kt //codex original -->           Mult['"TEXT",' + IntToStr(i+1) + ',0'] := FilteredString(DCSummRec.Lines[i]);*)
+//kt //codex original -->     end;
+//kt //codex original -->     Param[6].PType := literal;
+//kt //codex original -->     Param[6].Value := DCSummRec.VisitStr;
+//kt //codex original -->     Param[7].PType := literal;
+//kt //codex original -->     Param[7].Value := '1';  // suppress commit logic
+//kt //codex original -->     CallBroker;
+//kt //codex original -->     CreatedDoc.IEN := StrToIntDef(Piece(Results[0], U, 1), 0);
+//kt //codex original -->     CreatedDoc.ErrorText := Piece(Results[0], U, 2);
+//kt //codex original -->   end;
+//kt //codex original -->   if ( DCSummRec.Lines <> nil ) and ( CreatedDoc.IEN <> 0 ) then
+//kt //codex original -->   begin
+//kt //codex original -->     SetText(ErrMsg, DCSummRec.Lines, CreatedDoc.IEN, 1);
+//kt //codex original -->     if ErrMsg <> '' then
+//kt //codex original -->     begin
+//kt //codex original -->       CreatedDoc.IEN := 0;
+//kt //codex original -->       CreatedDoc.ErrorText := ErrMsg;
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+procedure PutNewDCSumm(var CreatedDoc: TCreatedDoc; const DCSummRec: TDCSummRec); //kt //codex 11/27/26 -- begin mod --
+{ create a new discharge summary with the data in DCSummRec and return its internal entry number }
 var
   ErrMsg: string;
+  RPCParam: TParamRecord;
+  BrokerResults: TStringList;
 begin
-  with RPCBrokerV do
-  begin
-    ClearParameters := True;
-    RemoteProcedure := 'TIU CREATE RECORD';
-    Param[0].PType := literal;
-    Param[0].Value := Patient.DFN;  //*DFN*
-    Param[1].PType := literal;
-    Param[1].Value := IntToStr(DCSummRec.Title);
-    Param[2].PType := literal;
-    Param[2].Value := '';
-    Param[3].PType := literal;
-    Param[3].Value := '';
-    Param[4].PType := literal;
-    Param[4].Value := '';
-    Param[5].PType := list;
-    with Param[5] do
-    begin
-      Mult['.07']    := FloatToStr(DCSummRec.AdmitDateTime);
-      Mult['.09']    := DCSummRec.Urgency;
-      Mult['1202']   := IntToStr(DCSummRec.Dictator);
-      Mult['1205']   := IntToStr(Encounter.Location);
-      Mult['1301']   := FloatToStr(DCSummRec.DischargeDateTime);
-      Mult['1307']   := FloatToStr(DCSummRec.DictDateTime);
-      if DCSummRec.Cosigner > 0 then
-        begin
-          Mult['1208'] := IntToStr(DCSummRec.Cosigner);
-          Mult['1506'] := '1';
-        end
-      else
-        begin
-          Mult['1208'] := '';
-          Mult['1506'] := '0';
-        end  ;
-      Mult['1209']   := IntToStr(DCSummRec.Attending);
-      Mult['1302']   := IntToStr(DCSummRec.Transcriptionist);
-      if DCSummRec.IDParent > 0 then Mult['2101'] := IntToStr(DCSummRec.IDParent);
-(*      if DCSummRec.Lines <> nil then
-        for i := 0 to DCSummRec.Lines.Count - 1 do
-          Mult['"TEXT",' + IntToStr(i+1) + ',0'] := FilteredString(DCSummRec.Lines[i]);*)
+  RPCParam := TParamRecord.Create(nil);
+  try
+    RPCParam.PType := list;
+    RPCParam.Mult['.07']    := FloatToStr(DCSummRec.AdmitDateTime);
+    RPCParam.Mult['.09']    := DCSummRec.Urgency;
+    RPCParam.Mult['1202']   := IntToStr(DCSummRec.Dictator);
+    RPCParam.Mult['1205']   := IntToStr(Encounter.Location);
+    RPCParam.Mult['1301']   := FloatToStr(DCSummRec.DischargeDateTime);
+    RPCParam.Mult['1307']   := FloatToStr(DCSummRec.DictDateTime);
+    if DCSummRec.Cosigner > 0 then begin
+      RPCParam.Mult['1208'] := IntToStr(DCSummRec.Cosigner);
+      RPCParam.Mult['1506'] := '1';
+    end else begin
+      RPCParam.Mult['1208'] := '';
+      RPCParam.Mult['1506'] := '0';
     end;
-    Param[6].PType := literal;
-    Param[6].Value := DCSummRec.VisitStr;
-    Param[7].PType := literal;
-    Param[7].Value := '1';  // suppress commit logic
-    CallBroker;
-    CreatedDoc.IEN := StrToIntDef(Piece(Results[0], U, 1), 0);
-    CreatedDoc.ErrorText := Piece(Results[0], U, 2);
+    RPCParam.Mult['1209']   := IntToStr(DCSummRec.Attending);
+    RPCParam.Mult['1302']   := IntToStr(DCSummRec.Transcriptionist);
+    if DCSummRec.IDParent > 0 then begin
+      RPCParam.Mult['2101'] := IntToStr(DCSummRec.IDParent);
+    end;
+    BrokerResults := TStringList.Create;
+    try
+      tCallV(BrokerResults, 'TIU CREATE RECORD', [Patient.DFN, IntToStr(DCSummRec.Title), '', '', '', RPCParam, DCSummRec.VisitStr, '1']);
+      CreatedDoc.IEN := StrToIntDef(Piece(BrokerResults[0], U, 1), 0);
+      CreatedDoc.ErrorText := Piece(BrokerResults[0], U, 2);
+    finally
+      BrokerResults.Free;
+    end;
+  finally
+    RPCParam.Free;
   end;
-  if ( DCSummRec.Lines <> nil ) and ( CreatedDoc.IEN <> 0 ) then
-  begin
+  if ( DCSummRec.Lines <> nil ) and ( CreatedDoc.IEN <> 0 ) then begin
     SetText(ErrMsg, DCSummRec.Lines, CreatedDoc.IEN, 1);
-    if ErrMsg <> '' then
-    begin
+    if ErrMsg <> '' then begin
       CreatedDoc.IEN := 0;
       CreatedDoc.ErrorText := ErrMsg;
     end;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure PutDCAddendum(var CreatedDoc: TCreatedDoc; const DCSummRec: TDCSummRec; AddendumTo:
+//kt //codex original --> Integer);
+//kt //codex original --> { create a new addendum for note identified in AddendumTo, returns IEN of new document
+//kt //codex original -->   load broker directly since there isn't a good way to set up multiple subscript arrays }
+//kt //codex original --> (*var
+//kt //codex original -->   i: Integer;*)
+//kt //codex original --> var
+//kt //codex original -->   ErrMsg: string;
+//kt //codex original --> begin
+//kt //codex original -->   with RPCBrokerV do
+//kt //codex original -->   begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'TIU CREATE ADDENDUM RECORD';
+//kt //codex original -->     Param[0].PType := literal;
+//kt //codex original -->     Param[0].Value := IntToStr(AddendumTo);
+//kt //codex original -->     Param[1].PType := list;
+//kt //codex original -->     with Param[1] do
+//kt //codex original -->     begin
+//kt //codex original -->       Mult['.09']    := DCSummRec.Urgency;
+//kt //codex original -->       Mult['1202']   := IntToStr(DCSummRec.Dictator);
+//kt //codex original -->       Mult['1301']   := FloatToStr(DCSummRec.DischargeDateTime);
+//kt //codex original -->       Mult['1307']   := FloatToStr(DCSummRec.DictDateTime);
+//kt //codex original -->       if DCSummRec.Cosigner > 0 then
+//kt //codex original -->         begin
+//kt //codex original -->           Mult['1208'] := IntToStr(DCSummRec.Cosigner);
+//kt //codex original -->           Mult['1506'] := '1';
+//kt //codex original -->         end
+//kt //codex original -->       else
+//kt //codex original -->         begin
+//kt //codex original -->           Mult['1208'] := '';
+//kt //codex original -->           Mult['1506'] := '0';
+//kt //codex original -->         end  ;
+//kt //codex original --> (*      if DCSummRec.Lines <> nil then
+//kt //codex original -->         for i := 0 to DCSummRec.Lines.Count - 1 do
+//kt //codex original -->           Mult['"TEXT",' + IntToStr(i+1) + ',0'] := FilteredString(DCSummRec.Lines[i]);*)
+//kt //codex original -->     end;
+//kt //codex original -->     Param[2].PType := literal;
+//kt //codex original -->     Param[2].Value := '1';  // suppress commit logic
+//kt //codex original -->     CallBroker;
+//kt //codex original -->     CreatedDoc.IEN := StrToIntDef(Piece(Results[0], U, 1), 0);
+//kt //codex original -->     CreatedDoc.ErrorText := Piece(Results[0], U, 2);
+//kt //codex original -->   end;
+//kt //codex original -->   if ( DCSummRec.Lines <> nil ) and ( CreatedDoc.IEN <> 0 ) then
+//kt //codex original -->   begin
+//kt //codex original -->     SetText(ErrMsg, DCSummRec.Lines, CreatedDoc.IEN, 1);
+//kt //codex original -->     if ErrMsg <> '' then
+//kt //codex original -->     begin
+//kt //codex original -->       CreatedDoc.IEN := 0;
+//kt //codex original -->       CreatedDoc.ErrorText := ErrMsg;
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original --> end;
 procedure PutDCAddendum(var CreatedDoc: TCreatedDoc; const DCSummRec: TDCSummRec; AddendumTo: 
-Integer);
-{ create a new addendum for note identified in AddendumTo, returns IEN of new document
-  load broker directly since there isn't a good way to set up multiple subscript arrays }
-(*var
-  i: Integer;*)
+Integer); //kt //codex 11/27/26 -- begin mod --
+{ create a new addendum for note identified in AddendumTo, returns IEN of new document }
 var
   ErrMsg: string;
+  RPCParam: TParamRecord;
+  BrokerResults: TStringList;
 begin
-  with RPCBrokerV do
-  begin
-    ClearParameters := True;
-    RemoteProcedure := 'TIU CREATE ADDENDUM RECORD';
-    Param[0].PType := literal;
-    Param[0].Value := IntToStr(AddendumTo);
-    Param[1].PType := list;
-    with Param[1] do
-    begin
-      Mult['.09']    := DCSummRec.Urgency;
-      Mult['1202']   := IntToStr(DCSummRec.Dictator);
-      Mult['1301']   := FloatToStr(DCSummRec.DischargeDateTime);
-      Mult['1307']   := FloatToStr(DCSummRec.DictDateTime);
-      if DCSummRec.Cosigner > 0 then
-        begin
-          Mult['1208'] := IntToStr(DCSummRec.Cosigner);
-          Mult['1506'] := '1';
-        end
-      else
-        begin
-          Mult['1208'] := '';
-          Mult['1506'] := '0';
-        end  ;
-(*      if DCSummRec.Lines <> nil then
-        for i := 0 to DCSummRec.Lines.Count - 1 do
-          Mult['"TEXT",' + IntToStr(i+1) + ',0'] := FilteredString(DCSummRec.Lines[i]);*)
+  RPCParam := TParamRecord.Create(nil);
+  try
+    RPCParam.PType := list;
+    RPCParam.Mult['.09']    := DCSummRec.Urgency;
+    RPCParam.Mult['1202']   := IntToStr(DCSummRec.Dictator);
+    RPCParam.Mult['1301']   := FloatToStr(DCSummRec.DischargeDateTime);
+    RPCParam.Mult['1307']   := FloatToStr(DCSummRec.DictDateTime);
+    if DCSummRec.Cosigner > 0 then begin
+      RPCParam.Mult['1208'] := IntToStr(DCSummRec.Cosigner);
+      RPCParam.Mult['1506'] := '1';
+    end else begin
+      RPCParam.Mult['1208'] := '';
+      RPCParam.Mult['1506'] := '0';
     end;
-    Param[2].PType := literal;
-    Param[2].Value := '1';  // suppress commit logic
-    CallBroker;
-    CreatedDoc.IEN := StrToIntDef(Piece(Results[0], U, 1), 0);
-    CreatedDoc.ErrorText := Piece(Results[0], U, 2);
+    BrokerResults := TStringList.Create;
+    try
+      tCallV(BrokerResults, 'TIU CREATE ADDENDUM RECORD', [IntToStr(AddendumTo), RPCParam, '1']);
+      CreatedDoc.IEN := StrToIntDef(Piece(BrokerResults[0], U, 1), 0);
+      CreatedDoc.ErrorText := Piece(BrokerResults[0], U, 2);
+    finally
+      BrokerResults.Free;
+    end;
+  finally
+    RPCParam.Free;
   end;
-  if ( DCSummRec.Lines <> nil ) and ( CreatedDoc.IEN <> 0 ) then
-  begin
+  if ( DCSummRec.Lines <> nil ) and ( CreatedDoc.IEN <> 0 ) then begin
     SetText(ErrMsg, DCSummRec.Lines, CreatedDoc.IEN, 1);
-    if ErrMsg <> '' then
-    begin
+    if ErrMsg <> '' then begin
       CreatedDoc.IEN := 0;
       CreatedDoc.ErrorText := ErrMsg;
     end;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure PutEditedDCSumm(var UpdatedDoc: TCreatedDoc; const DCSummRec: TDCSummRec; NoteIEN:
+//kt //codex original --> Integer);
+//kt //codex original --> { update the fields and content of the note identified in NoteIEN, returns 1 if successful
+//kt //codex original -->   load broker directly since there isn't a good way to set up mutilple subscript arrays }
+//kt //codex original --> (*var
+//kt //codex original -->   i: Integer;*)
+//kt //codex original --> var
+//kt //codex original -->   ErrMsg: string;
+//kt //codex original --> begin
+//kt //codex original -->   // First, file field data
+//kt //codex original -->   with RPCBrokerV do
+//kt //codex original -->   begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'TIU UPDATE RECORD';
+//kt //codex original -->     Param[0].PType := literal;
+//kt //codex original -->     Param[0].Value := IntToStr(NoteIEN);
+//kt //codex original -->     Param[1].PType := list;
+//kt //codex original -->     with Param[1] do
+//kt //codex original -->     begin
+//kt //codex original -->       if DCSummRec.Addend = 0 then
+//kt //codex original -->         begin
+//kt //codex original -->           Mult['.01']  := IntToStr(DCSummRec.Title);
+//kt //codex original -->           //Mult['.11']  := BOOLCHAR[DCSummRec.NeedCPT];  //  **** removed in v19.1  {RV} ****
+//kt //codex original -->         end;
+//kt //codex original -->       if (DCSummRec.Status in [TIU_ST_UNREL(*, TIU_ST_UNVER*)]) then Mult['.05'] := IntToStr(DCSummRec.Status);
+//kt //codex original -->       Mult['1202']   := IntToStr(DCSummRec.Dictator);
+//kt //codex original -->       Mult['1209']   := IntToStr(DCSummRec.Attending);
+//kt //codex original -->       Mult['1301']   := FloatToStr(DCSummRec.DischargeDateTime);
+//kt //codex original -->       if DCSummRec.Cosigner > 0 then
+//kt //codex original -->         begin
+//kt //codex original -->           Mult['1208'] := IntToStr(DCSummRec.Cosigner);
+//kt //codex original -->           Mult['1506'] := '1';
+//kt //codex original -->         end
+//kt //codex original -->       else
+//kt //codex original -->         begin
+//kt //codex original -->           Mult['1208'] := '';
+//kt //codex original -->           Mult['1506'] := '0';
+//kt //codex original -->         end  ;
+//kt //codex original --> (*      for i := 0 to DCSummRec.Lines.Count - 1 do
+//kt //codex original -->         Mult['"TEXT",' + IntToStr(i+1) + ',0'] := FilteredString(DCSummRec.Lines[i]);*)
+//kt //codex original -->     end;
+//kt //codex original -->     CallBroker;
+//kt //codex original -->     UpdatedDoc.IEN := StrToIntDef(Piece(Results[0], U, 1), 0);
+//kt //codex original -->     UpdatedDoc.ErrorText := Piece(Results[0], U, 2);
+//kt //codex original -->   end;
+//kt //codex original -->
+//kt //codex original -->   if UpdatedDoc.IEN <= 0 then              //v22.12 - RV
+//kt //codex original -->   //if UpdatedDoc.ErrorText <> '' then    //v22.5 - RV
+//kt //codex original -->     begin
+//kt //codex original -->       UpdatedDoc.ErrorText := UpdatedDoc.ErrorText + #13#10 + #13#10 + 'Document #:  ' + IntToStr(NoteIEN);
+//kt //codex original -->       exit;
+//kt //codex original -->     end;
+//kt //codex original -->
+//kt //codex original -->     // next, if no error, file document body
+//kt //codex original -->   SetText(ErrMsg, DCSummRec.Lines, NoteIEN, 0);
+//kt //codex original -->   if ErrMsg <> '' then
+//kt //codex original -->   begin
+//kt //codex original -->     UpdatedDoc.IEN := 0;
+//kt //codex original -->     UpdatedDoc.ErrorText := ErrMsg;
+//kt //codex original -->   end;
+//kt //codex original --> end;
 procedure PutEditedDCSumm(var UpdatedDoc: TCreatedDoc; const DCSummRec: TDCSummRec; NoteIEN:
-Integer);
-{ update the fields and content of the note identified in NoteIEN, returns 1 if successful
-  load broker directly since there isn't a good way to set up mutilple subscript arrays }
-(*var
-  i: Integer;*)
+Integer); //kt //codex 11/27/26 -- begin mod --
+{ update the fields and content of the note identified in NoteIEN, returns 1 if successful }
 var
   ErrMsg: string;
+  RPCParam: TParamRecord;
+  BrokerResults: TStringList;
 begin
-  // First, file field data
-  with RPCBrokerV do
-  begin
-    ClearParameters := True;
-    RemoteProcedure := 'TIU UPDATE RECORD';
-    Param[0].PType := literal;
-    Param[0].Value := IntToStr(NoteIEN);
-    Param[1].PType := list;
-    with Param[1] do
-    begin
-      if DCSummRec.Addend = 0 then
-        begin
-          Mult['.01']  := IntToStr(DCSummRec.Title);
-          //Mult['.11']  := BOOLCHAR[DCSummRec.NeedCPT];  //  **** removed in v19.1  {RV} ****
-        end;
-      if (DCSummRec.Status in [TIU_ST_UNREL(*, TIU_ST_UNVER*)]) then Mult['.05'] := IntToStr(DCSummRec.Status);
-      Mult['1202']   := IntToStr(DCSummRec.Dictator);
-      Mult['1209']   := IntToStr(DCSummRec.Attending);
-      Mult['1301']   := FloatToStr(DCSummRec.DischargeDateTime);  
-      if DCSummRec.Cosigner > 0 then
-        begin
-          Mult['1208'] := IntToStr(DCSummRec.Cosigner);
-          Mult['1506'] := '1';
-        end
-      else
-        begin
-          Mult['1208'] := '';
-          Mult['1506'] := '0';
-        end  ;
-(*      for i := 0 to DCSummRec.Lines.Count - 1 do
-        Mult['"TEXT",' + IntToStr(i+1) + ',0'] := FilteredString(DCSummRec.Lines[i]);*)
+  // File the document fields before filing its text.
+  RPCParam := TParamRecord.Create(nil);
+  try
+    RPCParam.PType := list;
+    if DCSummRec.Addend = 0 then begin
+      RPCParam.Mult['.01']  := IntToStr(DCSummRec.Title);
+      //Mult['.11']  := BOOLCHAR[DCSummRec.NeedCPT];  //  **** removed in v19.1  {RV} ****
     end;
-    CallBroker;
-    UpdatedDoc.IEN := StrToIntDef(Piece(Results[0], U, 1), 0);
-    UpdatedDoc.ErrorText := Piece(Results[0], U, 2);
+    if (DCSummRec.Status in [TIU_ST_UNREL(*, TIU_ST_UNVER*)]) then begin
+      RPCParam.Mult['.05'] := IntToStr(DCSummRec.Status);
+    end;
+    RPCParam.Mult['1202']   := IntToStr(DCSummRec.Dictator);
+    RPCParam.Mult['1209']   := IntToStr(DCSummRec.Attending);
+    RPCParam.Mult['1301']   := FloatToStr(DCSummRec.DischargeDateTime);
+    if DCSummRec.Cosigner > 0 then begin
+      RPCParam.Mult['1208'] := IntToStr(DCSummRec.Cosigner);
+      RPCParam.Mult['1506'] := '1';
+    end else begin
+      RPCParam.Mult['1208'] := '';
+      RPCParam.Mult['1506'] := '0';
+    end;
+    BrokerResults := TStringList.Create;
+    try
+      tCallV(BrokerResults, 'TIU UPDATE RECORD', [IntToStr(NoteIEN), RPCParam]);
+      UpdatedDoc.IEN := StrToIntDef(Piece(BrokerResults[0], U, 1), 0);
+      UpdatedDoc.ErrorText := Piece(BrokerResults[0], U, 2);
+    finally
+      BrokerResults.Free;
+    end;
+  finally
+    RPCParam.Free;
   end;
 
-  if UpdatedDoc.IEN <= 0 then              //v22.12 - RV
-  //if UpdatedDoc.ErrorText <> '' then    //v22.5 - RV
-    begin
-      UpdatedDoc.ErrorText := UpdatedDoc.ErrorText + #13#10 + #13#10 + 'Document #:  ' + IntToStr(NoteIEN);
-      exit;  
-    end;
+  if UpdatedDoc.IEN <= 0 then begin  //v22.12 - RV
+    UpdatedDoc.ErrorText := UpdatedDoc.ErrorText + #13#10 + #13#10 + 'Document #:  ' + IntToStr(NoteIEN);
+    Exit;
+  end;
 
-    // next, if no error, file document body
+  // next, if no error, file document body
   SetText(ErrMsg, DCSummRec.Lines, NoteIEN, 0);
-  if ErrMsg <> '' then
-  begin
+  if ErrMsg <> '' then begin
     UpdatedDoc.IEN := 0;
     UpdatedDoc.ErrorText := ErrMsg;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function GetAttending(const DFN: string): string;  //*DFN*
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORQPT ATTENDING/PRIMARY',[DFN]);
+//kt //codex original --> Result := Piece(RPCBrokerV.Results[0],';',1);
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  CallV('ORQPT ATTENDING/PRIMARY',[DFN]);
-  Result := Piece(RPCBrokerV.Results[0],';',1);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORQPT ATTENDING/PRIMARY', [DFN]);
+    Result := Piece(BrokerResults[0], ';', 1);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function GetDischargeDate(const DFN: string; AdmitDateTime: string): string;  //*DFN*
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORWPT DISCHARGE',[DFN, AdmitDateTime]);
+//kt //codex original --> Result := RPCBrokerV.Results[0];
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  CallV('ORWPT DISCHARGE',[DFN, AdmitDateTime]);
-  Result := RPCBrokerV.Results[0];
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWPT DISCHARGE', [DFN, AdmitDateTime]);
+    Result := BrokerResults[0];
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function RequireRelease(ANote, AType: Integer): Boolean;
 { returns true if a discharge summary must be released }
@@ -599,35 +921,58 @@ begin
     Result := Piece(sCallV('TIU GET DOCUMENT PARAMETERS', [0, AType]), U, 10) = '1';
 end;
 
-procedure ChangeAttending(IEN: integer; AnAttending: int64);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure ChangeAttending(IEN: integer; AnAttending: int64);
+//kt //codex original --> var
+//kt //codex original -->   AttendingIsNotCurrentUser: boolean;
+//kt //codex original --> begin
+//kt //codex original -->   AttendingIsNotCurrentUser := (AnAttending <> User.DUZ);
+//kt //codex original -->   with RPCBrokerV do
+//kt //codex original -->   begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'TIU UPDATE RECORD';
+//kt //codex original -->     Param[0].PType := literal;
+//kt //codex original -->     Param[0].Value := IntToStr(IEN);
+//kt //codex original -->     Param[1].PType := list;
+//kt //codex original -->     with Param[1] do
+//kt //codex original -->       begin
+//kt //codex original -->         Mult['1209']   := IntToStr(AnAttending);
+//kt //codex original -->         if AttendingIsNotCurrentUser then
+//kt //codex original -->         begin
+//kt //codex original -->           Mult['1208'] := IntToStr(AnAttending);
+//kt //codex original -->           Mult['1506'] := '1';
+//kt //codex original -->         end
+//kt //codex original -->       else
+//kt //codex original -->         begin
+//kt //codex original -->           Mult['1208'] := '';
+//kt //codex original -->           Mult['1506'] := '0';
+//kt //codex original -->         end  ;
+//kt //codex original -->       end;
+//kt //codex original -->     CallBroker;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+procedure ChangeAttending(IEN: integer; AnAttending: int64); //kt //codex 11/27/26 -- begin mod --
 var
-  AttendingIsNotCurrentUser: boolean;
+  AttendingIsNotCurrentUser: Boolean;
+  RPCParam: TParamRecord;
 begin
-  AttendingIsNotCurrentUser := (AnAttending <> User.DUZ);
-  with RPCBrokerV do
-  begin
-    ClearParameters := True;
-    RemoteProcedure := 'TIU UPDATE RECORD';
-    Param[0].PType := literal;
-    Param[0].Value := IntToStr(IEN);
-    Param[1].PType := list;
-    with Param[1] do
-      begin
-        Mult['1209']   := IntToStr(AnAttending);
-        if AttendingIsNotCurrentUser then
-        begin
-          Mult['1208'] := IntToStr(AnAttending);
-          Mult['1506'] := '1';
-        end
-      else
-        begin
-          Mult['1208'] := '';
-          Mult['1506'] := '0';
-        end  ;
-      end;
-    CallBroker;
+  AttendingIsNotCurrentUser := AnAttending <> User.DUZ;
+  RPCParam := TParamRecord.Create(nil);
+  try
+    RPCParam.PType := list;
+    RPCParam.Mult['1209'] := IntToStr(AnAttending);
+    if AttendingIsNotCurrentUser then begin
+      RPCParam.Mult['1208'] := IntToStr(AnAttending);
+      RPCParam.Mult['1506'] := '1';
+    end else begin
+      RPCParam.Mult['1208'] := '';
+      RPCParam.Mult['1506'] := '0';
+    end;
+    CallV('TIU UPDATE RECORD', [IEN, RPCParam]);
+  finally
+    RPCParam.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function GetCurrentDCSummContext: TTIUContext;
 var

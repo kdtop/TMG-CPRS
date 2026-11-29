@@ -81,7 +81,7 @@ var
 implementation
 
 {$R *.dfm}
-uses ORNet,ORFn,Trpcb,uConst,
+uses ORNet,ORFn,uConst, //kt //codex 11/28/26
      fMemoEdit;
 
 
@@ -181,38 +181,48 @@ end;
 
 function AskServerForURLs(URLList : TStringList) : string;
 //Get URL list from server.
-//URLList is filled with RPCBroker.Results.  Should have this format:
-//     URLList(0)='1^Success' pr '0^Failure'
+//URLList receives the URL RPC reply in this format. //kt //codex 11/28/26
+//     URLList(0)='1^Success' or '0^Failure' //kt //codex 11/28/26
 //     URLList(1)="URL#1"  a URL to display in tab 1
 //     URLList(2)="URL#2"  a URL to display in tab 2
 //     URLList(3)="URL#3"  a URL to display in tab 3
 //  Note: if URL='<!HIDE!>' then server is requesting tab to be hidden
 //Results of Fn: Returns '1^Success' if success, or '0^ErrorMessage'
-var
-    RPCResult              : string; //codex 7/29/26
-    (* i                      : integer; *)
+//kt //codex original --> var
+//kt //codex original -->     RPCResult              : string; //codex 7/29/26
+//kt //codex original -->     (* i                      : integer; *)
 begin
   if TMG_URL_RPC_Checked = false then begin
-    RPCBrokerV.remoteprocedure := 'XWB IS RPC AVAILABLE';
-    RPCBrokerV.Param[0].Value := 'TMG CPRS GET URL LIST';
-    RPCBrokerV.Param[0].ptype := literal;
-    RPCBrokerV.Param[1].Value := 'R';
-    RPCBrokerV.Param[1].ptype := literal;
-    RPCResult := RPCBrokerV.StrCall;   {returns 1 if available, 0 if not available}
-    TMG_URL_RPC_Checked := true;
-    TMG_URL_RPC_Available := (RPCResult='1');
+    //kt //codex 11/28/26 -- prior code below --
+    //kt //codex original -->     RPCBrokerV.remoteprocedure := 'XWB IS RPC AVAILABLE';
+    //kt //codex original -->     RPCBrokerV.Param[0].Value := 'TMG CPRS GET URL LIST';
+    //kt //codex original -->     RPCBrokerV.Param[0].ptype := literal;
+    //kt //codex original -->     RPCBrokerV.Param[1].Value := 'R';
+    //kt //codex original -->     RPCBrokerV.Param[1].ptype := literal;
+    //kt //codex original -->     RPCResult := RPCBrokerV.StrCall;   {returns 1 if available, 0 if not available}
+    //kt //codex original -->     TMG_URL_RPC_Checked := true;
+    //kt //codex original -->     TMG_URL_RPC_Available := (RPCResult='1');
+    TMG_URL_RPC_Available := sCallV('XWB IS RPC AVAILABLE', ['TMG CPRS GET URL LIST', 'R']) = '1'; //kt //codex 11/28/26 -- begin mod --
+    TMG_URL_RPC_Checked := true; //kt //codex 11/28/26 -- end mod --
   end;
 
   if TMG_URL_RPC_Available= true then begin
     if (URLList <> nil) then begin
-      RPCBrokerV.remoteprocedure := 'TMG CPRS GET URL LIST';
-      RPCBrokerV.Param[0].Value := Patient.DFN;
-      RPCBrokerV.Param[0].ptype := literal;
-      //RPCBrokerV.Call;
-      CallBroker;
-      URLList.Assign(RPCBrokerV.Results);
-      if RPCBrokerV.Results.Count>0 then Result := RPCBrokerV.Results.Strings[0]
-      else Result := '-1^Error: No URL''s returned from server.';
+      //kt //codex 11/28/26 -- prior code below --
+      //kt //codex original -->       RPCBrokerV.remoteprocedure := 'TMG CPRS GET URL LIST';
+      //kt //codex original -->       RPCBrokerV.Param[0].Value := Patient.DFN;
+      //kt //codex original -->       RPCBrokerV.Param[0].ptype := literal;
+      //kt //codex original -->       //RPCBrokerV.Call;
+      //kt //codex original -->       CallBroker;
+      //kt //codex original -->       URLList.Assign(RPCBrokerV.Results);
+      //kt //codex original -->       if RPCBrokerV.Results.Count>0 then Result := RPCBrokerV.Results.Strings[0]
+      //kt //codex original -->       else Result := '-1^Error: No URL''s returned from server.';
+      tCallV(URLList, 'TMG CPRS GET URL LIST', [Patient.DFN]); //kt //codex 11/28/26 -- begin mod --
+      if URLList.Count > 0 then begin
+        Result := URLList[0];
+      end else begin
+        Result := '-1^Error: No URL''s returned from server.';
+      end; //kt //codex 11/28/26 -- end mod --
     end else begin
       Result := '0^Invalid TStringList URLList passed';
     end;

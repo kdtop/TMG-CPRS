@@ -14,25 +14,56 @@ function ListRxHistoryNotes(Dest: TStrings; const MedicationIEN: string; SDT: TF
 implementation
 
 function RxHistoryCommand(Dest: TStrings; const Params: string; SDT, EDT: TFMDateTime): string;
-var
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original --> Index: Integer;
+//kt //codex original --> begin
+//kt //codex original --> Result := '-1^A destination for medication history was not supplied.';
+//kt //codex original --> if not Assigned(Dest) then begin
+//kt //codex original --> Exit;
+//kt //codex original --> end;
+//kt //codex original --> Dest.Clear;
+//kt //codex original --> Result := sCallV('TMG RPC RXHX CMD', [Patient.DFN, Params, SDT, EDT]);
+//kt //codex original --> if Result = '' then begin
+//kt //codex original --> Result := '-1^The medication history RPC returned no status.';
+//kt //codex original --> Exit;
+//kt //codex original --> end;
+//kt //codex original --> if Result = '1^OK' then begin
+//kt //codex original --> for Index := 1 to RPCBrokerV.Results.Count - 1 do begin
+//kt //codex original --> Dest.Add(RPCBrokerV.Results[Index]);
+//kt //codex original --> end;
+//kt //codex original --> end;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
   Index: Integer;
+  BrokerResults: TStringList;
 begin
   Result := '-1^A destination for medication history was not supplied.';
   if not Assigned(Dest) then begin
     Exit;
   end;
   Dest.Clear;
-  Result := sCallV('TMG RPC RXHX CMD', [Patient.DFN, Params, SDT, EDT]);
-  if Result = '' then begin
-    Result := '-1^The medication history RPC returned no status.';
-    Exit;
-  end;
-  if Result = '1^OK' then begin
-    for Index := 1 to RPCBrokerV.Results.Count - 1 do begin
-      Dest.Add(RPCBrokerV.Results[Index]);
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'TMG RPC RXHX CMD', [Patient.DFN, Params, SDT, EDT]);
+    if BrokerResults.Count > 0 then begin
+      Result := BrokerResults[0];
+    end else begin
+      Result := '';
     end;
+    if Result = '' then begin
+      Result := '-1^The medication history RPC returned no status.';
+      Exit;
+    end;
+    if Result = '1^OK' then begin
+      for Index := 1 to BrokerResults.Count - 1 do begin
+        Dest.Add(BrokerResults[Index]);
+      end;
+    end;
+  finally
+    BrokerResults.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function ListRxHistory(Dest: TStrings; SDT, EDT: TFMDateTime): string;
 // TMGRESULT(#)="0^<TIU document IEN>^<document FMDT>" -- table metadata.

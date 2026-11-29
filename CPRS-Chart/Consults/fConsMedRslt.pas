@@ -82,12 +82,14 @@ begin
 
       if MedResult.Action = 'ATTACH' then
         begin
-          FastAssign(GetAssignableMedResults(ConsultIEN), lstMedResults.Items);
+          //kt //codex original --> FastAssign(GetAssignableMedResults(ConsultIEN), lstMedResults.Items);
+          GetAssignableMedResults(ConsultIEN, lstMedResults.Items); //kt //codex 11/27/26
           ckAlert.Visible := True;
         end
       else if MedResult.Action = 'REMOVE' then
         begin
-          FastAssign(GetRemovableMedResults(ConsultIEN), lstMedResults.Items);
+          //kt //codex original --> FastAssign(GetRemovableMedResults(ConsultIEN), lstMedResults.Items);
+          GetRemovableMedResults(ConsultIEN, lstMedResults.Items); //kt //codex 11/27/26
           ckAlert.Visible := False;
         end;
       if lstMedResults.Items.Count > 0 then
@@ -134,6 +136,7 @@ const
   TX_RESULTS_CAP = 'Detailed Results Display';
 var
   x: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
   //MsgString, HasImages: string;
 begin
   inherited;
@@ -149,7 +152,14 @@ begin
   NotifyOtherApps(NAE_REPORT, 'MED^' + x);
   if(not assigned(FShowDetails)) then
   begin
-    FShowDetails := ModelessReportBox(GetDetailedMedicineResults(lstMedResults.ItemID), TX_RESULTS_CAP, True);
+    //kt //codex original --> FShowDetails := ModelessReportBox(GetDetailedMedicineResults(lstMedResults.ItemID), TX_RESULTS_CAP, True);
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      GetDetailedMedicineResults(lstMedResults.ItemID, BrokerResults);
+      FShowDetails := ModelessReportBox(BrokerResults, TX_RESULTS_CAP, True);
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
     FOldShowDetailsOnDestroy := FShowDetails.OnDestroy;
     FShowDetails.OnDestroy := ShowDetailsDestroyed;
     cmdDetails.Enabled := (not assigned(FShowDetails));
@@ -175,9 +185,18 @@ end;
 
 procedure TfrmConsMedRslt.NewPersonNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    (Sender as TORComboBox).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmConsMedRslt.FormDestroy(Sender: TObject);

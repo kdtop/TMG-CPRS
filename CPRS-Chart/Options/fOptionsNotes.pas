@@ -285,8 +285,17 @@ end;
 
 procedure TfrmOptionsNotes.cboCosignerNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboCosigner.ForDataUse(rpcGetCosigners(StartFrom, Direction));
+  //kt //codex original --> cboCosigner.ForDataUse(rpcGetCosigners(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    rpcGetCosigners(StartFrom, Direction, BrokerResults);
+    cboCosigner.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmOptionsNotes.cboCosignerExit(Sender: TObject);

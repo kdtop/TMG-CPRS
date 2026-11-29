@@ -147,15 +147,23 @@ end;
 procedure TfrmFlags.GetNotes(SelectedList : TORListBox);
 var
   NoteTitleIEN, FlagID : Int64;
+  TitleResponse: string; //kt //codex 11/28/26
 begin
-    if FPRFNotes = nil then
-      FPRFNotes := TPRFNotes.Create;
+    //kt //codex original --> if FPRFNotes = nil then
+      //kt //codex original --> FPRFNotes := TPRFNotes.Create;
+    if FPRFNotes = nil then begin //kt //codex 11/28/26
+      FPRFNotes := TPRFNotes.Create; //kt //codex 11/28/26
+    end; //kt //codex 11/28/26
     FlagID := SelectedList.ItemID;
-    CallV('TIU GET PRF TITLE', [Patient.DFN,FlagID]);
-    FNoteTitle := Piece(RPCBrokerV.Results[0],U,NOTE_TITLE);
+    //kt //codex original --> CallV('TIU GET PRF TITLE', [Patient.DFN,FlagID]);
+    //kt //codex original --> FNoteTitle := Piece(RPCBrokerV.Results[0],U,NOTE_TITLE);
+    TitleResponse := sCallV('TIU GET PRF TITLE', [Patient.DFN, FlagID]); //kt //codex 11/28/26
+    FNoteTitle := Piece(TitleResponse, U, NOTE_TITLE); //kt //codex 11/28/26
     lblNoteTitle.Caption := 'Signed, Linked Notes of Title: '+ FNoteTitle;
-    NoteTitleIEN := StrToInt(Piece(RPCBrokerV.Results[0],U,NOTE_TITLE_IEN));
-    FPRFNotes.Load(NoteTitleIEN,Patient.DFN);
+    //kt //codex original --> NoteTitleIEN := StrToInt(Piece(RPCBrokerV.Results[0],U,NOTE_TITLE_IEN));
+    //kt //codex original --> FPRFNotes.Load(NoteTitleIEN,Patient.DFN);
+    NoteTitleIEN := StrToInt64Def(Piece(TitleResponse, U, NOTE_TITLE_IEN), 0); //kt //codex 11/28/26
+    FPRFNotes.Load(NoteTitleIEN, Patient.DFN); //kt //codex 11/28/26
     FPRFNotes.ShowActionsOnList(lvPRF);
     with lvPRF do begin
 
@@ -187,8 +195,13 @@ procedure TPRFNotes.Load(TitleIEN: Int64; DFN: String);
 const
   REVERSE_CHRONO = 1;
 begin
-  CallV('TIU GET LINKED PRF NOTES', [DFN,TitleIEN,REVERSE_CHRONO]);
-  FastAssign(RPCBrokerV.Results, FPRFNoteList);
+  //kt //codex original --> CallV('TIU GET LINKED PRF NOTES', [DFN,TitleIEN,REVERSE_CHRONO]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, FPRFNoteList);
+  if TitleIEN > 0 then begin //kt //codex 11/28/26
+    tCallV(FPRFNoteList, 'TIU GET LINKED PRF NOTES', [DFN, TitleIEN, REVERSE_CHRONO]); //kt //codex 11/28/26
+  end else begin //kt //codex 11/28/26
+    FPRFNoteList.Clear; //kt //codex 11/28/26
+  end; //kt //codex 11/28/26
 end;
 
 procedure TPRFNotes.ShowActionsOnList(DisplayList: TCaptionListView);
@@ -214,11 +227,20 @@ begin
 end;
 
 procedure TfrmFlags.lvPRFClick(Sender: TObject);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   if lvPRF.ItemIndex > -1 then
   begin
     NotifyOtherApps(NAE_REPORT, 'TIU^' + FPRFNotes.getNoteIEN(lvPRF.ItemIndex));
-    ReportBox(DetailPosting(FPRFNotes.getNoteIEN(lvPRF.ItemIndex)), FNoteTitle, True);
+    //kt //codex original --> ReportBox(DetailPosting(FPRFNotes.getNoteIEN(lvPRF.ItemIndex)), FNoteTitle, True);
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      DetailPosting(FPRFNotes.getNoteIEN(lvPRF.ItemIndex), BrokerResults);
+      ReportBox(BrokerResults, FNoteTitle, True);
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
   end;
 end;
 
@@ -256,12 +278,24 @@ procedure TfrmFlags.LoadSelectedFlagData(SelectedList: TORListBox);
 var
   FlagArray: TStringList;
 begin
-    FlagArray := TStringList.Create;
-    GetActiveFlg(FlagArray, Patient.DFN, SelectedList.ItemID);
-    if FlagArray.Count > 0 then
-      QuickCopy(FlagArray, memFlags);
+    //kt //codex 11/28/26 -- prior code below --
+    //kt //codex original --> FlagArray := TStringList.Create;
+    //kt //codex original --> GetActiveFlg(FlagArray, Patient.DFN, SelectedList.ItemID);
+    //kt //codex original --> if FlagArray.Count > 0 then
+    //kt //codex original -->   QuickCopy(FlagArray, memFlags);
+    //kt //codex original --> memFlags.SelStart := 0;
+    //kt //codex original --> GetNotes(SelectedList);
+    FlagArray := TStringList.Create; //kt //codex 11/28/26 -- begin mod --
+    try
+      GetActiveFlg(FlagArray, Patient.DFN, SelectedList.ItemID);
+      if FlagArray.Count > 0 then begin
+        QuickCopy(FlagArray, memFlags);
+      end;
+    finally
+      FlagArray.Free;
+    end;
     memFlags.SelStart := 0;
-    GetNotes(SelectedList);
+    GetNotes(SelectedList); //kt //codex 11/28/26 -- end mod --
 end;
 
 procedure TfrmFlags.lstFlagsCat2Click(Sender: TObject);

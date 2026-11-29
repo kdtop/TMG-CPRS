@@ -125,6 +125,8 @@ const
   TX_CAP_FUTURE       = 'Invalid date';
 
 procedure TfrmODAllergy.FormCreate(Sender: TObject);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
   AllergyList := TStringList.Create;
@@ -133,7 +135,14 @@ begin
   StatusText('Loading Dialog Definition');
   Responses.Dialog := 'GMRAOR ALLERGY ENTER/EDIT';   // loads formatting info
   StatusText('Loading Default Values');
-  CtrlInits.LoadDefaults(ODForAllergies);  // returns TStrings with defaults
+  //kt //codex original --> CtrlInits.LoadDefaults(ODForAllergies);  // returns TStrings with defaults
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    ODForAllergies(BrokerResults);
+    CtrlInits.LoadDefaults(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   StatusText('Initializing Long List');
   CtrlInits.SetControl(cboSymptoms, 'Top Ten');
   cboSymptoms.InsertSeparator;
@@ -241,16 +250,34 @@ end;
 
 procedure TfrmODAllergy.cboOriginatorNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  cboOriginator.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> cboOriginator.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    cboOriginator.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmODAllergy.cboSymptomsNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  cboSymptoms.ForDataUse(SubSetOfSymptoms(StartFrom, Direction));
+  //kt //codex original --> cboSymptoms.ForDataUse(SubSetOfSymptoms(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubsetofSymptoms(StartFrom, Direction, BrokerResults);
+    cboSymptoms.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmODAllergy.grpObsHistClick(Sender: TObject);

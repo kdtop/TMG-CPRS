@@ -100,6 +100,8 @@ implementation
 
 {$R *.dfm}
 
+uses rTMGRPCs; //kt //codex 11/28/26
+
 
 const
   TIMER_DELAY = 500; //500 ms = 0.5 seconds
@@ -136,37 +138,57 @@ procedure TfrmPtDocSearch.FormCreate(Sender: TObject);
   end;
 
 
-  procedure TfrmPtDocSearch.LaunchSearch;
-  var cmd  : string;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   procedure TfrmPtDocSearch.LaunchSearch;
+  //kt //codex original -->   var cmd  : string;
+  //kt //codex original -->   begin
+  //kt //codex original -->     Timer.Enabled := false;
+  //kt //codex original -->     cboFoundNotes.Enabled := False;
+  //kt //codex original -->     PriorSearchStr := edtSearchTerms.Text;
+  //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
+  //kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';
+  //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->     cmd := 'PT DOCS SEARCH';
+  //kt //codex original -->     cmd := cmd + '^' + Patient.DFN + '^' + edtSearchTerms.Text + '^' + inttostr(radSearchType.ItemIndex);
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+  //kt //codex original -->     CallBroker;  //I will ignore results -- it is always 1^Success
+  //kt //codex original -->     SearchInProgress := true;
+  //kt //codex original -->     HTMLViewer.Clear;
+  //kt //codex original -->     SelectedNoteIEN := 0;
+  //kt //codex original -->     Timer.Enabled := true;
+  //kt //codex original -->   end;
+  procedure TfrmPtDocSearch.LaunchSearch; //kt //codex 11/28/26 -- begin mod --
   begin
-    Timer.Enabled := false;
+    Timer.Enabled := False;
     cboFoundNotes.Enabled := False;
     PriorSearchStr := edtSearchTerms.Text;
-    RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
-    RPCBrokerV.Param[0].Value := '.X';
-    RPCBrokerV.param[0].ptype := list;
-    cmd := 'PT DOCS SEARCH';
-    cmd := cmd + '^' + Patient.DFN + '^' + edtSearchTerms.Text + '^' + inttostr(radSearchType.ItemIndex);
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    CallBroker;  //I will ignore results -- it is always 1^Success
-    SearchInProgress := true;
+    SendSearchCommand('PT DOCS SEARCH^' + Patient.DFN + '^' + PriorSearchStr + '^' +
+      IntToStr(radSearchType.ItemIndex));
+    SearchInProgress := True;
     HTMLViewer.Clear;
     SelectedNoteIEN := 0;
-    Timer.Enabled := true;
-  end;
+    Timer.Enabled := True;
+  end; //kt //codex 11/28/26 -- end mod --
 
-procedure TfrmPtDocSearch.radSearchTypeClick(Sender: TObject);
-var cmd  : string;
-  begin
-    RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
-    RPCBrokerV.Param[0].Value := '.X';
-    RPCBrokerV.param[0].ptype := list;
-    cmd := 'PT DOCS CLEAR';
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    CallBroker;
-    cboFoundNotes.Items.Clear;
-    edtSearchTerms.Text := '';
-end;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> procedure TfrmPtDocSearch.radSearchTypeClick(Sender: TObject);
+//kt //codex original --> var cmd  : string;
+//kt //codex original -->   begin
+//kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
+//kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';
+//kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+//kt //codex original -->     cmd := 'PT DOCS CLEAR';
+//kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+//kt //codex original -->     CallBroker;
+//kt //codex original -->     cboFoundNotes.Items.Clear;
+//kt //codex original -->     edtSearchTerms.Text := '';
+//kt //codex original --> end;
+procedure TfrmPtDocSearch.radSearchTypeClick(Sender: TObject); //kt //codex 11/28/26 -- begin mod --
+begin
+  SendSearchCommand('PT DOCS CLEAR');
+  cboFoundNotes.Items.Clear;
+  edtSearchTerms.Text := '';
+end; //kt //codex 11/28/26 -- end mod --
 
 procedure TfrmPtDocSearch.edtSearchTermsChange(Sender: TObject);
   var LastChar : Char;
@@ -204,78 +226,117 @@ procedure TfrmPtDocSearch.edtSearchTermsChange(Sender: TObject);
   end;
 
 
-  function TfrmPtDocSearch.GetStatus : string;
-  var cmd  : string;
-     RPCResult : String;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   function TfrmPtDocSearch.GetStatus : string;
+  //kt //codex original -->   var cmd  : string;
+  //kt //codex original -->      RPCResult : String;
+  //kt //codex original -->   begin
+  //kt //codex original -->     Result := ''; //default
+  //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
+  //kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';
+  //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->     cmd := 'PT DOCS STATUS';
+  //kt //codex original -->     cmd := cmd + '^' + Patient.DFN + '^' + edtSearchTerms.Text;
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+  //kt //codex original -->     CallBroker;
+  //kt //codex original -->     if RPCBrokerV.Results.Count > 0 then begin
+  //kt //codex original -->       RPCResult := RPCBrokerV.Results[0];
+  //kt //codex original -->     end else RPCResult := '';
+  //kt //codex original -->     Result := piece(RPCBrokerV.Results[0],'^',2);
+  //kt //codex original -->     if piece(RPCBrokerV.Results[0],'^',1) = '-1' then begin
+  //kt //codex original -->       MessageDlg('Error: ' + Result,mtError,[mbOK],0);
+  //kt //codex original -->     end;
+  //kt //codex original -->   end;
+  function TfrmPtDocSearch.GetStatus: string; //kt //codex 11/28/26 -- begin mod --
+  var
+    RPCStatus: string;
   begin
-    Result := ''; //default
-    RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
-    RPCBrokerV.Param[0].Value := '.X';
-    RPCBrokerV.param[0].ptype := list;
-    cmd := 'PT DOCS STATUS';
-    cmd := cmd + '^' + Patient.DFN + '^' + edtSearchTerms.Text;
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    CallBroker;
-    if RPCBrokerV.Results.Count > 0 then begin
-      RPCResult := RPCBrokerV.Results[0];
-    end else RPCResult := '';
-    Result := piece(RPCBrokerV.Results[0],'^',2);
-    if piece(RPCBrokerV.Results[0],'^',1) = '-1' then begin
-      MessageDlg('Error: ' + Result,mtError,[mbOK],0);
+    RPCStatus := SearchCommandStatus('PT DOCS STATUS^' + Patient.DFN + '^' + edtSearchTerms.Text);
+    Result := Piece(RPCStatus, U, 2);
+    if Piece(RPCStatus, U, 1) = '-1' then begin
+      MessageDlg('Error: ' + Result, mtError, [mbOK], 0);
     end;
-  end;
+  end; //kt //codex 11/28/26 -- end mod --
 
-  procedure TfrmPtDocSearch.ShowResults;
-      var cmd  : string;
-     (* RPCResult : String; *)
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   procedure TfrmPtDocSearch.ShowResults;
+  //kt //codex original -->       var cmd  : string;
+  //kt //codex original -->      (* RPCResult : String; *)
+  //kt //codex original -->   begin
+  //kt //codex original -->     //Result := ''; //default
+  //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
+  //kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';
+  //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->     cmd := 'PT DOCS PREP FOR SUBSET';
+  //kt //codex original -->     //cmd := cmd + '^' + Patient.DFN + '^' + edtSearchTerms.Text;
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+  //kt //codex original -->     CallBroker;
+  //kt //codex original -->     cboFoundNotes.InitLongList(' ');
+  //kt //codex original -->     cboFoundNotes.Enabled := True;
+  //kt //codex original -->     btnOK.Enabled := false;
+  //kt //codex original -->   end;
+  procedure TfrmPtDocSearch.ShowResults; //kt //codex 11/28/26 -- begin mod --
   begin
-    //Result := ''; //default
-    RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
-    RPCBrokerV.Param[0].Value := '.X';
-    RPCBrokerV.param[0].ptype := list;
-    cmd := 'PT DOCS PREP FOR SUBSET';
-    //cmd := cmd + '^' + Patient.DFN + '^' + edtSearchTerms.Text;
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    CallBroker;
+    SendSearchCommand('PT DOCS PREP FOR SUBSET');
     cboFoundNotes.InitLongList(' ');
     cboFoundNotes.Enabled := True;
-    btnOK.Enabled := false;
-  end;
+    btnOK.Enabled := False;
+  end; //kt //codex 11/28/26 -- end mod --
 
-  procedure TfrmPtDocSearch.cboFoundNotesNeedData(Sender: TObject;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   procedure TfrmPtDocSearch.cboFoundNotesNeedData(Sender: TObject;
+  //kt //codex original -->                                                  const StartFrom: String;
+  //kt //codex original -->                                                  Direction, InsertAt: Integer);
+  //kt //codex original -->   var
+  //kt //codex original -->     cmd,RPCResult : string;
+  //kt //codex original -->   begin
+  //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
+  //kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';  // not used
+  //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->     cmd := 'PT DOCS SUBSET OF RESULTS';
+  //kt //codex original -->     cmd := cmd + '^' + StartFrom + '^' + IntToStr(Direction);
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+  //kt //codex original -->     CallBroker;
+  //kt //codex original -->     if RPCBrokerV.Results.Count > 0 then begin
+  //kt //codex original -->       RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+  //kt //codex original -->       if piece(RPCResult,'^',1)='-1' then begin
+  //kt //codex original -->        // handle error...
+  //kt //codex original -->       end else begin
+  //kt //codex original -->         RPCBrokerV.Results.Delete(0);
+  //kt //codex original -->       end;
+  //kt //codex original -->     end;
+  //kt //codex original -->     cboFoundNotes.ForDataUse(RPCBrokerV.Results);
+  //kt //codex original -->   end;
+  procedure TfrmPtDocSearch.cboFoundNotesNeedData(Sender: TObject; //kt //codex 11/28/26 -- begin mod --
                                                  const StartFrom: String;
                                                  Direction, InsertAt: Integer);
   var
-    cmd,RPCResult : string;
+    Reply: TStringList;
   begin
-    RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
-    RPCBrokerV.Param[0].Value := '.X';  // not used
-    RPCBrokerV.param[0].ptype := list;
-    cmd := 'PT DOCS SUBSET OF RESULTS';
-    cmd := cmd + '^' + StartFrom + '^' + IntToStr(Direction);
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    CallBroker;
-    if RPCBrokerV.Results.Count > 0 then begin
-      RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-      if piece(RPCResult,'^',1)='-1' then begin
-       // handle error...
-      end else begin
-        RPCBrokerV.Results.Delete(0);
-      end;
+    Reply := TStringList.Create;
+    try
+      GetSearchPage('PT DOCS SUBSET OF RESULTS^' + StartFrom + '^' + IntToStr(Direction), Reply);
+      cboFoundNotes.ForDataUse(Reply);
+    finally
+      Reply.Free;
     end;
-    cboFoundNotes.ForDataUse(RPCBrokerV.Results);
-  end;
+  end; //kt //codex 11/28/26 -- end mod --
 
-  procedure TfrmPtDocSearch.FormHide(Sender: TObject);
-  var cmd  : string;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   procedure TfrmPtDocSearch.FormHide(Sender: TObject);
+  //kt //codex original -->   var cmd  : string;
+  //kt //codex original -->   begin
+  //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
+  //kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';
+  //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->     cmd := 'PT DOCS CLEAR';
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+  //kt //codex original -->     CallBroker;
+  //kt //codex original -->   end;
+  procedure TfrmPtDocSearch.FormHide(Sender: TObject); //kt //codex 11/28/26 -- begin mod --
   begin
-    RPCBrokerV.remoteprocedure := 'TMG SEARCH CHANNEL';
-    RPCBrokerV.Param[0].Value := '.X';
-    RPCBrokerV.param[0].ptype := list;
-    cmd := 'PT DOCS CLEAR';
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    CallBroker;
-  end;
+    SendSearchCommand('PT DOCS CLEAR');
+  end; //kt //codex 11/28/26 -- end mod --
 
   procedure TfrmPtDocSearch.FormResize(Sender: TObject);
   var a:integer;

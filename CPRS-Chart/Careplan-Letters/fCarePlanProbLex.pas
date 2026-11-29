@@ -170,7 +170,8 @@ const
       if (v<>'') and (lbLex.itemindex<1) then begin
         ProblemList.clear;
         {FastAssign(ProblemLexiconSearch(v), Alist) ;}
-        FastAssign(OldProblemLexiconSearch(v, 100), Alist) ;
+        //kt //codex original --> FastAssign(OldProblemLexiconSearch(v, 100), Alist) ;
+        OldProblemLexiconSearch(Alist, v, 100); //kt //codex 11/27/26
       end;
       if Alist.count > 0 then begin
         FastAssign(Alist, lbLex.Items);

@@ -158,8 +158,17 @@ end;
 
 procedure TfrmAddlSigners.NewPersonNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  TORComboBox(Sender).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> TORComboBox(Sender).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    TORComboBox(Sender).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmAddlSigners.cmdCancelClick(Sender: TObject);
@@ -323,15 +332,44 @@ end;
 
 procedure TfrmAddlSigners.cboCosignerNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   case FTabID of
-    CT_NOTES:     TORComboBox(Sender).ForDataUse(SubSetOfUsersWithClass(StartFrom, Direction, FToday));
-    CT_CONSULTS:  TORComboBox(Sender).ForDataUse(SubSetOfUsersWithClass(StartFrom, Direction, FToday));
+    //kt //codex original --> CT_NOTES:     TORComboBox(Sender).ForDataUse(SubSetOfUsersWithClass(StartFrom, Direction, FToday));
+    CT_NOTES: begin //kt //codex 11/27/26 -- begin mod --
+      BrokerResults := TStringList.Create;
+      try
+        SubSetOfUsersWithClass(StartFrom, Direction, FToday, BrokerResults);
+        TORComboBox(Sender).ForDataUse(BrokerResults);
+      finally
+        BrokerResults.Free;
+      end;
+    end; //kt //codex 11/27/26 -- end mod --
+    //kt //codex original --> CT_CONSULTS:  TORComboBox(Sender).ForDataUse(SubSetOfUsersWithClass(StartFrom, Direction, FToday));
+    CT_CONSULTS: begin //kt //codex 11/27/26 -- begin mod --
+      BrokerResults := TStringList.Create;
+      try
+        SubSetOfUsersWithClass(StartFrom, Direction, FToday, BrokerResults);
+        TORComboBox(Sender).ForDataUse(BrokerResults);
+      finally
+        BrokerResults.Free;
+      end;
+    end; //kt //codex 11/27/26 -- end mod --
 
     //CQ #17218 - Updated to properly filter co-signers - JCS
     //CT_DCSUMM:    TORComboBox(Sender).ForDataUse(SubSetOfProviders(StartFrom, Direction));
-    CT_DCSUMM: (Sender as TORComboBox).ForDataUse(SubSetOfCosigners(StartFrom, Direction,
-        FMToday, 0, frmDCSumm.lstSumms.ItemIEN));
+    //kt //codex original --> CT_DCSUMM: (Sender as TORComboBox).ForDataUse(SubSetOfCosigners(StartFrom, Direction,
+    //kt //codex original --> FMToday, 0, frmDCSumm.lstSumms.ItemIEN));
+    CT_DCSUMM: begin //kt //codex 11/27/26 -- begin mod --
+      BrokerResults := TStringList.Create;
+      try
+        SubSetOfCosigners(StartFrom, Direction, FMToday, 0, frmDCSumm.lstSumms.ItemIEN, BrokerResults);
+        (Sender as TORComboBox).ForDataUse(BrokerResults);
+      finally
+        BrokerResults.Free;
+      end;
+    end; //kt //codex 11/27/26 -- end mod --
   end;
 end;
 

@@ -153,9 +153,18 @@ begin
 end;
 
 procedure TfrmAllgyBox.RefreshText;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   memReport.Clear;
-  QuickCopy(DetailAllergy(FAllergyIEN), memReport);
+  //kt //codex original --> QuickCopy(DetailAllergy(FAllergyIEN), memReport);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    DetailAllergy(FAllergyIEN, BrokerResults);
+    QuickCopy(BrokerResults, memReport);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 end.

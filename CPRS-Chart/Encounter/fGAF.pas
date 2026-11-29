@@ -60,33 +60,68 @@ begin
     Result := ((Patient.DateDied <= 0) or (Date <= Patient.DateDied));
 end;
 
-procedure TfrmGAF.LoadScores;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure TfrmGAF.LoadScores;
+//kt //codex original --> var
+//kt //codex original -->   i: integer;
+//kt //codex original -->   tmp: string;
+//kt //codex original -->
+//kt //codex original --> begin
+//kt //codex original -->   RecentGafScores(3);
+//kt //codex original -->   if(RPCBrokerV.Results.Count > 0) and (RPCBrokerV.Results[0] = '[DATA]') then
+//kt //codex original -->   begin
+//kt //codex original -->     for i := 1 to RPCBrokerV.Results.Count-1 do
+//kt //codex original -->     begin
+//kt //codex original -->       tmp := RPCBrokerV.Results[i];
+//kt //codex original -->       lbGrid.Items.Add(Piece(tmp,U,5) + U + Piece(Piece(tmp,U,2),NoPCEValue,1) + U +
+//kt //codex original -->                                 Piece(tmp,U,7) + U + Piece(tmp,U,8));
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original -->   if(lbGrid.Items.Count > 0) then
+//kt //codex original -->     SyncGridData
+//kt //codex original -->   else
+//kt //codex original -->     lbGrid.Items.Add('No GAF scores found.');
+//kt //codex original --> end;
+procedure TfrmGAF.LoadScores; //kt //codex 11/27/26 -- begin mod --
 var
   i: integer;
   tmp: string;
-
+  BrokerResults: TStringList;
 begin
-  RecentGafScores(3);
-  if(RPCBrokerV.Results.Count > 0) and (RPCBrokerV.Results[0] = '[DATA]') then
-  begin
-    for i := 1 to RPCBrokerV.Results.Count-1 do
-    begin
-      tmp := RPCBrokerV.Results[i];
-      lbGrid.Items.Add(Piece(tmp,U,5) + U + Piece(Piece(tmp,U,2),NoPCEValue,1) + U +
-                                Piece(tmp,U,7) + U + Piece(tmp,U,8));
+  BrokerResults := TStringList.Create;
+  try
+    RecentGAFScores(3, BrokerResults);
+    if (BrokerResults.Count > 0) and (BrokerResults[0] = '[DATA]') then begin
+      for i := 1 to BrokerResults.Count - 1 do begin
+        tmp := BrokerResults[i];
+        lbGrid.Items.Add(Piece(tmp,U,5) + U + Piece(Piece(tmp,U,2),NoPCEValue,1) + U +
+                                  Piece(tmp,U,7) + U + Piece(tmp,U,8));
+      end;
     end;
+  finally
+    BrokerResults.Free;
   end;
-  if(lbGrid.Items.Count > 0) then
-    SyncGridData
-  else
+  if lbGrid.Items.Count > 0 then begin
+    SyncGridData;
+  end else begin
     lbGrid.Items.Add('No GAF scores found.');
-end;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure TfrmGAF.cboGAFProviderNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  cboGAFProvider.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> cboGAFProvider.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    cboGAFProvider.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function TfrmGAF.BADData(ShowMessage: boolean): boolean;

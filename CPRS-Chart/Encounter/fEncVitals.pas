@@ -592,7 +592,7 @@ begin
     'CPRS Vitals in-process call GMV_VitalsEnterDLG DFN=%s Loc=%s Date=%s Template=%s',  //kt //codex 8/26/26
     [Patient.DFN, ALocation, DateTimeToStr(FMDateTimeToDateTime(uEncPCEData.DateTime)), ATemplate])));  //kt //codex 8/26/26
   TMG_VitalsEnterDLG(  //kt //codex 8/26/26
-    RPCBrokerV,  //kt //codex 8/26/26
+    //kt //codex original --> RPCBrokerV,  //kt //codex 8/26/26
     Patient.DFN,  //kt //codex 8/26/26
     ALocation,  //kt //codex 8/26/26
     ATemplate,  //kt //codex 8/26/26
@@ -610,11 +610,20 @@ begin
   OutputDebugString(PChar(Format(  //kt //codex 8/26/26
     'CPRS Vitals in-process call GMV_LatestVitalsList DFN=%s Delim=%s',  //kt //codex 8/26/26
     [Patient.DFN, U])));  //kt //codex 8/26/26
-  VitalsList := TMG_LatestVitalsList(RPCBrokerV, Patient.DFN, U, False);  //kt //codex 8/26/26
-  if Assigned(VitalsList) then  //kt //codex 8/26/26
-  begin  //kt //codex 8/25/26
-    LoadVitalView(VitalsList);  //kt //codex 8/26/26
-  end;  //kt //codex 8/26/26
+  //kt //codex 11/28/26 -- prior code below --
+  // VitalsList := TMG_LatestVitalsList(RPCBrokerV, Patient.DFN, U, False);  //kt //codex 8/26/26
+  // if Assigned(VitalsList) then  //kt //codex 8/26/26
+  // begin  //kt //codex 8/25/26
+  //   LoadVitalView(VitalsList);  //kt //codex 8/26/26
+  // end;  //kt //codex 8/26/26
+  VitalsList := TMG_LatestVitalsList(Patient.DFN, U, False);  //kt //codex 11/28/26 -- begin mod --
+  try
+    if Assigned(VitalsList) then begin
+      LoadVitalView(VitalsList);
+    end;
+  finally
+    VitalsList.Free;
+  end;  //kt //codex 11/28/26 -- end mod --
 end;  //kt //codex 8/26/26
 //End Vitals Lite
 

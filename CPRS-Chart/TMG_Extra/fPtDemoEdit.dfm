@@ -654,7 +654,7 @@ object frmPtDemoEdit: TfrmPtDemoEdit
           Left = 145
           Top = 0
           Width = 75
-          Height = 21
+          Height = 18
           Hint = 'Font Size (Ctrl+(1-6))'
           ItemIndex = 2
           TabOrder = 1

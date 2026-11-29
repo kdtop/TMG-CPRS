@@ -948,9 +948,11 @@ begin
   lstViewsTop.Items.Clear;
   lstViewsBottom.Items.Clear;
   GtslViewPersonal.Sorted := true;
-  FastAssign(GetGraphProfiles('1', '0', 0, User.DUZ), GtslViewPersonal);
+  //kt //codex original --> FastAssign(GetGraphProfiles('1', '0', 0, User.DUZ), GtslViewPersonal);
+  GetGraphProfiles('1', '0', 0, User.DUZ, GtslViewPersonal); //kt //codex 11/27/26
   GtslViewPublic.Sorted := true;
-  FastAssign(GetGraphProfiles('1', '1', 0, 0), GtslViewPublic);
+  //kt //codex original --> FastAssign(GetGraphProfiles('1', '1', 0, 0), GtslViewPublic);
+  GetGraphProfiles('1', '1', 0, 0, GtslViewPublic); //kt //codex 11/27/26
   with lstViewsTop do begin
     if GtslViews.Count > 0 then begin
       if not ((GtslViews.Count = 1) and (Piece(GtslViews[0], '^', 1) = VIEW_CURRENT)) then begin
@@ -985,7 +987,8 @@ var
   i: integer;
 begin
   if personien < 1 then personien := User.DUZ;
-  FastAssign(rpcTestGroups(personien), GtslLabGroup);
+  //kt //codex original --> FastAssign(rpcTestGroups(personien), GtslLabGroup);
+  rpcTestGroups(personien, GtslLabGroup); //kt //codex 11/27/26
   GtslLabGroup.Sorted := true;
   if GtslLabGroup.Count > 0 then
   begin
@@ -1224,7 +1227,8 @@ var
   aList: TStrings;
 begin
   aList := TStringList.Create;
-  FastAssign(rpcGetGraphSizing, aList);
+  //kt //codex original --> FastAssign(rpcGetGraphSizing, aList);
+  rpcGetGraphSizing(aList); //kt //codex 11/27/26
   for i := 0 to aList.Count - 1 do begin
     settings := aList[i];
     name := Piece(settings, '^', 1);
@@ -1358,7 +1362,8 @@ begin
       if not FFastItems then
       begin
         filetype := Piece(FSources[i], '^', 1);
-        FastAddStrings(rpcGetItems(filetype, Patient.DFN), GtslItems);
+        //kt //codex original --> FastAddStrings(rpcGetItems(filetype, Patient.DFN), GtslItems);
+        rpcGetItems(filetype, Patient.DFN, GtslItems, True); //kt //codex 11/27/26
         needtoupdate := true;
       end;
     end;
@@ -1678,7 +1683,8 @@ var
   meddate: double;
   filename, iteminfo, itemnum, oldtempiteminfo, tempiteminfo, tempitemnum: string;
 begin
-  FastAssign(rpcDateItem(oldestdate, newestdate, filenum, Patient.DFN), GtslScratchTemp);
+  //kt //codex original --> FastAssign(rpcDateItem(oldestdate, newestdate, filenum, Patient.DFN), GtslScratchTemp);
+  rpcDateItem(oldestdate, newestdate, filenum, Patient.DFN, GtslScratchTemp); //kt //codex 11/27/26
   filename := FileNameX(filenum);
   lvwItemsTop.Items.BeginUpdate;
   oldtempiteminfo := '';
@@ -1965,7 +1971,8 @@ begin
     for i := 0 to GtslTypes.Count - 1 do begin
       dfntype := Piece(GtslTypes[i], '^', 1);
       if TypeIsLoaded(dfntype) then begin
-        FastAddStrings(rpcGetItems(dfntype, Patient.DFN), GtslItems);
+        //kt //codex original --> FastAddStrings(rpcGetItems(dfntype, Patient.DFN), GtslItems);
+        rpcGetItems(dfntype, Patient.DFN, GtslItems, True); //kt //codex 11/27/26
       end;
     end;
   end;
@@ -2062,7 +2069,8 @@ procedure TfrmGraphs.LoadDateRange;
 var
   defaults, defaultrange: string;
 begin
-  FastAssign(rpcGetGraphDateRange('OR_GRAPHS'), cboDateRange.Items);
+  //kt //codex original --> FastAssign(rpcGetGraphDateRange('OR_GRAPHS'), cboDateRange.Items);
+  rpcGetGraphDateRange('OR_GRAPHS', cboDateRange.Items); //kt //codex 11/27/26
   with cboDateRange do
   begin
     defaults := Items[Items.Count - 1];        // ***** CHANGE TO DEFAULTS
@@ -2100,7 +2108,8 @@ begin
   begin
     filename := FileNameX(itemtype);
     FSources.Add(itemtype + '^' + filename + '^' + displayed);
-    FastAddStrings(rpcGetItems(itemtype, Patient.DFN), GtslItems);
+    //kt //codex original --> FastAddStrings(rpcGetItems(itemtype, Patient.DFN), GtslItems);
+    rpcGetItems(itemtype, Patient.DFN, GtslItems, True); //kt //codex 11/27/26
   end;
 end;
 
@@ -4902,7 +4911,8 @@ begin
   begin
     ztmpList := TStringList.Create;
     try
-      FastAssign(rpcDetailSelected(Patient.DFN, aDate1, aDate2, TypeList, true), ztmpList);
+      //kt //codex original --> FastAssign(rpcDetailSelected(Patient.DFN, aDate1, aDate2, TypeList, true), ztmpList);
+      rpcDetailSelected(Patient.DFN, aDate1, aDate2, TypeList, true, ztmpList); //kt //codex 11/27/26
       NotifyApps(ztmpList);
       ReportBox(ztmpList, 'Graph results on ' + Patient.Name, True);
     finally
@@ -5125,7 +5135,8 @@ var
   i: integer;
 begin
   if GtslDrugClass.Count < 1 then
-    FastAssign(rpcClass('50.605'), GtslDrugClass);
+    //kt //codex original --> FastAssign(rpcClass('50.605'), GtslDrugClass);
+    rpcClass('50.605', GtslDrugClass); //kt //codex 11/27/26
   Result := '';
   for i := 0 to GtslDrugClass.Count - 1 do
     if Piece(GtslDrugClass[i], '^', 2) = aDCien then
@@ -5771,7 +5782,8 @@ begin
         if Piece(typeitem, '^', 1) = '63' then begin
           LabData(typeitem, itemname, aSection, true) // need to get lab data
         end else begin
-          FastAddStrings(rpcGetItemData(typeitem, FMTimeStamp, Patient.DFN), GtslData);
+          //kt //codex original --> FastAddStrings(rpcGetItemData(typeitem, FMTimeStamp, Patient.DFN), GtslData);
+          rpcGetItemData(typeitem, FMTimeStamp, Patient.DFN, GtslData, True); //kt //codex 11/27/26
         end;
       end;
     end;
@@ -6074,7 +6086,8 @@ begin    //  '811.2~123~|0~63~|' or '55~12~|0~811.2~|0~63~|'
       taxonomycodes.Add(Piece(itempart, '~', 2));
   end;
   if taxonomycodes.Count > 0 then
-    FastAssign(rpcTaxonomy(false, taxonomycodes), expandedcodes);
+    //kt //codex original --> FastAssign(rpcTaxonomy(false, taxonomycodes), expandedcodes);
+    rpcTaxonomy(false, taxonomycodes, expandedcodes); //kt //codex 11/27/26
   for i := 1 to expandedcodes.Count -1 do
   begin
     itempart := expandedcodes[i];
@@ -6097,12 +6110,15 @@ begin
   profiletype := Piece(aProfile, '^', 1);
   profilename := Piece(aProfile, '^', 2);
   if profiletype = VIEW_PUBLIC then
-    FastAssign(GetGraphProfiles(UpperCase(profilename), '1', 0, 0), GtslTemp)
+    //kt //codex original --> FastAssign(GetGraphProfiles(UpperCase(profilename), '1', 0, 0), GtslTemp)
+    GetGraphProfiles(UpperCase(profilename), '1', 0, 0, GtslTemp) //kt //codex 11/27/26
   else if profiletype = VIEW_PERSONAL then
-    FastAssign(GetGraphProfiles(UpperCase(profilename), '0', 0, User.DUZ), GtslTemp)
+    //kt //codex original --> FastAssign(GetGraphProfiles(UpperCase(profilename), '0', 0, User.DUZ), GtslTemp)
+    GetGraphProfiles(UpperCase(profilename), '0', 0, User.DUZ, GtslTemp) //kt //codex 11/27/26
   else if profiletype = VIEW_LABS then
   begin
-    FastAssign(GetATestGroup(strtoint(Piece(aProfile, '^', 3)), strtoint(Piece(aProfile, '^', 4))), GtslTemp);
+    //kt //codex original --> FastAssign(GetATestGroup(strtoint(Piece(aProfile, '^', 3)), strtoint(Piece(aProfile, '^', 4))), GtslTemp);
+    GetATestGroup(strtoint(Piece(aProfile, '^', 3)), strtoint(Piece(aProfile, '^', 4)), GtslTemp); //kt //codex 11/27/26
     aProfile := VIEW_LABS + '^' + Piece(aProfile, '^', 2) + '^';
     for i := 0 to GtslTemp.Count - 1 do
       aProfile := aProfile + '63~' + Piece(GtslTemp[i], '^', 1) + '~|';
@@ -6251,7 +6267,8 @@ var
   checktest, checktypeitem, filename, newline, newtest: string;
 begin
   if getdata then begin
-    FastAssign(rpcGetItemData(aItemType, FMTimeStamp, Patient.DFN), GtslScratchLab);
+    //kt //codex original --> FastAssign(rpcGetItemData(aItemType, FMTimeStamp, Patient.DFN), GtslScratchLab);
+    rpcGetItemData(aItemType, FMTimeStamp, Patient.DFN, GtslScratchLab); //kt //codex 11/27/26
   end;
   SpecRefCheck(aItemType, aItemName, singlespec);    //modifies GtslSpec1, which is sorted
   if singlespec then begin

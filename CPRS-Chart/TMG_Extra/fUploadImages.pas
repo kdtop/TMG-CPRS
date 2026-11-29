@@ -231,7 +231,8 @@ implementation
         ORFn,    //for PIECE etc.
         Trpcb,   //for .PType enum
         fImages, //for upload/download files etc.
-        ORNet,   //for RPCBrokerV
+        //kt //codex original --> ORNet,   //for RPCBrokerV
+        ORNet,   //for RPC wrappers //kt //codex 11/28/26
         rTIU,
         uHTMLTools,
         fImagePickPDF, //for PDF picker dialog
@@ -445,18 +446,20 @@ implementation
       else if Location ='Peds_Office' then PMS :='3'
       else PMS := ''; //default
 
-      RPCBrokerV.ClearParameters := true;
-      RPCBrokerV.remoteprocedure := 'TMG GET DFN';
-      RPCBrokerV.param[0].value := ChartNum;  RPCBrokerV.param[0].ptype := literal;
-      RPCBrokerV.param[1].value := PMS;       RPCBrokerV.Param[1].ptype := literal;
-      RPCBrokerV.param[2].value := FName;     RPCBrokerV.Param[2].ptype := literal;
-      RPCBrokerV.param[3].value := LName;     RPCBrokerV.Param[3].ptype := literal;
-      RPCBrokerV.param[4].value := MName;     RPCBrokerV.Param[4].ptype := literal;
-      RPCBrokerV.param[5].value := DOB;       RPCBrokerV.Param[5].ptype := literal;
-      RPCBrokerV.param[6].value := Sex;       RPCBrokerV.Param[6].ptype := literal;
-      //RPCBrokerV.Call;
-      CallBroker;
-      RPCResult := RPCBrokerV.Results[0]; //returns: success: DFN;  or  error: -1^ErrMsg
+      //kt //codex 11/28/26 -- prior code below --
+      //kt //codex original --> RPCBrokerV.ClearParameters := true;
+      //kt //codex original --> RPCBrokerV.remoteprocedure := 'TMG GET DFN';
+      //kt //codex original --> RPCBrokerV.param[0].value := ChartNum;  RPCBrokerV.param[0].ptype := literal;
+      //kt //codex original --> RPCBrokerV.param[1].value := PMS;       RPCBrokerV.Param[1].ptype := literal;
+      //kt //codex original --> RPCBrokerV.param[2].value := FName;     RPCBrokerV.Param[2].ptype := literal;
+      //kt //codex original --> RPCBrokerV.param[3].value := LName;     RPCBrokerV.Param[3].ptype := literal;
+      //kt //codex original --> RPCBrokerV.param[4].value := MName;     RPCBrokerV.Param[4].ptype := literal;
+      //kt //codex original --> RPCBrokerV.param[5].value := DOB;       RPCBrokerV.Param[5].ptype := literal;
+      //kt //codex original --> RPCBrokerV.param[6].value := Sex;       RPCBrokerV.Param[6].ptype := literal;
+      //kt //codex original --> //RPCBrokerV.Call;
+      //kt //codex original --> CallBroker;
+      //kt //codex original --> RPCResult := RPCBrokerV.Results[0]; //returns: success: DFN;  or  error: -1^ErrMsg
+      RPCResult := sCallV('TMG GET DFN', [ChartNum, PMS, FName, LName, MName, DOB, Sex]); //kt //codex 11/28/26
       if piece(RPCResult,'^',1) <> '-1' then begin
         self.Patient.DFN := RPCResult;
       end else begin
@@ -493,38 +496,46 @@ implementation
   function TAutoUploadNote.MakeNewBlankNote(DFN,DOS,Provider,Location,Title : string): string;
   var RPCResult : string;
   begin
-    RPCResult := '';
+    //kt //codex original --> RPCResult := '';
     Result := '-1';
     Self.ErrMsg := '';    //default to no error messages
 
-    RPCBrokerV.ClearParameters := true;
-    RPCBrokerV.remoteprocedure := 'TMG GET BLANK TIU DOCUMENT';
-    RPCBrokerV.param[0].value := '`'+DFN;   RPCBrokerV.param[0].ptype := literal;
-    RPCBrokerV.param[1].value := Provider;  RPCBrokerV.Param[1].ptype := literal;
-    RPCBrokerV.param[2].value := Location;  RPCBrokerV.Param[2].ptype := literal;
-    RPCBrokerV.param[3].value := DOS;       RPCBrokerV.Param[3].ptype := literal;
-    RPCBrokerV.param[4].value := Title;     RPCBrokerV.Param[4].ptype := literal;
-    //RPCBrokerV.Call;
-    CallBroker;
-    RPCResult := RPCBrokerV.Results[0];
-    try
-      Result := Piece(RPCResult,'^',1);
-      TIUIEN := StrToInt64(Result);    //returns:  success: TIU IEN;  or  error: -1
-    except
-      on E: EConvertError do begin
-        Self.ErrMsg := 'WHILE CREATING BLANK NOTE FOR UPLOAD, ' + 
-                       'ERROR CONVERTING: ' + RPCBrokerV.Results[0] + ' to document record #.';
-        TIUIEN := -1;
-      end  
-    end;  
-    If TIUIEN <> -1 then begin
+    //kt //codex 11/28/26 -- prior code below --
+    //kt //codex original --> RPCBrokerV.ClearParameters := true;
+    //kt //codex original --> RPCBrokerV.remoteprocedure := 'TMG GET BLANK TIU DOCUMENT';
+    //kt //codex original --> RPCBrokerV.param[0].value := '`'+DFN;   RPCBrokerV.param[0].ptype := literal;
+    //kt //codex original --> RPCBrokerV.param[1].value := Provider;  RPCBrokerV.Param[1].ptype := literal;
+    //kt //codex original --> RPCBrokerV.param[2].value := Location;  RPCBrokerV.Param[2].ptype := literal;
+    //kt //codex original --> RPCBrokerV.param[3].value := DOS;       RPCBrokerV.Param[3].ptype := literal;
+    //kt //codex original --> RPCBrokerV.param[4].value := Title;     RPCBrokerV.Param[4].ptype := literal;
+    //kt //codex original --> //RPCBrokerV.Call;
+    //kt //codex original --> CallBroker;
+    //kt //codex original --> RPCResult := RPCBrokerV.Results[0];
+    //kt //codex original --> try
+    //kt //codex original -->   Result := Piece(RPCResult,'^',1);
+    //kt //codex original -->   TIUIEN := StrToInt64(Result);    //returns:  success: TIU IEN;  or  error: -1
+    //kt //codex original --> except
+    //kt //codex original -->   on E: EConvertError do begin
+    //kt //codex original -->     Self.ErrMsg := 'WHILE CREATING BLANK NOTE FOR UPLOAD, ' +
+    //kt //codex original -->                    'ERROR CONVERTING: ' + RPCBrokerV.Results[0] + ' to document record #.';
+    //kt //codex original -->     TIUIEN := -1;
+    //kt //codex original -->   end
+    //kt //codex original --> end;
+    //kt //codex original --> If TIUIEN <> -1 then begin
+    RPCResult := sCallV('TMG GET BLANK TIU DOCUMENT', ['`' + DFN, Provider, Location, DOS, Title]); //kt //codex 11/28/26 -- begin mod --
+    if TryStrToInt64(Piece(RPCResult, '^', 1), TIUIEN) and (TIUIEN > 0) then begin
+      Result := Piece(RPCResult, '^', 1); //kt //codex 11/28/26 -- end mod --
       Self.Patient.DFN := DFN;
       Self.Provider := Provider;
       Self.Location := Location;
       Self.DOS := DOS;
     end else begin
+      //kt //codex 11/28/26 -- prior code below --
+      //kt //codex original --> Self.ErrMsg := 'FAILED TO CREATE A BLANK NOTE FOR UPLOAD' +
+      //kt //codex original -->                '  ' + Piece(RPCResult,'^',2);
+      TIUIEN := -1; //kt //codex 11/28/26 -- begin mod --
       Self.ErrMsg := 'FAILED TO CREATE A BLANK NOTE FOR UPLOAD' +
-                     '  ' + Piece(RPCResult,'^',2);
+                     '  ' + Piece(RPCResult, '^', 2); //kt //codex 11/28/26 -- end mod --
       Self.UploadError := true;      
     end;
   end;
@@ -787,44 +798,80 @@ implementation
     ErrorMsg                     : string;
     i                            : integer;
     CacheFPathName, tempFName    : string;
+    ImageMetadata                : TParamRecord; //kt //codex 11/28/26
 
   begin
     //Create a record with metadata about image (required for images)
     if assigned(frmFrame) then frmFrame.timSchedule.Enabled := false;      //11/14/17 added timSchedule enabler to keep it from crashing the RPC upload.  //kt 8/10/20 added if Assigned()...
-    RPCBrokerV.remoteprocedure := 'MAGGADDIMAGE';
-    RPCBrokerV.Param[0].Value := '.X';
-    RPCBrokerV.Param[0].PType := list;
-    RPCBrokerV.Param[0].Mult['"NETLOCABS"'] := 'ABS^STUFFONLY';
-    if Info.DFN <> '' then
-      RPCBrokerV.Param[0].Mult['"magDFN"'] := '5^' + Info.DFN; {patient dfn}
-    RPCBrokerV.Param[0].Mult['"DATETIME"'] := '7^NOW'; {date/time image collected}
-    RPCBrokerV.Param[0].Mult['"DATETIMEPROC"'] := '15^' +  Info.ImageDateTime; {Date/Time of Procedure}
-    if Info.ProcName <> '' then
-      RPCBrokerV.Param[0].Mult['"PROC"'] := '6^' + string(Info.ProcName); {procedure} //kt //codex 8/30/26
-    RPCBrokerV.Param[0].Mult['"DESC"'] := '10^(Hard coded Short Description)'; {image description}
-    if Info.ShortDesc <> '' then
-      RPCBrokerV.Param[0].Mult['"DESC"'] := '10^' + string(Info.ShortDesc); {image description} //kt //codex 8/30/26
-    RPCBrokerV.Param[0].Mult['"DUZ"'] := '8^' + IntToStr(Info.UploadDUZ); {Duz}
-    //The field (#14) below is used for images that are part of a group,
-    //for example a CT exam might contain 30 images.  This field
-    //contains a pointer back to the Image file (2005), to the
-    //object whose type is "GROUP" that points to this object as
-    //a member of its group.  A pointer to this object will be
-    //found in the Object Group multiple of the parent GROUP
-    //object.
-    //RPCBrokerV.Param[0].Mult['"GROUP"'] := '14^' + group;
-    RPCBrokerV.Param[0].Mult['"OBJTYPE"'] := '3^' + IntToStr(Info.ObjectType);
-    RPCBrokerV.Param[0].Mult['"FileExt"'] := 'EXT^' + string(Info.Extension); //kt //codex 8/30/26
-    if assigned(Info.pLongDesc) then begin
-      for i := 0 to Info.pLongDesc.Count - 1 do begin
-        index := IntToStr(i);
-        while length(index) < 3 do index := '0' + index;
-        index :='"LongDescr' + index + '"';
-        RPCBrokerV.Param[0].Mult[index] := '11^' + Info.pLongDesc.Strings[i];
+    //kt //codex 11/28/26 -- prior code below --
+    //kt //codex original --> RPCBrokerV.remoteprocedure := 'MAGGADDIMAGE';
+    //kt //codex original --> RPCBrokerV.Param[0].Value := '.X';
+    //kt //codex original --> RPCBrokerV.Param[0].PType := list;
+    //kt //codex original --> RPCBrokerV.Param[0].Mult['"NETLOCABS"'] := 'ABS^STUFFONLY';
+    //kt //codex original --> if Info.DFN <> '' then
+    //kt //codex original -->   RPCBrokerV.Param[0].Mult['"magDFN"'] := '5^' + Info.DFN; {patient dfn}
+    //kt //codex original --> RPCBrokerV.Param[0].Mult['"DATETIME"'] := '7^NOW'; {date/time image collected}
+    //kt //codex original --> RPCBrokerV.Param[0].Mult['"DATETIMEPROC"'] := '15^' +  Info.ImageDateTime; {Date/Time of Procedure}
+    //kt //codex original --> if Info.ProcName <> '' then
+    //kt //codex original -->   RPCBrokerV.Param[0].Mult['"PROC"'] := '6^' + string(Info.ProcName); {procedure} //kt //codex 8/30/26
+    //kt //codex original --> RPCBrokerV.Param[0].Mult['"DESC"'] := '10^(Hard coded Short Description)'; {image description}
+    //kt //codex original --> if Info.ShortDesc <> '' then
+    //kt //codex original -->   RPCBrokerV.Param[0].Mult['"DESC"'] := '10^' + string(Info.ShortDesc); {image description} //kt //codex 8/30/26
+    //kt //codex original --> RPCBrokerV.Param[0].Mult['"DUZ"'] := '8^' + IntToStr(Info.UploadDUZ); {Duz}
+    //kt //codex original --> //The field (#14) below is used for images that are part of a group,
+    //kt //codex original --> //for example a CT exam might contain 30 images.  This field
+    //kt //codex original --> //contains a pointer back to the Image file (2005), to the
+    //kt //codex original --> //object whose type is "GROUP" that points to this object as
+    //kt //codex original --> //a member of its group.  A pointer to this object will be
+    //kt //codex original --> //found in the Object Group multiple of the parent GROUP
+    //kt //codex original --> //object.
+    //kt //codex original --> //RPCBrokerV.Param[0].Mult['"GROUP"'] := '14^' + group;
+    //kt //codex original --> RPCBrokerV.Param[0].Mult['"OBJTYPE"'] := '3^' + IntToStr(Info.ObjectType);
+    //kt //codex original --> RPCBrokerV.Param[0].Mult['"FileExt"'] := 'EXT^' + string(Info.Extension); //kt //codex 8/30/26
+    //kt //codex original --> if assigned(Info.pLongDesc) then begin
+    //kt //codex original -->   for i := 0 to Info.pLongDesc.Count - 1 do begin
+    //kt //codex original -->     index := IntToStr(i);
+    //kt //codex original -->     while length(index) < 3 do index := '0' + index;
+    //kt //codex original -->     index :='"LongDescr' + index + '"';
+    //kt //codex original -->     RPCBrokerV.Param[0].Mult[index] := '11^' + Info.pLongDesc.Strings[i];
+    //kt //codex original -->   end;
+    //kt //codex original --> end;
+    //kt //codex original --> CallBroker;   //MAGGADDIMAGE   returns ImageIEN^directory/filename
+    //kt //codex original --> if RPCBrokerV.Results.Count>0 then RPCResult := RPCBrokerV.Results.Strings[0];
+    ImageMetadata := TParamRecord.Create(nil); //kt //codex 11/28/26 -- begin mod --
+    try
+      ImageMetadata.Value := '.X';
+      ImageMetadata.PType := list;
+      ImageMetadata.Mult['"NETLOCABS"'] := 'ABS^STUFFONLY';
+      if Info.DFN <> '' then begin
+        ImageMetadata.Mult['"magDFN"'] := '5^' + Info.DFN;
       end;
-    end;
-    CallBroker;   //MAGGADDIMAGE   returns ImageIEN^directory/filename
-    if RPCBrokerV.Results.Count>0 then RPCResult := RPCBrokerV.Results.Strings[0];
+      ImageMetadata.Mult['"DATETIME"'] := '7^NOW';
+      ImageMetadata.Mult['"DATETIMEPROC"'] := '15^' + Info.ImageDateTime;
+      if Info.ProcName <> '' then begin
+        ImageMetadata.Mult['"PROC"'] := '6^' + string(Info.ProcName);
+      end;
+      ImageMetadata.Mult['"DESC"'] := '10^(Hard coded Short Description)';
+      if Info.ShortDesc <> '' then begin
+        ImageMetadata.Mult['"DESC"'] := '10^' + string(Info.ShortDesc);
+      end;
+      ImageMetadata.Mult['"DUZ"'] := '8^' + IntToStr(Info.UploadDUZ);
+      ImageMetadata.Mult['"OBJTYPE"'] := '3^' + IntToStr(Info.ObjectType);
+      ImageMetadata.Mult['"FileExt"'] := 'EXT^' + string(Info.Extension);
+      if Assigned(Info.pLongDesc) then begin
+        for i := 0 to Info.pLongDesc.Count - 1 do begin
+          index := IntToStr(i);
+          while Length(index) < 3 do begin
+            index := '0' + index;
+          end;
+          index := '"LongDescr' + index + '"';
+          ImageMetadata.Mult[index] := '11^' + Info.pLongDesc.Strings[i];
+        end;
+      end;
+      RPCResult := sCallV('MAGGADDIMAGE', [ImageMetadata]); // ImageIEN^directory^filename
+    finally
+      ImageMetadata.Free;
+    end; //kt //codex 11/28/26 -- end mod --
 
     ImageIEN := Piece(RPCResult,'^',1);
     Info.IMAGEIEN := StrToIntDef(ImageIEN,0);
@@ -858,13 +905,15 @@ implementation
     if Info.TIUIEN > 0 then begin
       //Now Associate Image with a TIU Note
       //NOTE: Universal images don't get linked to TIU note for now, so TIUIEN set to 0 elsewhere
-      RPCBrokerV.remoteprocedure := 'MAG3 TIU IMAGE';
-      RPCBrokerV.param[0].ptype := literal;
-      RPCBrokerV.param[0].value := ImageIEN;
-      RPCBrokerV.Param[1].ptype := literal;
-      RPCBrokerV.param[1].value := IntToStr(Info.TIUIEN);
-      CallBroker;  //MAG3 TIU IMAGE
-      RPCResult := RPCBrokerV.Results[0];
+      //kt //codex 11/28/26 -- prior code below --
+      //kt //codex original --> RPCBrokerV.remoteprocedure := 'MAG3 TIU IMAGE';
+      //kt //codex original --> RPCBrokerV.param[0].ptype := literal;
+      //kt //codex original --> RPCBrokerV.param[0].value := ImageIEN;
+      //kt //codex original --> RPCBrokerV.Param[1].ptype := literal;
+      //kt //codex original --> RPCBrokerV.param[1].value := IntToStr(Info.TIUIEN);
+      //kt //codex original --> CallBroker;  //MAG3 TIU IMAGE
+      //kt //codex original --> RPCResult := RPCBrokerV.Results[0];
+      RPCResult := sCallV('MAG3 TIU IMAGE', [ImageIEN, IntToStr(Info.TIUIEN)]); //kt //codex 11/28/26
       //returns:  success:  1^message;  or  error:  0^error message
       MsgNum := Piece(RPCResult,'^',1);
       result := (MsgNum = '1');
@@ -1428,18 +1477,21 @@ implementation
       //Here I autosign 
       //To exclude a document title from autosign, RPC will check TMG CPRS EXCLUDE AUTOSIGN
       //field in File 8925.1
-      RPCBrokerV.ClearParameters := true;
-      RPCBrokerV.remoteprocedure := 'TMG AUTOSIGN TIU DOCUMENT';
-      RPCBrokerV.param[0].value := IntToStr(UploadNote.TIUIEN);
-      RPCBrokerV.param[0].ptype := literal;
-      //RPCBrokerV.Call;
-      CallBroker;
-      if RPCBrokerV.Results.Count > 0 then begin
-        RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-      end else begin
-        RPCResult := '-1';
-      end;
-      if RPCResult='-1' then begin
+      //kt //codex 11/28/26 -- prior code below --
+      //kt //codex original --> RPCBrokerV.ClearParameters := true;
+      //kt //codex original --> RPCBrokerV.remoteprocedure := 'TMG AUTOSIGN TIU DOCUMENT';
+      //kt //codex original --> RPCBrokerV.param[0].value := IntToStr(UploadNote.TIUIEN);
+      //kt //codex original --> RPCBrokerV.param[0].ptype := literal;
+      //kt //codex original --> //RPCBrokerV.Call;
+      //kt //codex original --> CallBroker;
+      //kt //codex original --> if RPCBrokerV.Results.Count > 0 then begin
+      //kt //codex original -->   RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+      //kt //codex original --> end else begin
+      //kt //codex original -->   RPCResult := '-1';
+      //kt //codex original --> end;
+      //kt //codex original --> if RPCResult='-1' then begin
+      RPCResult := sCallV('TMG AUTOSIGN TIU DOCUMENT', [IntToStr(UploadNote.TIUIEN)]); //kt //codex 11/28/26 -- begin mod --
+      if (RPCResult = '') or (RPCResult = '-1') then begin //kt //codex 11/28/26 -- end mod --
         if assigned(ErrLog) then begin
           ErrLog.Add('Unable to set status for scanned document to SIGNED.  IEN8925=' + IntToStr(UploadNote.TIUIEN));
         end else begin
@@ -1931,24 +1983,48 @@ AbortPoint:
   end;
 
   procedure TfrmImageUpload.VerifyDocuments(TIUIENList: TStringList);
-  var  i: integer;
-  begin
-     //
-     //Here pass list into RPC call that checks for lack of report text, buffer, unsigned state, and lack of images attached.
-     //If all true, delete note
-    if TIUIENList.Count = 0 then exit;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original --> var  i: integer;
+  //kt //codex original --> begin
+  //kt //codex original -->    //
+  //kt //codex original -->    //Here pass list into RPC call that checks for lack of report text, buffer, unsigned state, and lack of images attached.
+  //kt //codex original -->    //If all true, delete note
+  //kt //codex original -->   if TIUIENList.Count = 0 then exit;
 
-    with RPCBrokerV do begin
-      ClearParameters := True;
-      RemoteProcedure := 'TMG VERIFY PN FOR IMAGES';
-      Param[0].PType := list;
-      for i := 0 to TIUIENList.Count-1 do
-        Param[0].Mult[TIUIENList[i]] := '';
-      CallBroker;
-      if piece(results[0],'^',1)='-1' then
-        messagedlg(piece(results[0],'^',2),mtwarning,[mbOK],0);
-      //if Piece(Results[0], U, 1) = '0' then ErrMsg := Piece(Results[0], U, 2) else ErrMsg := '';
+  //kt //codex original -->   with RPCBrokerV do begin
+  //kt //codex original -->     ClearParameters := True;
+  //kt //codex original -->     RemoteProcedure := 'TMG VERIFY PN FOR IMAGES';
+  //kt //codex original -->     Param[0].PType := list;
+  //kt //codex original -->     for i := 0 to TIUIENList.Count-1 do
+  //kt //codex original -->       Param[0].Mult[TIUIENList[i]] := '';
+  //kt //codex original -->     CallBroker;
+  //kt //codex original -->     if piece(results[0],'^',1)='-1' then
+  //kt //codex original -->       messagedlg(piece(results[0],'^',2),mtwarning,[mbOK],0);
+  //kt //codex original -->     //if Piece(Results[0], U, 1) = '0' then ErrMsg := Piece(Results[0], U, 2) else ErrMsg := '';
+  //kt //codex original -->   end;
+  var //kt //codex 11/28/26 -- begin mod --
+    i: Integer;
+    DocumentIDs: TParamRecord;
+    RPCResult: string;
+  begin
+    // The server deletes unsigned notes that have no report text, buffer, or images.
+    if TIUIENList.Count = 0 then begin
+      Exit;
     end;
+
+    DocumentIDs := TParamRecord.Create(nil);
+    try
+      DocumentIDs.PType := list;
+      for i := 0 to TIUIENList.Count - 1 do begin
+        DocumentIDs.Mult[TIUIENList[i]] := '';
+      end;
+      RPCResult := sCallV('TMG VERIFY PN FOR IMAGES', [DocumentIDs]);
+    finally
+      DocumentIDs.Free;
+    end;
+    if Piece(RPCResult, '^', 1) = '-1' then begin
+      MessageDlg(Piece(RPCResult, '^', 2), mtWarning, [mbOK], 0);
+    end; //kt //codex 11/28/26 -- end mod --
   end;
 
   procedure TfrmImageUpload.SetPatientPhotoID(Value : boolean);

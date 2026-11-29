@@ -224,6 +224,7 @@ var
   ShrinkHeight,oheight,newheight{,TotalSH},temph1,temph2,oltemptop,csoltemptop,deatemptop,esigtemptop,oltemph,csoltemph,deatemph,esigtemph: integer;
   SignList: TStringList;
   CSSignList: TStringList;
+  BrokerResults: TStringList; //kt //codex 11/28/26
   Obj: TOrder;
   DigSigErr, DigStoreErr, ContainsIMOOrders, DoNotPrint, t1, t2,t3: Boolean;
   x, SigData, SigUser, SigDrugSch, SigDEA: string;
@@ -355,19 +356,37 @@ begin
   end;
   frmSignOrders := TfrmSignOrders.Create(Application);
 
-  CallV('ORDEA DEATEXT', []);
-  frmSignOrders.lblDEAText.Caption := '';
-  for i := 0 to RPCBrokerV.Results.Count -1 do begin
-    frmSignOrders.lblDEAText.Caption := frmSignOrders.lblDEAText.Caption + ' ' + RPCBrokerV.Results.Strings[i];
-  end;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original --> CallV('ORDEA DEATEXT', []);
+  //kt //codex original --> frmSignOrders.lblDEAText.Caption := '';
+  //kt //codex original --> for i := 0 to RPCBrokerV.Results.Count -1 do begin
+  //kt //codex original -->   frmSignOrders.lblDEAText.Caption := frmSignOrders.lblDEAText.Caption + ' ' + RPCBrokerV.Results.Strings[i];
+  //kt //codex original --> end;
+  //kt //codex original --> CallV('ORDEA SIGINFO', [Patient.DFN, User.DUZ]);
+  //kt //codex original --> frmSignOrders.lblProvInfo.Caption := '';
+  //kt //codex original --> for i := 0 to RPCBrokerV.Results.Count -1 do begin
+  //kt //codex original -->   frmSignOrders.lblProvInfo.Caption := frmSignOrders.lblProvInfo.Caption + #13#10 + RPCBrokerV.Results.Strings[i];
+  //kt //codex original --> end;
+  //kt //codex original --> try
+  //kt //codex original -->   //ResizeAnchoredFormToFont(frmSignOrders);
+  try //kt //codex 11/28/26 -- begin mod --
+    BrokerResults := TStringList.Create;
+    try
+      tCallV(BrokerResults, 'ORDEA DEATEXT', []);
+      frmSignOrders.lblDEAText.Caption := '';
+      for i := 0 to BrokerResults.Count - 1 do begin
+        frmSignOrders.lblDEAText.Caption := frmSignOrders.lblDEAText.Caption + ' ' + BrokerResults[i];
+      end;
 
-  CallV('ORDEA SIGINFO', [Patient.DFN, User.DUZ]);
-  frmSignOrders.lblProvInfo.Caption := '';
-  for i := 0 to RPCBrokerV.Results.Count -1 do begin
-    frmSignOrders.lblProvInfo.Caption := frmSignOrders.lblProvInfo.Caption + #13#10 + RPCBrokerV.Results.Strings[i];
-  end;
-  try
-    //ResizeAnchoredFormToFont(frmSignOrders);
+      tCallV(BrokerResults, 'ORDEA SIGINFO', [Patient.DFN, User.DUZ]);
+      frmSignOrders.lblProvInfo.Caption := '';
+      for i := 0 to BrokerResults.Count - 1 do begin
+        frmSignOrders.lblProvInfo.Caption := frmSignOrders.lblProvInfo.Caption + #13#10 + BrokerResults[i];
+      end;
+    finally
+      BrokerResults.Free;
+    end;
+    //ResizeAnchoredFormToFont(frmSignOrders); //kt //codex 11/28/26 -- end mod --
     SigItems.ResetOrders;
     SigItemsCS.ResetOrders;
     with SelectedList do for i := 0 to Count - 1 do begin
@@ -593,30 +612,72 @@ begin
           end else if PINResult=prCancel then
             ShowMsg('Digital Signing has been cancelled.')
           else begin
+            BrokerResults := TStringList.Create; //kt //codex 11/28/26
             try
               crypto := TCryptography.Create;
               //call rpc to get hash fields other than drug info
-              CallV('ORDEA HASHINFO', [Patient.DFN, User.DUZ]);
-              for i := 0 to RPCBrokerV.Results.Count -1 do begin
-                if Piece(RPCBrokerV.Results.Strings[i],':',1) = 'IssuanceDate' then IssuanceDate := Piece2end(RPCBrokerV.Results.Strings[i],':');
-                if Piece(RPCBrokerV.Results.Strings[i],':',1) = 'PatientName' then PatientName := Piece2end(RPCBrokerV.Results.Strings[i],':');
-                if Piece(RPCBrokerV.Results.Strings[i],':',1) = 'PatientAddress' then PatientAddress := Piece2end(RPCBrokerV.Results.Strings[i],':');
-                if Piece(RPCBrokerV.Results.Strings[i],':',1) = 'DetoxNumber' then DetoxNumber := Piece2end(RPCBrokerV.Results.Strings[i],':');
-                if Piece(RPCBrokerV.Results.Strings[i],':',1) = 'ProviderName' then ProviderName := Piece2end(RPCBrokerV.Results.Strings[i],':');
-                if Piece(RPCBrokerV.Results.Strings[i],':',1) = 'ProviderAddress' then ProviderAddress := Piece2end(RPCBrokerV.Results.Strings[i],':');
-                if Piece(RPCBrokerV.Results.Strings[i],':',1) = 'DeaNumber' then SigDEA := Piece2end(RPCBrokerV.Results.Strings[i],':');
+              //kt //codex 11/28/26 -- prior code below --
+              //kt //codex original --> CallV('ORDEA HASHINFO', [Patient.DFN, User.DUZ]);
+              //kt //codex original --> for i := 0 to RPCBrokerV.Results.Count -1 do begin
+              //kt //codex original -->   if Piece(RPCBrokerV.Results.Strings[i],':',1) = 'IssuanceDate' then IssuanceDate := Piece2end(RPCBrokerV.Results.Strings[i],':');
+              //kt //codex original -->   if Piece(RPCBrokerV.Results.Strings[i],':',1) = 'PatientName' then PatientName := Piece2end(RPCBrokerV.Results.Strings[i],':');
+              //kt //codex original -->   if Piece(RPCBrokerV.Results.Strings[i],':',1) = 'PatientAddress' then PatientAddress := Piece2end(RPCBrokerV.Results.Strings[i],':');
+              //kt //codex original -->   if Piece(RPCBrokerV.Results.Strings[i],':',1) = 'DetoxNumber' then DetoxNumber := Piece2end(RPCBrokerV.Results.Strings[i],':');
+              //kt //codex original -->   if Piece(RPCBrokerV.Results.Strings[i],':',1) = 'ProviderName' then ProviderName := Piece2end(RPCBrokerV.Results.Strings[i],':');
+              //kt //codex original -->   if Piece(RPCBrokerV.Results.Strings[i],':',1) = 'ProviderAddress' then ProviderAddress := Piece2end(RPCBrokerV.Results.Strings[i],':');
+              //kt //codex original -->   if Piece(RPCBrokerV.Results.Strings[i],':',1) = 'DeaNumber' then SigDEA := Piece2end(RPCBrokerV.Results.Strings[i],':');
+              //kt //codex original --> end;
+              //kt //codex original --> for i := 0 to CSSignList.Count - 1 do begin
+              //kt //codex original -->   CallV('ORDEA ORDHINFO', [Piece(Piece(CSSignList.strings[i],U,1),';',1)]);
+              //kt //codex original -->   DrugName := '';
+              //kt //codex original -->   Quantity := '';
+              //kt //codex original -->   Directions := '';
+              //kt //codex original -->   for k := 0 to RPCBrokerV.Results.Count -1 do begin
+              //kt //codex original -->     if Piece(RPCBrokerV.Results.Strings[k],':',1) = 'DrugName' then DrugName := Piece2end(RPCBrokerV.Results.Strings[k],':');
+              //kt //codex original -->     if Piece(RPCBrokerV.Results.Strings[k],':',1) = 'Quantity' then Quantity := Piece2end(RPCBrokerV.Results.Strings[k],':');
+              //kt //codex original -->     if Piece(RPCBrokerV.Results.Strings[k],':',1) = 'Directions' then Directions := Piece(Piece2end(RPCBrokerV.Results.Strings[k],':'),U,1);
+              //kt //codex original -->   end;
+              tCallV(BrokerResults, 'ORDEA HASHINFO', [Patient.DFN, User.DUZ]); //kt //codex 11/28/26 -- begin mod --
+              for i := 0 to BrokerResults.Count - 1 do begin
+                if Piece(BrokerResults[i], ':', 1) = 'IssuanceDate' then begin
+                  IssuanceDate := Piece2end(BrokerResults[i], ':');
+                end;
+                if Piece(BrokerResults[i], ':', 1) = 'PatientName' then begin
+                  PatientName := Piece2end(BrokerResults[i], ':');
+                end;
+                if Piece(BrokerResults[i], ':', 1) = 'PatientAddress' then begin
+                  PatientAddress := Piece2end(BrokerResults[i], ':');
+                end;
+                if Piece(BrokerResults[i], ':', 1) = 'DetoxNumber' then begin
+                  DetoxNumber := Piece2end(BrokerResults[i], ':');
+                end;
+                if Piece(BrokerResults[i], ':', 1) = 'ProviderName' then begin
+                  ProviderName := Piece2end(BrokerResults[i], ':');
+                end;
+                if Piece(BrokerResults[i], ':', 1) = 'ProviderAddress' then begin
+                  ProviderAddress := Piece2end(BrokerResults[i], ':');
+                end;
+                if Piece(BrokerResults[i], ':', 1) = 'DeaNumber' then begin
+                  SigDEA := Piece2end(BrokerResults[i], ':');
+                end;
               end;
 
               for i := 0 to CSSignList.Count - 1 do begin
-                CallV('ORDEA ORDHINFO', [Piece(Piece(CSSignList.strings[i],U,1),';',1)]);
+                tCallV(BrokerResults, 'ORDEA ORDHINFO', [Piece(Piece(CSSignList.Strings[i], U, 1), ';', 1)]);
                 DrugName := '';
                 Quantity := '';
                 Directions := '';
-                for k := 0 to RPCBrokerV.Results.Count -1 do begin
-                  if Piece(RPCBrokerV.Results.Strings[k],':',1) = 'DrugName' then DrugName := Piece2end(RPCBrokerV.Results.Strings[k],':');
-                  if Piece(RPCBrokerV.Results.Strings[k],':',1) = 'Quantity' then Quantity := Piece2end(RPCBrokerV.Results.Strings[k],':');
-                  if Piece(RPCBrokerV.Results.Strings[k],':',1) = 'Directions' then Directions := Piece(Piece2end(RPCBrokerV.Results.Strings[k],':'),U,1);
-                end;
+                for k := 0 to BrokerResults.Count - 1 do begin
+                  if Piece(BrokerResults[k], ':', 1) = 'DrugName' then begin
+                    DrugName := Piece2end(BrokerResults[k], ':');
+                  end;
+                  if Piece(BrokerResults[k], ':', 1) = 'Quantity' then begin
+                    Quantity := Piece2end(BrokerResults[k], ':');
+                  end;
+                  if Piece(BrokerResults[k], ':', 1) = 'Directions' then begin
+                    Directions := Piece(Piece2end(BrokerResults[k], ':'), U, 1);
+                  end;
+                end; //kt //codex 11/28/26 -- end mod --
                 try
                   crypto.Reset;
                   crypto.isDEAsig := true;
@@ -665,6 +726,7 @@ begin
                 end;
               end;
             finally
+              BrokerResults.Free; //kt //codex 11/28/26
               if not(crypto=nil) then begin
                 crypto.Free;
                 crypto := nil;

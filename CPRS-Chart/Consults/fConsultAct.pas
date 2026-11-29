@@ -164,14 +164,16 @@ try                                                                             
  if IsProcedure then
    begin
      OrdItmIEN := GetOrderableIEN(IntToStr(ConsultRec.ORFileNumber));
-     FastAssign(GetProcedureServices(OrdItmIEN), SvcList);
+     //kt //codex original --> FastAssign(GetProcedureServices(OrdItmIEN), SvcList);
+     GetProcedureServices(OrdItmIEN, SvcList); //kt //codex 11/27/26
      //FastAssign(GetProcedureServices(ProcIEN), SvcList);   RPC expects pointer to 101.43, NOT 123.3  (RV)
      i := SvcList.IndexOf(IntToStr(ConsultRec.ToService) + U + Trim(ExternalName(ConsultRec.ToService, 123.5)));
      if i > -1 then SvcList.Delete(i);
      treService.Visible := False;
    end
  else
-   FastAssign(LoadServiceListWithSynonyms(CN_SVC_LIST_FWD, ConsultRec.IEN), SvcList);           {RV}
+   //kt //codex original --> FastAssign(LoadServiceListWithSynonyms(CN_SVC_LIST_FWD, ConsultRec.IEN), SvcList);           {RV}
+   LoadServiceListWithSynonyms(CN_SVC_LIST_FWD, ConsultRec.IEN, SvcList);           {RV} //kt //codex 11/27/26
  if (IsProcedure and (SvcList.Count <= 0)) then
    begin
      InfoBox(TX_FWD_NO_PROC_SVCS_TEXT, TX_NOFORWARD_CAP, MB_OK or MB_ICONWARNING);
@@ -218,7 +220,8 @@ try                                                                             
  //end cq 15561
  with cboUrgency do
   begin
-    FastAssign(SubsetofUrgencies(ConsultRec.IEN), cboUrgency.Items) ;
+    //kt //codex original --> FastAssign(SubsetofUrgencies(ConsultRec.IEN), cboUrgency.Items) ;
+    SubSetOfUrgencies(ConsultRec.IEN, cboUrgency.Items); //kt //codex 11/27/26
     MixedCaseList(Items) ;
     SelectByIEN(ConsultRec.Urgency);
     if ItemIndex = -1 then
@@ -382,16 +385,34 @@ end;
 
 procedure TfrmConsultAction.NewPersonNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    (Sender as TORComboBox).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmConsultAction.ProviderNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  (Sender as TORComboBox).ForDataUse(SubSetOfProviders(StartFrom, Direction));
+  //kt //codex original --> (Sender as TORComboBox).ForDataUse(SubSetOfProviders(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfProviders(StartFrom, Direction, BrokerResults);
+    (Sender as TORComboBox).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmConsultAction.cmdCancelClick(Sender: TObject);

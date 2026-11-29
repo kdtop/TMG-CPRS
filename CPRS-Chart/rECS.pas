@@ -102,47 +102,98 @@ begin
 end;
 
 procedure LoadECSReportText(Dest: TStrings; AnECSRpt: TECSReport);
-var
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original --> userid: string;
+//kt //codex original --> begin
+//kt //codex original --> with RPCBrokerv do
+//kt //codex original --> begin
+//kt //codex original --> ClearParameters := True;
+//kt //codex original --> RemoteProcedure := 'ORECS01 ECRPT';
+//kt //codex original --> Param[0].PType  := list;
+//kt //codex original --> Param[0].Mult['"ECHNDL"'] := AnECSRpt.ReportHandle;
+//kt //codex original --> Param[0].Mult['"ECPTYP"'] := AnECSRpt.ReportType;
+//kt //codex original --> Param[0].Mult['"ECDEV"']  := AnECSRpt.PrintDEV;
+//kt //codex original --> Param[0].Mult['"ECDFN"']  := Patient.DFN;
+//kt //codex original --> Param[0].Mult['"ECSD"']   := AnECSRpt.ReportStart;
+//kt //codex original --> Param[0].Mult['"ECED"']   := AnECSRpt.ReportEnd;
+//kt //codex original --> Param[0].Mult['"ECRY"']   := AnECSRpt.NeedReason;
+//kt //codex original --> Param[0].Mult['"ECDUZ"']  := userid;
+//kt //codex original --> CallBroker;
+//kt //codex original --> end;
+//kt //codex original --> QuickCopy(RPCBrokerV.Results,Dest);
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
   userid: string;
+  RPCParam: TParamRecord;
+  BrokerResults: TStringList;
 begin
-  with RPCBrokerv do
-  begin
-    ClearParameters := True;
-    RemoteProcedure := 'ORECS01 ECRPT';
-    Param[0].PType  := list;
-    Param[0].Mult['"ECHNDL"'] := AnECSRpt.ReportHandle;
-    Param[0].Mult['"ECPTYP"'] := AnECSRpt.ReportType;
-    Param[0].Mult['"ECDEV"']  := AnECSRpt.PrintDEV;
-    Param[0].Mult['"ECDFN"']  := Patient.DFN;
-    Param[0].Mult['"ECSD"']   := AnECSRpt.ReportStart;
-    Param[0].Mult['"ECED"']   := AnECSRpt.ReportEnd;
-    Param[0].Mult['"ECRY"']   := AnECSRpt.NeedReason;
-    Param[0].Mult['"ECDUZ"']  := userid;
-    CallBroker;
+  userid := '';
+  RPCParam := TParamRecord.Create(nil);
+  try
+    RPCParam.PType := list;
+    RPCParam.Mult['"ECHNDL"'] := AnECSRpt.ReportHandle;
+    RPCParam.Mult['"ECPTYP"'] := AnECSRpt.ReportType;
+    RPCParam.Mult['"ECDEV"'] := AnECSRpt.PrintDEV;
+    RPCParam.Mult['"ECDFN"'] := Patient.DFN;
+    RPCParam.Mult['"ECSD"'] := AnECSRpt.ReportStart;
+    RPCParam.Mult['"ECED"'] := AnECSRpt.ReportEnd;
+    RPCParam.Mult['"ECRY"'] := AnECSRpt.NeedReason;
+    RPCParam.Mult['"ECDUZ"'] := userid;
+    BrokerResults := TStringList.Create;
+    try
+      tCallV(BrokerResults, 'ORECS01 ECRPT', [RPCParam]);
+      QuickCopy(BrokerResults, Dest);
+    finally
+      BrokerResults.Free;
+    end;
+  finally
+    RPCParam.Free;
   end;
-  QuickCopy(RPCBrokerV.Results,Dest);
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure PrintECSReportToDevice(AnECSRpt: TECSReport);
-var
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original --> userid: string;
+//kt //codex original --> begin
+//kt //codex original --> userid := IntToStr(User.DUZ);
+//kt //codex original --> with RPCBrokerV do
+//kt //codex original --> begin
+//kt //codex original --> clearParameters := True;
+//kt //codex original --> RemoteProcedure := 'ORECS01 ECPRINT';
+//kt //codex original --> Param[0].PType := List;
+//kt //codex original --> Param[0].Mult['"ECHNDL"'] := AnECSRpt.ReportHandle;
+//kt //codex original --> Param[0].Mult['"ECPTYP"'] := AnECSRpt.ReportType;
+//kt //codex original --> Param[0].Mult['"ECDEV"']  := AnECSRpt.PrintDEV;
+//kt //codex original --> Param[0].Mult['"ECDFN"']  := Patient.DFN;
+//kt //codex original --> Param[0].Mult['"ECSD"']   := AnECSRpt.ReportStart;
+//kt //codex original --> Param[0].Mult['"ECED"']   := AnECSRpt.ReportEnd;
+//kt //codex original --> Param[0].Mult['"ECRY"']   := AnECSRpt.NeedReason;
+//kt //codex original --> Param[0].Mult['"ECDUZ"']  := userid;
+//kt //codex original --> CallBroker;
+//kt //codex original --> end;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
   userid: string;
+  RPCParam: TParamRecord;
 begin
   userid := IntToStr(User.DUZ);
-  with RPCBrokerV do
-  begin
-    clearParameters := True;
-    RemoteProcedure := 'ORECS01 ECPRINT';
-    Param[0].PType := List;
-    Param[0].Mult['"ECHNDL"'] := AnECSRpt.ReportHandle;
-    Param[0].Mult['"ECPTYP"'] := AnECSRpt.ReportType;
-    Param[0].Mult['"ECDEV"']  := AnECSRpt.PrintDEV;
-    Param[0].Mult['"ECDFN"']  := Patient.DFN;
-    Param[0].Mult['"ECSD"']   := AnECSRpt.ReportStart;
-    Param[0].Mult['"ECED"']   := AnECSRpt.ReportEnd;
-    Param[0].Mult['"ECRY"']   := AnECSRpt.NeedReason;
-    Param[0].Mult['"ECDUZ"']  := userid;
-    CallBroker;
+  RPCParam := TParamRecord.Create(nil);
+  try
+    RPCParam.PType := list;
+    RPCParam.Mult['"ECHNDL"'] := AnECSRpt.ReportHandle;
+    RPCParam.Mult['"ECPTYP"'] := AnECSRpt.ReportType;
+    RPCParam.Mult['"ECDEV"'] := AnECSRpt.PrintDEV;
+    RPCParam.Mult['"ECDFN"'] := Patient.DFN;
+    RPCParam.Mult['"ECSD"'] := AnECSRpt.ReportStart;
+    RPCParam.Mult['"ECED"'] := AnECSRpt.ReportEnd;
+    RPCParam.Mult['"ECRY"'] := AnECSRpt.NeedReason;
+    RPCParam.Mult['"ECDUZ"'] := userid;
+    CallV('ORECS01 ECPRINT', [RPCParam]);
+  finally
+    RPCParam.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 end.

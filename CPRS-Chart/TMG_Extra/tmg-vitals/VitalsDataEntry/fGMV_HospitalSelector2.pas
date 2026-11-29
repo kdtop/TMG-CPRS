@@ -550,12 +550,25 @@ end;
 
 procedure TfrmGMV_HospitalSelector2.LocationORComboBoxNeedData(
   Sender: TObject; const StartFrom: String; Direction, InsertAt: Integer);
-var
-    Result : TStrings;
+//kt //codex 11/28/26 -- prior code below --
+// var
+//     Result : TStrings;
+// begin
+//     inherited;
+//     LocationORComboBox.ForDataUse(SubSetOfFile(StartFrom, Direction));
+// end;
+var  //kt //codex 11/28/26 -- begin mod --
+  Replies: TStringList;
 begin
-    inherited;
-    LocationORComboBox.ForDataUse(SubSetOfFile(StartFrom, Direction));
-end;
+  inherited;
+  Replies := TStringList.Create;
+  try
+    SubSetOfFile(StartFrom, Direction, Replies);
+    LocationORComboBox.ForDataUse(Replies);
+  finally
+    Replies.Free;
+  end;
+end;  //kt //codex 11/28/26 -- end mod --
 
 procedure TfrmGMV_HospitalSelector2.LocationORComboBoxDblClick(
   Sender: TObject);

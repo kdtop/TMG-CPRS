@@ -226,6 +226,7 @@ end;
 procedure TfrmODMedIV.FormCreate(Sender: TObject);
 var
   Restriction: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   frmFrame.pnlVisit.Enabled := false;
   //AutoSizeDisabled := true;
@@ -244,7 +245,14 @@ begin
   StatusText('Loading Dialog Definition');
   Responses.Dialog := 'PSJI OR PAT FLUID OE';    // loads formatting info
   StatusText('Loading Default Values');
-  CtrlInits.LoadDefaults(ODForIVFluids);         // ODForIVFluids returns TStrings with defaults
+  //kt //codex original --> CtrlInits.LoadDefaults(ODForIVFluids);         // ODForIVFluids returns TStrings with defaults
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    ODForIVFluids(BrokerResults);
+    CtrlInits.LoadDefaults(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   InitDialog;
 end;
 
@@ -1167,8 +1175,17 @@ end;
 
 procedure TfrmODMedIV.cboSolutionNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboSolution.ForDataUse(SubSetOfOrderItems(StartFrom, Direction, 'S.IVB RX'));
+  //kt //codex original --> cboSolution.ForDataUse(SubSetOfOrderItems(StartFrom, Direction, 'S.IVB RX'));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfOrderItems(BrokerResults, StartFrom, Direction, 'S.IVB RX');
+    cboSolution.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmODMedIV.cbotypeChange(Sender: TObject);
@@ -1428,8 +1445,17 @@ end;
 
 procedure TfrmODMedIV.cboAdditiveNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboAdditive.ForDataUse(SubSetOfOrderItems(StartFrom, Direction, 'S.IVA RX'));
+  //kt //codex original --> cboAdditive.ForDataUse(SubSetOfOrderItems(StartFrom, Direction, 'S.IVA RX'));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfOrderItems(BrokerResults, StartFrom, Direction, 'S.IVA RX');
+    cboAdditive.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmODMedIV.cboAddFreqCloseUp(Sender: TObject);

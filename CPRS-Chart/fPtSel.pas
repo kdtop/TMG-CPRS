@@ -627,10 +627,12 @@ begin
   try
     begin
       if (IsRPL  = '1') then // Restricted patient lists uses different feed for long list box:
-        FastAssign(ReadRPLPtList(RPLJob, NoAlias, Direction), PatientList)
+        //kt //codex original --> FastAssign(ReadRPLPtList(RPLJob, NoAlias, Direction), PatientList)
+        ReadRPLPtList(RPLJob, NoAlias, Direction, PatientList) //kt //codex 11/27/26
       else
       begin
-        FastAssign(SubSetOfPatients(NoAlias, Direction,IfThen(chkInactivePatients.Checked,'0','1')), PatientList);
+        //kt //codex original --> FastAssign(SubSetOfPatients(NoAlias, Direction,IfThen(chkInactivePatients.Checked,'0','1')), PatientList);
+        SubSetOfPatients(NoAlias, Direction, PatientList, IfThen(chkInactivePatients.Checked, '0', '1')); //kt //codex 11/27/26
         for i := 0 to PatientList.Count - 1 do  // Add " - Alias" to alias names:
         begin
           Patient := PatientList[i];
@@ -1452,31 +1454,59 @@ function TfrmPtSel.DupLastSSN(const DFN: string): Boolean;
 var
   i: integer;
   frmPtDupSel: tForm;
+  BrokerResults: TStringList; //kt //codex 11/28/26
+  Status: string; //kt //codex 11/28/26
 begin
   DebugMsgFormReport('DupLastSSN ENTER'); //kt //codex 9/9/26
   Result := False;
 
   // Check data on server for duplicates:
   DebugMsgFormReport('DupLastSSN before DG CHK BS5 XREF ARRAY'); //kt //codex 9/9/26
-  CallV('DG CHK BS5 XREF ARRAY', [DFN]);
-  DebugMsgFormReport('DupLastSSN after DG CHK BS5 XREF ARRAY result=' + RPCBrokerV.Results[0]); //kt //codex 9/9/26
-  if (RPCBrokerV.Results[0] <> '1') then // No duplicates found.
-  begin //kt //codex 9/9/26
-    DebugMsgFormReport('DupLastSSN no duplicates EXIT'); //kt //codex 9/9/26
-    Exit;
-  end; //kt //codex 9/9/26
-  Result := True;
-  PtStrs := TStringList.Create;
-  with RPCBrokerV do if Results.Count > 0 then
-  begin
-    for i := 1 to Results.Count - 1 do
-    begin
-      if Piece(Results[i], U, 1) = '1' then
-        PtStrs.Add(Piece(Results[i], U, 2) + U + Piece(Results[i], U, 3) + U +
-                   FormatFMDateTimeStr('mmm dd,yyyy', Piece(Results[i], U, 4)) + U +
-                   Piece(Results[i], U, 5));
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   CallV('DG CHK BS5 XREF ARRAY', [DFN]);
+  //kt //codex original -->   DebugMsgFormReport('DupLastSSN after DG CHK BS5 XREF ARRAY result=' + RPCBrokerV.Results[0]); //kt //codex 9/9/26
+  //kt //codex original -->   if (RPCBrokerV.Results[0] <> '1') then // No duplicates found.
+  //kt //codex original -->   begin //kt //codex 9/9/26
+  //kt //codex original -->     DebugMsgFormReport('DupLastSSN no duplicates EXIT'); //kt //codex 9/9/26
+  //kt //codex original -->     Exit;
+  //kt //codex original -->   end; //kt //codex 9/9/26
+  //kt //codex original -->   Result := True;
+  //kt //codex original -->   PtStrs := TStringList.Create;
+  //kt //codex original -->   with RPCBrokerV do if Results.Count > 0 then
+  //kt //codex original -->   begin
+  //kt //codex original -->     for i := 1 to Results.Count - 1 do
+  //kt //codex original -->     begin
+  //kt //codex original -->       if Piece(Results[i], U, 1) = '1' then
+  //kt //codex original -->         PtStrs.Add(Piece(Results[i], U, 2) + U + Piece(Results[i], U, 3) + U +
+  //kt //codex original -->                    FormatFMDateTimeStr('mmm dd,yyyy', Piece(Results[i], U, 4)) + U +
+  //kt //codex original -->                    Piece(Results[i], U, 5));
+  //kt //codex original -->     end;
+  //kt //codex original -->   end;
+  //
+  BrokerResults := TStringList.Create; //kt //codex 11/28/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'DG CHK BS5 XREF ARRAY', [DFN]);
+    Status := '';
+    if BrokerResults.Count > 0 then begin
+      Status := BrokerResults[0];
     end;
-  end;
+    DebugMsgFormReport('DupLastSSN after DG CHK BS5 XREF ARRAY result=' + Status);
+    if Status <> '1' then begin
+      DebugMsgFormReport('DupLastSSN no duplicates EXIT');
+      Exit;
+    end;
+    Result := True;
+    PtStrs := TStringList.Create;
+    for i := 1 to BrokerResults.Count - 1 do begin
+      if Piece(BrokerResults[i], U, 1) = '1' then begin
+        PtStrs.Add(Piece(BrokerResults[i], U, 2) + U + Piece(BrokerResults[i], U, 3) + U +
+                   FormatFMDateTimeStr('mmm dd,yyyy', Piece(BrokerResults[i], U, 4)) + U +
+                   Piece(BrokerResults[i], U, 5));
+      end;
+    end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/28/26 -- end mod --
 
   // Call form to get user's selection from expanded duplicate pt. list (resets DupDFN variable if applicable):
   DupDFN := DFN;

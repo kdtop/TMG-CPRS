@@ -108,6 +108,7 @@ const
 implementation
 
 uses
+  rTMGRPCs, //kt //codex 11/28/26
   ORNet, ORFn, ORCtrls,
   Trpcb,  //needed for .ptype types
   uTMGGrid,
@@ -189,7 +190,7 @@ uses
     FLastSelectedNode := Node;
     GridInfo.IENS := GetIENS(Node);
     //frmPtDemoEdit.GetOneRecord(GridInfo.FileNum, GridInfo.IENS, GridInfo.Data, BlankFileInfo);
-    GetOneRecord(GridInfo.FileNum, GridInfo.IENS, GridInfo.Data, BlankFileInfo);
+    fPtDemoEdit.GetOneRecord(GridInfo.FileNum, GridInfo.IENS, GridInfo.Data, BlankFileInfo); //kt //codex 11/28/26
     //frmPtDemoEdit.LoadAnyGridFromInfo(GridInfo);
     //LoadAnyGridFromInfo(GridInfo);
     LoadAnyGrid(GridInfo);
@@ -212,30 +213,59 @@ uses
   
   
   procedure TSubfileForm.GetAllSubRecords(SubFileNum, ParentIENS : string; SubRecsList : TStringList);
-  var  cmd,RPCResult : string;
-       FMErrorForm: TFMErrorForm;
-
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original -->   var  cmd,RPCResult : string;
+  //kt //codex original -->        FMErrorForm: TFMErrorForm;
+  //
+  //kt //codex original -->   begin
+  //kt //codex original -->     SubRecsList.Clear;
+  //kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG CHANNEL';
+  //kt //codex original -->     RPCBrokerV.Param[0].Value := '.X';  // not used
+  //kt //codex original -->     RPCBrokerV.param[0].ptype := list;
+  //kt //codex original -->     cmd := 'GET SUB RECS LIST' + '^' + SubFileNum + '^' + ParentIENS;
+  //kt //codex original -->     RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
+  //kt //codex original -->     //RPCBrokerV.Call;
+  //kt //codex original -->     CallBroker;
+  //kt //codex original -->     RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+  //kt //codex original -->     if piece(RPCResult,'^',1)='-1' then begin
+  //kt //codex original -->       FMErrorForm:= TFMErrorForm.Create(self);
+  //kt //codex original -->       FMErrorForm.Memo.Lines.Assign(RPCBrokerV.Results);
+  //kt //codex original -->       FMErrorForm.PrepMessage;
+  //kt //codex original -->       FMErrorForm.ShowModal;
+  //kt //codex original -->       FMErrorForm.Free;
+  //kt //codex original -->     end else begin
+  //kt //codex original -->       SubRecsList.Assign(RPCBrokerV.Results);
+  //kt //codex original -->     end;
+  //kt //codex original -->   end;
+  //
+  var //kt //codex 11/28/26 -- begin mod --
+    BrokerResults: TStringList;
+    FMErrorForm: TFMErrorForm;
   begin
     SubRecsList.Clear;
-    RPCBrokerV.remoteprocedure := 'TMG CHANNEL';
-    RPCBrokerV.Param[0].Value := '.X';  // not used
-    RPCBrokerV.param[0].ptype := list;
-    cmd := 'GET SUB RECS LIST' + '^' + SubFileNum + '^' + ParentIENS;
-    RPCBrokerV.Param[0].Mult['"REQUEST"'] := cmd;
-    //RPCBrokerV.Call;
-    CallBroker;
-    RPCResult := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-    if piece(RPCResult,'^',1)='-1' then begin
-      FMErrorForm:= TFMErrorForm.Create(self);
-      FMErrorForm.Memo.Lines.Assign(RPCBrokerV.Results);
-      FMErrorForm.PrepMessage;
-      FMErrorForm.ShowModal;
-      FMErrorForm.Free;
-    end else begin
-      SubRecsList.Assign(RPCBrokerV.Results);
+    BrokerResults := TStringList.Create;
+    try
+      rTMGRPCs.SendChannel('GET SUB RECS LIST', [SubFileNum, ParentIENS], BrokerResults);
+      if BrokerResults.Count = 0 then begin
+        BrokerResults.Add('-1^The server returned no subrecord list.');
+      end;
+      if Piece(BrokerResults[0], U, 1) = '-1' then begin
+        FMErrorForm := TFMErrorForm.Create(Self);
+        try
+          FMErrorForm.Memo.Lines.Assign(BrokerResults);
+          FMErrorForm.PrepMessage;
+          FMErrorForm.ShowModal;
+        finally
+          FMErrorForm.Free;
+        end;
+      end else begin
+        SubRecsList.Assign(BrokerResults);
+      end;
+    finally
+      BrokerResults.Free;
     end;
-  end;
-  
+  end; //kt //codex 11/28/26 -- end mod --
+
   procedure TSubfileForm.FormCreate(Sender: TObject);
   begin
     SubFileGrid := TSortStringGrid.Create(Self);       //kt 9/11
@@ -285,7 +315,7 @@ uses
     dataLine := StoreIENS(IENS);
     tempNode := TreeView.Items.AddChildObject(Root,Name,Pointer(dataLine));
     //frmPtDemoEdit.GetOneRecord(FSubfileNum,IENS,CurrentSubFileData, BlankFileInfo);
-    GetOneRecord(FSubfileNum,IENS,CurrentSubFileData, BlankFileInfo);
+    fPtDemoEdit.GetOneRecord(FSubfileNum,IENS,CurrentSubFileData, BlankFileInfo); //kt //codex 11/28/26
     Root.expand(true);
     TreeView.Select(tempNode);
   end;

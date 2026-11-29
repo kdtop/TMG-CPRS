@@ -927,7 +927,8 @@ begin
       begin
        AllowQuickOrder := False;
        ResetControlsOP;
-       FastAddStrings(SubsetOfOPDiets, cboOPDietAvail.Items);
+       //kt //codex original --> FastAddStrings(SubsetOfOPDiets, cboOPDietAvail.Items);
+       AppendOPDiets(cboOPDietAvail.Items); //kt //codex 11/27/26
        { TODO -oRich V. -cOutpatient Meals : Need to DC Tubefeeding order for OP meals? }
        chkOPCancelTubefeeding.State := cbGrayed;
        chkOPCancelTubefeeding.Visible := False;
@@ -946,7 +947,8 @@ begin
        ResetControlsOP;
        LoadDietQuickList(cboOPDietAvail.Items, 'MEAL');              // use D.G. short name here
        cboOPDietAvail.InsertSeparator;
-       FastAddStrings(SubsetOfOPDiets, cboOPDietAvail.Items);
+       //kt //codex original --> FastAddStrings(SubsetOfOPDiets, cboOPDietAvail.Items);
+       AppendOPDiets(cboOPDietAvail.Items); //kt //codex 11/27/26
        cboOPDietAvail.SelectByIEN(uDietParams.OPDefaultDiet);
        { TODO -oRich V. -cOutpatient Meals : Need to DC Tubefeeding order for OP meals? }
        chkOPCancelTubefeeding.State := cbGrayed;
@@ -1057,9 +1059,18 @@ end;
 
 procedure TfrmODDiet.cboDietAvailNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  cboDietAvail.ForDataUse(SubSetOfDiets(StartFrom, Direction));
+  //kt //codex original --> cboDietAvail.ForDataUse(SubSetOfDiets(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfDiets(StartFrom, Direction, BrokerResults);
+    cboDietAvail.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmODDiet.cboDietAvailMouseClick(Sender: TObject);

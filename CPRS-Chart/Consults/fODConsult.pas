@@ -123,7 +123,9 @@ type
   protected
     procedure InitDialog; override;
     procedure Validate(var AnErrMsg: string); override;
-    function DefaultReasonForRequest(Service: string; Resolve: Boolean): TStrings;
+    //kt //codex original --> function DefaultReasonForRequest(Service: string; Resolve: Boolean): TStrings;
+    procedure DefaultReasonForRequest(Service: string; Resolve: Boolean; Dest: TStrings); //kt //codex 11/27/26
+    procedure LoadDefaultReasonForRequest(Service: string; Resolve: Boolean); //kt //codex 11/27/26
     
   public
     procedure SetupDialog(OrderAction: Integer; const ID: string); override;
@@ -250,7 +252,8 @@ begin
   StatusText('Loading Dialog Definition');
   Responses.Dialog := 'GMRCOR CONSULT';   // loads formatting info
   StatusText('Loading Default Values');
-  FastAssign(ODForConsults, Defaults);  // ODForConsults returns TStrings with defaults
+  //kt //codex original --> FastAssign(ODForConsults, Defaults);  // ODForConsults returns TStrings with defaults
+  ODForConsults(Defaults); //kt //codex 11/27/26
   CtrlInits.LoadDefaults(Defaults);
   txtAttn.InitLongList('') ;
   PreserveControl(txtAttn);
@@ -405,7 +408,8 @@ begin
     else
     begin
       if QuickList.Count > 0 then BuildQuickTree(QuickList, '0', nil) ;
-      FastAssign(LoadServiceListWithSynonyms(CN_SVC_LIST_ORD), SvcList);           {RV}
+      //kt //codex original --> FastAssign(LoadServiceListWithSynonyms(CN_SVC_LIST_ORD), SvcList);           {RV}
+      LoadServiceListWithSynonyms(CN_SVC_LIST_ORD, SvcList);           {RV} //kt //codex 11/27/26
       FastAssign(SvcList, AList);
       SortByPiece(AList, U, 2);
       BuildServiceTree(treService, SvcList, '0', nil) ;
@@ -453,7 +457,8 @@ begin
               Close;
               Exit;
             end;
-          QuickCopy(DefaultReasonForRequest(cboService.ItemID, True), memReason);
+          //kt //codex original --> QuickCopy(DefaultReasonForRequest(cboService.ItemID, True), memReason);
+          LoadDefaultReasonForRequest(cboService.ItemID, True); //kt //codex 11/27/26
         end;
       PreserveControl(treService);
       PreserveControl(cboService);
@@ -497,9 +502,18 @@ end;
 
 procedure TfrmODCslt.txtAttnNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  txtAttn.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> txtAttn.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    txtAttn.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmODCslt.radInpatientClick(Sender: TObject);
@@ -683,7 +697,8 @@ begin
         Exit;
       end;
       if ((cboService.ItemIEN > 0) and (Length(memReason.Text) = 0)) then
-        QuickCopy(DefaultReasonForRequest(cboService.ItemID, True), memReason);
+        //kt //codex original --> QuickCopy(DefaultReasonForRequest(cboService.ItemID, True), memReason);
+        LoadDefaultReasonForRequest(cboService.ItemID, True); //kt //codex 11/27/26
       SetupReasonForRequest(ORDER_QUICK);
       GetProvDxandValidateCode(Responses);
       Changing := False;
@@ -697,7 +712,8 @@ begin
               Close;
               Exit;
             end;
-          QuickCopy(DefaultReasonForRequest(cboService.ItemID, True), memReason);
+          //kt //codex original --> QuickCopy(DefaultReasonForRequest(cboService.ItemID, True), memReason);
+          LoadDefaultReasonForRequest(cboService.ItemID, True); //kt //codex 11/27/26
           SetupReasonForRequest(ORDER_NEW);
         end;
     end;
@@ -929,7 +945,8 @@ begin
                       Close;
                       Exit;
                     end;
-                  QuickCopy(DefaultReasonForRequest(cboService.ItemID, True), memReason);
+                  //kt //codex original --> QuickCopy(DefaultReasonForRequest(cboService.ItemID, True), memReason);
+                  LoadDefaultReasonForRequest(cboService.ItemID, True); //kt //codex 11/27/26
                   SetupReasonForRequest(ORDER_NEW);
                   Changing := False;
                 end;
@@ -943,7 +960,8 @@ begin
               Close;
               Exit;
             end;
-          QuickCopy(DefaultReasonForRequest(cboService.ItemID, True), memReason);
+          //kt //codex original --> QuickCopy(DefaultReasonForRequest(cboService.ItemID, True), memReason);
+          LoadDefaultReasonForRequest(cboService.ItemID, True); //kt //codex 11/27/26
           SetupReasonForRequest(ORDER_NEW);
           Changing := False;
         end;
@@ -1210,7 +1228,8 @@ var
 
 begin
   if ((OrderAction = ORDER_QUICK) and (cboService.ItemID <> '') and (Length(memReason.Text) = 0)) then
-    QuickCopy(DefaultReasonForRequest(cboService.ItemID, True), memReason);
+    //kt //codex original --> QuickCopy(DefaultReasonForRequest(cboService.ItemID, True), memReason);
+    LoadDefaultReasonForRequest(cboService.ItemID, True); //kt //codex 11/27/26
   EditReason := GMRCREAF;
   if EditReason = '' then EditReason := ReasonForRequestEditable(cboService.ItemID + CSLT_PTR);
   case EditReason[1] of
@@ -1238,7 +1257,8 @@ begin
     with cboService do
       if ItemIEN > 0 then
         begin
-          FastAssign(GetServicePrerequisites(ItemID + CSLT_PTR), Alist);
+          //kt //codex original --> FastAssign(GetServicePrerequisites(ItemID + CSLT_PTR), Alist);
+          GetServicePrerequisites(ItemID + CSLT_PTR, Alist); //kt //codex 11/27/26
           if AList.Count > 0 then
             begin
               if not DisplayPrerequisites(AList, TC_PREREQUISITES + DisplayText[ItemIndex]) then
@@ -1314,8 +1334,8 @@ begin
   ReformatMemoParagraph(memReason);
 end;
 
-function TfrmODCslt.DefaultReasonForRequest(Service: string;
-  Resolve: Boolean): TStrings;
+//kt //codex original --> function TfrmODCslt.DefaultReasonForRequest(Service: string; Resolve: Boolean): TStrings;
+procedure TfrmODCslt.DefaultReasonForRequest(Service: string; Resolve: Boolean; Dest: TStrings); //kt //codex 11/27/26
 var
   TmpSL: TStringList;
   DocInfo: string;
@@ -1326,8 +1346,10 @@ begin
   DocInfo := '';
   TmpSL := TStringList.Create;
   try
-    Result := GetDefaultReasonForRequest(Service + CSLT_PTR, Resolve);
-    FastAssign(Result, TmpSL);
+    //kt //codex original --> Result := GetDefaultReasonForRequest(Service + CSLT_PTR, Resolve);
+    GetDefaultReasonForRequest(Service + CSLT_PTR, Resolve, Dest); //kt //codex 11/27/26
+    //kt //codex original --> FastAssign(Result, TmpSL);
+    FastAssign(Dest, TmpSL); //kt //codex 11/27/26
     x := TmpSL.Text;
     ExpandOrderObjects(x, HasObjects);
     TmpSL.Text := x;
@@ -1335,16 +1357,38 @@ begin
     ExecuteTemplateOrBoilerPlate(TmpSL, cboService.ItemIEN , ltConsult, nil, 'Reason for Request: ' + cboService.DisplayText[cboService.ItemIndex], DocInfo);
     AbortOrder := WasTemplateDialogCanceled;
     Responses.OrderContainsObjects := HasObjects or TemplateBPHasObjects;
-    if AbortOrder then
-    begin
-      Result.Text := '';
+    //kt //codex 11/27/26 -- prior code below --
+    //kt //codex original --> if AbortOrder then
+    //kt //codex original --> begin
+    //kt //codex original -->   Result.Text := '';
+    //kt //codex original -->   Close;
+    //kt //codex original -->   Exit;
+    //kt //codex original --> end
+    //kt //codex original --> else
+    //kt //codex original -->   FastAssignWith508Msg(TmpSL, Result);
+    if AbortOrder then begin //kt //codex 11/27/26 -- begin mod --
+      Dest.Text := '';
       Close;
       Exit;
-    end
-    else
-      FastAssignWith508Msg(TmpSL, Result);
+    end else begin
+      FastAssignWith508Msg(TmpSL, Dest);
+    end; //kt //codex 11/27/26 -- end mod --
   finally
     TmpSL.Free;
+  end;
+end;
+
+procedure TfrmODCslt.LoadDefaultReasonForRequest(Service: string; Resolve: Boolean);
+//kt //codex added entire procedure 11/27/26
+var
+  BrokerResults: TStringList;
+begin
+  BrokerResults := TStringList.Create;
+  try
+    DefaultReasonForRequest(Service, Resolve, BrokerResults);
+    QuickCopy(BrokerResults, memReason);
+  finally
+    BrokerResults.Free;
   end;
 end;
 

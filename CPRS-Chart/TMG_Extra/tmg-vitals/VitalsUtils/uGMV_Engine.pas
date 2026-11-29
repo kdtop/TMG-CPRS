@@ -122,7 +122,7 @@ function getLocationsByName(aTarget:String):String;
 function getLocationsByAppt(aDFN,aFrom,aTo,aFlag:String):String;
 function getLocationsByAdmit(aDFN:String):String;
 
-function SubSetOfFile(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfFile(const StartFrom: string; Direction: Integer; Dest: TStrings);  //kt //codex 11/28/26
 const
 //  RPC_ICN_TO_DFN = 'VAFCTFU CONVERT ICN TO DFN';
 //  RPC_DFN_TO_ICN = 'VAFCTFU CONVERT DFN TO ICN';
@@ -174,7 +174,7 @@ uses uGMV_Common, uGMV_Const;
 
 
 function  CallRPC(RemoteProcedure: String;
-            Parameters: array of String; MultList: TStringList = nil;
+            const Parameters: array of String; MultList: TStringList = nil;  //kt //codex 11/28/26
             RPCMode: TRPCMode = []; RetList: TStrings = nil ): Boolean;
 begin
    Result :=
@@ -185,60 +185,142 @@ end;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-function SubSetOfFile(const StartFrom: string;Direction: Integer): TStrings;
-
-  { returns a pointer to a list of file entries (for use in a long list box) -
-    The return value is a pointer to RPCBrokerV.Results, so the data must
-    be used BEFORE the next broker call! }
-  var
-    RPCResult : Tstrings;
-  begin
-    //RPCResult := TStringList.Create;
-    //CallRPC('ORWU1 NEWLOC', [StartFrom, '1'], nil, [rpcSilent],RPCResult);
-    //Result := RPCBroker.Results;
-     // NewLoc in ORWU1 only has C and Z     HOSPLOC IS SUPPOSED TO BE ALL
-    RPCBroker.remoteprocedure := 'ORWU HOSPLOC';
-    RPCBroker.Param[0].Value := StartFrom;
-    RPCBroker.param[0].ptype := literal;
-    RPCBroker.Param[1].Value := inttostr(Direction);
-    RPCBroker.param[1].ptype := literal;
-    //cmd := 'FILE ENTRY SUBSET';
-    //cmd := cmd + '^' + FileNum + '^' + StartFrom + '^' + IntToStr(Direction);
-    //RPCBroker.Param[0].Mult['"REQUEST"'] := cmd;
-    RPCBroker.Call;
-    //RPCResult := RPCBroker.Results[0];    //returns:  error: -1;  success=1
-    //if piece(RPCResult,'^',1)='-1' then begin
-     // handle error...
-    //end else begin
-    //  RPCBroker.Results.Delete(0);
-    //end;
-    //messagedlg(RPCBROKER.Results[0],mtInformation ,mbOKCancel,0);
-    //messagedlg(RPCBROKER.Results[1],mtInformation ,mbOKCancel,0);
-    Result := RPCBroker.Results;         
-  end;
-
-function getRPCResultStringList(aProcedure:String;ParamLST: array of String;
-            RPCMode: TRPCMode = []):TStringList;
-var
-  SL: TStringList;
+//kt //codex 11/28/26 -- prior code below --
+// function SubSetOfFile(const StartFrom: string;Direction: Integer): TStrings;
+//
+//   { returns a pointer to a list of file entries (for use in a long list box) -
+//     The return value is a pointer to RPCBrokerV.Results, so the data must
+//     be used BEFORE the next broker call! }
+//   var
+//     RPCResult : Tstrings;
+//   begin
+//     //RPCResult := TStringList.Create;
+//     //CallRPC('ORWU1 NEWLOC', [StartFrom, '1'], nil, [rpcSilent],RPCResult);
+//     //Result := RPCBroker.Results;
+//      // NewLoc in ORWU1 only has C and Z     HOSPLOC IS SUPPOSED TO BE ALL
+//     RPCBroker.remoteprocedure := 'ORWU HOSPLOC';
+//     RPCBroker.Param[0].Value := StartFrom;
+//     RPCBroker.param[0].ptype := literal;
+//     RPCBroker.Param[1].Value := inttostr(Direction);
+//     RPCBroker.param[1].ptype := literal;
+//     //cmd := 'FILE ENTRY SUBSET';
+//     //cmd := cmd + '^' + FileNum + '^' + StartFrom + '^' + IntToStr(Direction);
+//     //RPCBroker.Param[0].Mult['"REQUEST"'] := cmd;
+//     RPCBroker.Call;
+//     //RPCResult := RPCBroker.Results[0];    //returns:  error: -1;  success=1
+//     //if piece(RPCResult,'^',1)='-1' then begin
+//      // handle error...
+//     //end else begin
+//     //  RPCBroker.Results.Delete(0);
+//     //end;
+//     //messagedlg(RPCBROKER.Results[0],mtInformation ,mbOKCancel,0);
+//     //messagedlg(RPCBROKER.Results[1],mtInformation ,mbOKCancel,0);
+//     Result := RPCBroker.Results;
+//   end;
+procedure SubSetOfFile(const StartFrom: string; Direction: Integer; Dest: TStrings);  //kt //codex 11/28/26 -- begin mod --
 begin
-  SL := TStringList.Create;
-  CallRPC(aProcedure,ParamLST,nil,RPCMode,SL);
-  Result := SL;
+  // The location filter is always literal, including search text starting with @.
+  RPCBroker.RemoteProcedure := 'ORWU HOSPLOC';
+  RPCBroker.Param.Clear;
+  RPCBroker.Param[0].Value := StartFrom;
+  RPCBroker.Param[0].PType := Literal;
+  RPCBroker.Param[1].Value := IntToStr(Direction);
+  RPCBroker.Param[1].PType := Literal;
+  Dest.Clear;
+  RPCBroker.lstCall(Dest);
+end;  //kt //codex 11/28/26 -- end mod --
+
+//kt //codex 11/28/26 -- prior code below --
+// function getRPCResultStringList(aProcedure:String;ParamLST: array of String;
+//             RPCMode: TRPCMode = []):TStringList;
+// var
+//   SL: TStringList;
+// begin
+//   SL := TStringList.Create;
+//   CallRPC(aProcedure,ParamLST,nil,RPCMode,SL);
+//   Result := SL;
+// end;
+//
+// function getRPCResultString(aProcedure:String;ParamLST: array of String;
+//             RPCMode: TRPCMode = []):String;
+// var
+//   SL : TStringList;
+// begin
+//   try
+//     SL := getRPCResultStringList(aProcedure,ParamLST,RPCMode);
+//     Result := SL.Text;
+//   except
+//     Result := '-1^Error';
+//   end;
+// end;
+function getRPCResultStringList(aProcedure: String; ParamLST: array of String;  //kt //codex 11/28/26 -- begin mod --
+            RPCMode: TRPCMode = []): TStringList;
+begin
+  Result := TStringList.Create;
+  try
+    CallRPC(aProcedure, ParamLST, nil, RPCMode, Result);
+  except
+    Result.Free;
+    raise;
+  end;
 end;
 
-function getRPCResultString(aProcedure:String;ParamLST: array of String;
-            RPCMode: TRPCMode = []):String;
+function getRPCResultString(aProcedure: String; ParamLST: array of String;
+            RPCMode: TRPCMode = []): String;
 var
-  SL : TStringList;
+  Replies: TStringList;
 begin
   try
-    SL := getRPCResultStringList(aProcedure,ParamLST,RPCMode);
-    Result := SL.Text;
+    Replies := getRPCResultStringList(aProcedure, ParamLST, RPCMode);
+    try
+      Result := Replies.Text;
+    finally
+      Replies.Free;
+    end;
   except
     Result := '-1^Error';
   end;
+end;  //kt //codex 11/28/26 -- end mod --
+
+function CallRPCRow(const RPCName: string; const Params: array of string;
+  Mode: TRPCMode = []; Row: Integer = 0; RequireSuccess: Boolean = True;
+  const Fallback: string = ''): string;
+//kt //codex added entire function 11/28/26
+var
+  Replies: TStringList;
+  Succeeded: Boolean;
+begin
+  Result := Fallback;
+  Replies := TStringList.Create;
+  try
+    Succeeded := CallRPC(RPCName, Params, nil, Mode + [rpcReturnTransportError], Replies);
+    if (Succeeded or not RequireSuccess) and (Replies.Count > Row) then begin
+      Result := Replies[Row];
+    end;
+  finally
+    Replies.Free;
+  end;
 end;
+
+function CallRPCText(const RPCName: string; const Params: array of string;
+  Mode: TRPCMode; OnlyOnFailure: Boolean = False): string;
+//kt //codex added entire function 11/28/26
+var
+  Replies: TStringList;
+  Succeeded: Boolean;
+begin
+  Result := '';
+  Replies := TStringList.Create;
+  try
+    Succeeded := CallRPC(RPCName, Params, nil, Mode + [rpcReturnTransportError], Replies);
+    if not (Succeeded and OnlyOnFailure) then begin
+      Result := Replies.Text;
+    end;
+  finally
+    Replies.Free;
+  end;
+end;
+
 
 ////////////////////////////////////////////////////////////////////////////////
 //  The next RPC is used to retrieve Patient information.
@@ -298,65 +380,106 @@ begin
 end;
 
 function getEXEInfo(anEXEName:String):String;
-begin
-//  CallRemoteProc(RPCBroker, RPC_PARAMETER, ['GETPAR', 'SYS', 'GMV GUI VERSION', CurrentExeNameAndVersion], nil);
-//  Result := (Pos('Y', RPCBroker.Results[0]) > 0);
-
-  CallRPC(RPC_PARAMETER, ['GETPAR', 'SYS', 'GMV GUI VERSION', anExeName], nil);
-  Result := RPCBroker.Results[0];
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+// //  CallRemoteProc(RPCBroker, RPC_PARAMETER, ['GETPAR', 'SYS', 'GMV GUI VERSION', CurrentExeNameAndVersion], nil);
+// //  Result := (Pos('Y', RPCBroker.Results[0]) > 0);
+//
+//   CallRPC(RPC_PARAMETER, ['GETPAR', 'SYS', 'GMV GUI VERSION', anExeName], nil);
+//   Result := RPCBroker.Results[0];
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_PARAMETER, ['GETPAR', 'SYS', 'GMV GUI VERSION', anExeName], [], 0, False);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getDLLInfo(anEXEName:String):String;
-begin
-  CallRPC(RPC_DLL_VERSION, [anExeName], nil);
-  Result := RPCBroker.Results[0];
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   CallRPC(RPC_DLL_VERSION, [anExeName], nil);
+//   Result := RPCBroker.Results[0];
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_DLL_VERSION, [anExeName], [], 0, False);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getALLPatientData(aPatient,aFrom,aTo:String):TStringList;
-var
-  i: Integer;
-  SL: TStringList;
+//kt //codex 11/28/26 -- prior code below --
+// var
+//   i: Integer;
+//   SL: TStringList;
+// begin
+//   SL := TStringList.Create;
+//
+//   CallRPC(RPC_PATIENT_VITALS_ALL,  [aPatient + '^' + aFrom + '^' + aTo + '^0'], nil, []);
+//   if RPCBroker.Results.Count > 4 then
+//     for i := RPCBroker.Results.Count - 1 downto 4 do
+//     begin
+//       SL.Add(RPCBroker.Results[i]);
+//       //messagedlg('Here are the RPC Results ' + RPCBroker.Results[i],mtInformation ,mbOKCancel,0);
+//     end;
+//   Result := SL;
+// end;
+var  //kt //codex 11/28/26 -- begin mod --
+  I: Integer;
+  Replies: TStringList;
 begin
-  SL := TStringList.Create;
-
-  CallRPC(RPC_PATIENT_VITALS_ALL,  [aPatient + '^' + aFrom + '^' + aTo + '^0'], nil, []);
-  if RPCBroker.Results.Count > 4 then
-    for i := RPCBroker.Results.Count - 1 downto 4 do
-    begin
-      SL.Add(RPCBroker.Results[i]);
-      //messagedlg('Here are the RPC Results ' + RPCBroker.Results[i],mtInformation ,mbOKCancel,0);
+  Replies := getRPCResultStringList(RPC_PATIENT_VITALS_ALL,
+    [aPatient + '^' + aFrom + '^' + aTo + '^0']);
+  try
+    Result := TStringList.Create;
+    try
+      for I := Replies.Count - 1 downto 4 do begin
+        Result.Add(Replies[I]);
+      end;
+    except
+      Result.Free;
+      raise;
     end;
-  Result := SL;
-end;
+  finally
+    Replies.Free;
+  end;
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getCurrentDateTime:String;
-begin
-   // TEST FOR PARAMETERS
-//  if CallRPC(RPC_CurrentTime, [], nil,[rpcSilent,rpcNoResChk]) then
-  if CallRPC(RPC_CurrentTime, ['1'], nil,[rpcSilent,rpcNoResChk]) then // dummy parameter
-    Result := RPCBroker.Results[0]
-  else
-    Result := '';
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//    // TEST FOR PARAMETERS
+// //  if CallRPC(RPC_CurrentTime, [], nil,[rpcSilent,rpcNoResChk]) then
+//   if CallRPC(RPC_CurrentTime, ['1'], nil,[rpcSilent,rpcNoResChk]) then // dummy parameter
+//     Result := RPCBroker.Results[0]
+//   else
+//     Result := '';
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_CurrentTime, ['1'], [rpcSilent, rpcNoResChk]);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function convertMDate(aValue:String):String;
-begin
-  if CallRPC(RPC_DATE_CONVERT, [aValue], nil, []) and
-    (RPCBroker.Results.Count > 0) then
-    Result := Piece(RPCBroker.Results[0], '^', 1)
-  else
-    Result := '';
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   if CallRPC(RPC_DATE_CONVERT, [aValue], nil, []) and
+//     (RPCBroker.Results.Count > 0) then
+//     Result := Piece(RPCBroker.Results[0], '^', 1)
+//   else
+//     Result := '';
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := Piece(CallRPCRow(RPC_DATE_CONVERT, [aValue]), '^', 1);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getsTATIONInfo:String;
-var
-  s:String;
-begin
-  s := '';
-  if CallRPC(RPC_PATIENT_SELECT,['CCOW'],nil,[]) then
-    s := RPCBroker.Results[0];
-  Result := s;
-end;
+//kt //codex 11/28/26 -- prior code below --
+// var
+//   s:String;
+// begin
+//   s := '';
+//   if CallRPC(RPC_PATIENT_SELECT,['CCOW'],nil,[]) then
+//     s := RPCBroker.Results[0];
+//   Result := s;
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_PATIENT_SELECT, ['CCOW']);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getPatientList(aTarget:String): TStringList;
 var
@@ -423,12 +546,16 @@ end;
 // System Parameters
 ////////////////////////////////////////////////////////////////////////////////
 function getSystemParameterByName(aName:String):String; // fGMV_Manager
-begin
-  if CallRPC(RPC_PARAMETER, ['GETPAR', 'SYS', aName], nil,[rpcSilent,rpcNoResChk]) then
-    Result := RPCBroker.Results[0]
-  else
-    Result := '';
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   if CallRPC(RPC_PARAMETER, ['GETPAR', 'SYS', aName], nil,[rpcSilent,rpcNoResChk]) then
+//     Result := RPCBroker.Results[0]
+//   else
+//     Result := '';
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_PARAMETER, ['GETPAR', 'SYS', aName], [rpcSilent, rpcNoResChk]);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getWebLinkAddress:String;
 begin
@@ -436,19 +563,27 @@ begin
 end;
 
 function setSystemParameter(aName,aValue,anOption:String):String;
-begin
-//      CallRemoteProc(Broker, RPC_PARAMETER, ['SETPAR', 'SYS', 'GMV GUI VERSION', clbxVersions.Items[i], '1'], nil)
-  CallRPC(RPC_PARAMETER,['SETPAR','SYS',aName,aValue,anOption],nil,[]);
-  Result := RPCBroker.Results[0];
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+// //      CallRemoteProc(Broker, RPC_PARAMETER, ['SETPAR', 'SYS', 'GMV GUI VERSION', clbxVersions.Items[i], '1'], nil)
+//   CallRPC(RPC_PARAMETER,['SETPAR','SYS',aName,aValue,anOption],nil,[]);
+//   Result := RPCBroker.Results[0];
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_PARAMETER, ['SETPAR', 'SYS', aName, aValue, anOption], [], 0, False);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getUserParameter:String; // uGMV_User
-begin
-  if CallRPC(RPC_PARAMETER, ['GETPAR', 'SYS', 'GMV ALLOW USER TEMPLATES'], nil, [], nil) then
-    Result := RPCBroker.Results[0]
-  else
-    Result := '';
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   if CallRPC(RPC_PARAMETER, ['GETPAR', 'SYS', 'GMV ALLOW USER TEMPLATES'], nil, [], nil) then
+//     Result := RPCBroker.Results[0]
+//   else
+//     Result := '';
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_PARAMETER, ['GETPAR', 'SYS', 'GMV ALLOW USER TEMPLATES']);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getUserSignOnInfo:TStringList;
 var
@@ -472,25 +607,37 @@ begin
 end;
 
 function getUserSettings(aName:String):String;
-begin
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   try
+//     if CallRPC(RPC_USER, ['GETPAR', aName],nil,[rpcSilent,rpcNoResChk]) then
+//       Result := RPCBroker.Results[0]
+//     else
+//       Result := '';
+//   except
+//     on E: Exception do
+//       Result := '';
+//   end;
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
   try
-    if CallRPC(RPC_USER, ['GETPAR', aName],nil,[rpcSilent,rpcNoResChk]) then
-      Result := RPCBroker.Results[0]
-    else
-      Result := '';
+    Result := CallRPCRow(RPC_USER, ['GETPAR', aName], [rpcSilent, rpcNoResChk]);
   except
-    on E: Exception do
-      Result := '';
+    Result := '';
   end;
-end;
+end;  //kt //codex 11/28/26 -- end mod --
 
 function setUserSettings(aName,aValue:String):String;
-begin
-  if CallRPC(RPC_USER, ['SETPAR', aName + '^' + aValue],nil,[rpcSilent,rpcNoResChk]) then
-    Result := RPCBroker.Results[0]
-  else
-    Result := '-1^Unknown Error';
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   if CallRPC(RPC_USER, ['SETPAR', aName + '^' + aValue],nil,[rpcSilent,rpcNoResChk]) then
+//     Result := RPCBroker.Results[0]
+//   else
+//     Result := '-1^Unknown Error';
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_USER, ['SETPAR', aName + '^' + aValue], [rpcSilent, rpcNoResChk], 0, True, '-1^Unknown Error');
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getVitalQualifierList(aVital:String):TStringList;
 var
@@ -530,12 +677,16 @@ begin
 end;
 
 function getFileField(aFile,aField,anIEN:String): String;
-begin
-  if CallRPC(RPC_MANAGER, ['GETDATA', aFile + '^' + anIEN + '^' + aField], nil,[rpcSilent,rpcNoResChk],nil) then
-    Result := RPCBroker.Results[0]
-  else
-    Result := '';
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   if CallRPC(RPC_MANAGER, ['GETDATA', aFile + '^' + anIEN + '^' + aField], nil,[rpcSilent,rpcNoResChk],nil) then
+//     Result := RPCBroker.Results[0]
+//   else
+//     Result := '';
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_MANAGER, ['GETDATA', aFile + '^' + anIEN + '^' + aField], [rpcSilent, rpcNoResChk]);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getLookupEntries(aFile,aTarget:String):TStringList;
 var
@@ -562,23 +713,31 @@ end;
 
 
 function getVitalTypeIEN(aVital:String):String;
-begin
- // ?
-//  if CallRPC('GMV GET VITAL TYPE IEN',[aVital], nil,[],nil) then
-  if CallRPC(RPC_VITAL_TYPE_IEN,[aVital], nil,[rpcSilent,rpcNoResChk],nil) then
-    Result := RPCBroker.Results[0]
-  else
-    Result := '';
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//  // ?
+// //  if CallRPC('GMV GET VITAL TYPE IEN',[aVital], nil,[],nil) then
+//   if CallRPC(RPC_VITAL_TYPE_IEN,[aVital], nil,[rpcSilent,rpcNoResChk],nil) then
+//     Result := RPCBroker.Results[0]
+//   else
+//     Result := '';
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_VITAL_TYPE_IEN, [aVital], [rpcSilent, rpcNoResChk]);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getVitalCategoryIEN(aCategory:String):String;
-begin
-//  if CallRPC('GMV GET CATEGORY IEN',[aCategory], nil,[],nil) then
-  if CallRPC(RPC_VITAL_CATEGORY_IEN,[aCategory], nil,[],nil) then
-    Result := RPCBroker.Results[0]
-  else
-    Result := '';
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+// //  if CallRPC('GMV GET CATEGORY IEN',[aCategory], nil,[],nil) then
+//   if CallRPC(RPC_VITAL_CATEGORY_IEN,[aCategory], nil,[],nil) then
+//     Result := RPCBroker.Results[0]
+//   else
+//     Result := '';
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_VITAL_CATEGORY_IEN, [aCategory], [rpcSilent, rpcNoResChk]);
+end;  //kt //codex 11/28/26 -- end mod --
 
 
 function getTemplateList:TStringList;
@@ -591,15 +750,19 @@ begin
 end;
 
 function addVM(aValue:String):String;
-begin
-//  if CallRPC('GMV ADD VM', [aValue], nil,[rpcSilent,rpcNoresChk]) then
-  //messagedlg('Going to Server ' + aValue,mtWarning ,mbOKCancel ,0);
-  if CallRPC(RPC_VITAL_ADD_VALUE, [aValue], nil,[rpcSilent,rpcNoresChk]) then
-    Result := ''
-  else
-    Result := RPCBroker.Results.Text;
-  //messagedlg('Result ' + Result,mtWarning ,mbOKCancel ,0);
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+// //  if CallRPC('GMV ADD VM', [aValue], nil,[rpcSilent,rpcNoresChk]) then
+//   //messagedlg('Going to Server ' + aValue,mtWarning ,mbOKCancel ,0);
+//   if CallRPC(RPC_VITAL_ADD_VALUE, [aValue], nil,[rpcSilent,rpcNoresChk]) then
+//     Result := ''
+//   else
+//     Result := RPCBroker.Results.Text;
+//   //messagedlg('Result ' + Result,mtWarning ,mbOKCancel ,0);
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCText(RPC_VITAL_ADD_VALUE, [aValue], [rpcSilent, rpcNoResChk], True);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getNursingUnitPatients(aUnit:String):TStringList;
 var
@@ -644,15 +807,19 @@ end;
 //==============================================================================
 
 function newTemplate(aCategory,aName,aValue:String):String;
-begin
-(*  CallREMOTEProc(Broker,
-          RPC_MANAGER,
-          ['NEWTEMP', Entity + '^' + edtTemplateName.Text + '^' + edtTemplateDescription.Text],
-          nil);
-*)
-  CallRPC(RPC_MANAGER, ['NEWTEMP', aCategory + '^' + aName + '^' + aValue], nil, []);
-  Result := RPCBroker.Results[0]
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+// (*  CallREMOTEProc(Broker,
+//           RPC_MANAGER,
+//           ['NEWTEMP', Entity + '^' + edtTemplateName.Text + '^' + edtTemplateDescription.Text],
+//           nil);
+// *)
+//   CallRPC(RPC_MANAGER, ['NEWTEMP', aCategory + '^' + aName + '^' + aValue], nil, []);
+//   Result := RPCBroker.Results[0]
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_MANAGER, ['NEWTEMP', aCategory + '^' + aName + '^' + aValue], [], 0, False);
+end;  //kt //codex 11/28/26 -- end mod --
 
 procedure setTemplate(anID,aName,aValue:String);
 begin
@@ -660,45 +827,69 @@ begin
 end;
 
 function renameTemplate(anID,aName,aNewName:String):String;
-begin
-  CallRPC(RPC_MANAGER, ['RENTEMP', anID + '^' + aName + '^' + aNewname], nil,[rpcNoResChk,rpcSilent]);  //vhaishandria 051229
-  Result := RPCBroker.Results[0];
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   CallRPC(RPC_MANAGER, ['RENTEMP', anID + '^' + aName + '^' + aNewname], nil,[rpcNoResChk,rpcSilent]);  //vhaishandria 051229
+//   Result := RPCBroker.Results[0];
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_MANAGER, ['RENTEMP', anID + '^' + aName + '^' + aNewname], [rpcNoResChk, rpcSilent], 0, False);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getTemplateValue(anID,aName:String):String;
-begin
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   try
+// //    if CallREmoteProc(RPCBroker, RPC_MANAGER, ['GETTEMP', anID + '^' + aName], nil,[]) then
+//     if CallRPC(RPC_MANAGER, ['GETTEMP', anID + '^' + aName], nil,[]) then begin
+//       Result := RPCBroker.Results[1];
+//       //messagedlg('In TfrmGMV_Engine.GetTemplateValue.  RPC result='+Result,mtInformation,[mbOK],0);  //kt
+//     end else begin
+//       Result := '';
+//     end;
+//   except
+//       Result := '';
+//   end;
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
   try
-//    if CallREmoteProc(RPCBroker, RPC_MANAGER, ['GETTEMP', anID + '^' + aName], nil,[]) then
-    if CallRPC(RPC_MANAGER, ['GETTEMP', anID + '^' + aName], nil,[]) then begin
-      Result := RPCBroker.Results[1];
-      //messagedlg('In TfrmGMV_Engine.GetTemplateValue.  RPC result='+Result,mtInformation,[mbOK],0);  //kt
-    end else begin
-      Result := '';
-    end;
+    Result := CallRPCRow(RPC_MANAGER, ['GETTEMP', anID + '^' + aName], [], 1);
   except
-      Result := '';
+    Result := '';
   end;
-end;
+end;  //kt //codex 11/28/26 -- end mod --
 
 function setDefaultTemplate(anID,aName:String):String;
-begin
-  if CallRPC(RPC_MANAGER, ['SETDEF', anID + '^' + aName], nil,[]) then
-    Result :=RPCBroker.Results[0]
-  else
-    Result := '-1';
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   if CallRPC(RPC_MANAGER, ['SETDEF', anID + '^' + aName], nil,[]) then
+//     Result :=RPCBroker.Results[0]
+//   else
+//     Result := '-1';
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_MANAGER, ['SETDEF', anID + '^' + aName], [], 0, True, '-1');
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getDefaultTemplateByID(anID:String):String;
-begin
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   try
+//     if CallRPC(RPC_MANAGER, ['GETDEF', anID], nil,[]) then
+//       Result := RPCBroker.Results[0]
+//     else
+//       Result := '-1';
+//   except
+//     Result := '-1';
+//   end;
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
   try
-    if CallRPC(RPC_MANAGER, ['GETDEF', anID], nil,[]) then
-      Result := RPCBroker.Results[0]
-    else
-      Result := '-1';
+    Result := CallRPCRow(RPC_MANAGER, ['GETDEF', anID], [], 0, True, '-1');
   except
     Result := '-1';
   end;
-end;
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getDefaultTemplateList:TStringList;
 var
@@ -724,28 +915,44 @@ end;
 
 
 function createUserTemplateByName(aName:String):String;
-begin
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   try
+//     if CallRPC(RPC_MANAGER, ['NEWTEMP', 'USR^' + aName + '^No Description'], nil,[]) then
+//       Result := RPCBroker.Results[0]
+//     else
+//       Result := '-1';
+//   except
+//       Result := '-1';
+//   end;
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
   try
-    if CallRPC(RPC_MANAGER, ['NEWTEMP', 'USR^' + aName + '^No Description'], nil,[]) then
-      Result := RPCBroker.Results[0]
-    else
-      Result := '-1';
+    Result := CallRPCRow(RPC_MANAGER, ['NEWTEMP', 'USR^' + aName + '^No Description'], [], 0, True, '-1');
   except
-      Result := '-1';
+    Result := '-1';
   end;
-end;
+end;  //kt //codex 11/28/26 -- end mod --
 
 function deleteTemplate(aCategory,aName:String):String;
-begin
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   try
+//     if CallRPC(RPC_MANAGER, ['DELTEMP', aCategory+'^' + aName], nil,[]) then
+//       Result := RPCBroker.Results[0]
+//     else
+//       Result := '-1^Unknown Error';
+//   except
+//       Result := '-1^Unknown Error';
+//   end;
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
   try
-    if CallRPC(RPC_MANAGER, ['DELTEMP', aCategory+'^' + aName], nil,[]) then
-      Result := RPCBroker.Results[0]
-    else
-      Result := '-1^Unknown Error';
+    Result := CallRPCRow(RPC_MANAGER, ['DELTEMP', aCategory + '^' + aName], [], 0, True, '-1^Unknown Error');
   except
-      Result := '-1^Unknown Error';
+    Result := '-1^Unknown Error';
   end;
-end;
+end;  //kt //codex 11/28/26 -- end mod --
 
 function deleteUserTemplate(aName:String):String;
 begin
@@ -791,16 +998,24 @@ begin
 end;
 
 function getHospitalLocationByID(anID:String):String;
-begin
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   try
+//     if CallRPC(RPC_PATIENT_SELECT, ['HOSPLOC', anID],nil,[rpcNoResChk,rpcSilent]) then
+//       Result := RPCBroker.Results[0]
+//     else
+//       Result := '';
+//   except
+//       Result := '';
+//   end;
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
   try
-    if CallRPC(RPC_PATIENT_SELECT, ['HOSPLOC', anID],nil,[rpcNoResChk,rpcSilent]) then
-      Result := RPCBroker.Results[0]
-    else
-      Result := '';
+    Result := CallRPCRow(RPC_PATIENT_SELECT, ['HOSPLOC', anID], [rpcSilent, rpcNoResChk]);
   except
-      Result := '';
+    Result := '';
   end;
-end;
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getWardLocations:TStringList;
 var
@@ -823,16 +1038,25 @@ begin
 end;
 
 function getProcedureResult(aProc,aParam:String):String;
-begin
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   try
+//     if CallRPC(aProc, [aParam], nil,[rpcNoResChk,rpcSilent]) then
+//       Result := RPCBroker.Results[0]
+//     else
+//       Result := 'Procedure '+aProc+'('+aParam+') Failed';
+//   except
+//       Result := 'Procedure '+aProc+'('+aParam+') Failed';
+//   end;
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
   try
-    if CallRPC(aProc, [aParam], nil,[rpcNoResChk,rpcSilent]) then
-      Result := RPCBroker.Results[0]
-    else
-      Result := 'Procedure '+aProc+'('+aParam+') Failed';
+    Result := CallRPCRow(aProc, [aParam], [rpcSilent, rpcNoResChk], 0, True,
+      'Procedure ' + aProc + '(' + aParam + ') Failed');
   except
-      Result := 'Procedure '+aProc+'('+aParam+') Failed';
+    Result := 'Procedure ' + aProc + '(' + aParam + ') Failed';
   end;
-end;
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getPatientAllergies(aDFN:String):TStringList;
 var
@@ -849,69 +1073,105 @@ end;
 
 //      CallRemoteProc(RPCBroker, 'GMV QUALIFIER TABLE', ['^^^^' + x + '^^' + FloatToStr(y)], nil);
 function printQualifierTable(aX,aY:String):String;
-begin
-  CallRPC(RPC_QUALIFIER_TABLE, ['^^^^' + aX + '^^' + aY], nil);
-  Result := RPCBroker.Results[0]
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   CallRPC(RPC_QUALIFIER_TABLE, ['^^^^' + aX + '^^' + aY], nil);
+//   Result := RPCBroker.Results[0]
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_QUALIFIER_TABLE, ['^^^^' + aX + '^^' + aY], [], 0, False);
+end;  //kt //codex 11/28/26 -- end mod --
 
 
 function addQualifier(aVitalID,aCategoryID,aQualifierID:String):String;
-begin
-//    CallREmoteProc(RPCBroker,
-//      RPC_MANAGER,['ADDQUAL', VitalIEN + ';' + CategoryIEN + ';' + QualifierIEN], nil)
-  CallRPC(RPC_MANAGER,['ADDQUAL', aVitalID + ';' + aCategoryID + ';' + aQualifierID], nil);
-  Result := RPCBroker.Results[0]
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+// //    CallREmoteProc(RPCBroker,
+// //      RPC_MANAGER,['ADDQUAL', VitalIEN + ';' + CategoryIEN + ';' + QualifierIEN], nil)
+//   CallRPC(RPC_MANAGER,['ADDQUAL', aVitalID + ';' + aCategoryID + ';' + aQualifierID], nil);
+//   Result := RPCBroker.Results[0]
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_MANAGER, ['ADDQUAL', aVitalID + ';' + aCategoryID + ';' + aQualifierID], [], 0, False);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function delQualifier(aVitalID,aCategoryID,aQualifierID:String):String;
-begin
-//    CallRemoteProc(RPCBroker,
-//      RPC_MANAGER, ['DELQUAL', VitalIEN + ';' + CategoryIEN + ';' + QualifierIEN], nil);
-  CallRPC(RPC_MANAGER,['DELQUAL', aVitalID + ';' + aCategoryID + ';' + aQualifierID], nil);
-  Result := RPCBroker.Results[0]
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+// //    CallRemoteProc(RPCBroker,
+// //      RPC_MANAGER, ['DELQUAL', VitalIEN + ';' + CategoryIEN + ';' + QualifierIEN], nil);
+//   CallRPC(RPC_MANAGER,['DELQUAL', aVitalID + ';' + aCategoryID + ';' + aQualifierID], nil);
+//   Result := RPCBroker.Results[0]
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_MANAGER, ['DELQUAL', aVitalID + ';' + aCategoryID + ';' + aQualifierID], [], 0, False);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function AddNewQualifier(aName:String):String;
-begin
-//  CallRemoteProc(Broker, RPC_MANAGER, ['NEWQUAL', NewQualifier], nil);
-  CallRPC(RPC_MANAGER, ['NEWQUAL', aName], nil);
-  Result := RPCBroker.Results[0]
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+// //  CallRemoteProc(Broker, RPC_MANAGER, ['NEWQUAL', NewQualifier], nil);
+//   CallRPC(RPC_MANAGER, ['NEWQUAL', aName], nil);
+//   Result := RPCBroker.Results[0]
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_MANAGER, ['NEWQUAL', aName], [], 0, False);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function validateQualifierName(aFDD,aIEN,aField,aName:String):String;
-begin
-//      CallREmoteProc(RPCBroker,RPC_MANAGER,['VALID', FDD + '^' + FIENS + '^.01^' + edtName.text],    nil);
-  CallRPC(RPC_MANAGER,['VALID', aFDD + '^' + aIEN + '^'+ aField + '^' + aName], nil,[]);
-  Result := RPCBroker.Results[0];
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+// //      CallREmoteProc(RPCBroker,RPC_MANAGER,['VALID', FDD + '^' + FIENS + '^.01^' + edtName.text],    nil);
+//   CallRPC(RPC_MANAGER,['VALID', aFDD + '^' + aIEN + '^'+ aField + '^' + aName], nil,[]);
+//   Result := RPCBroker.Results[0];
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_MANAGER, ['VALID', aFDD + '^' + aIEN + '^' + aField + '^' + aName], [], 0, False);
+end;  //kt //codex 11/28/26 -- end mod --
 
 
 function setQualifierName(aFDD,aIEN,aField,aName:String):String;
-begin
-//  CallREmoteProc(RPCBroker,RPC_MANAGER,['SETDATA', FDD + '^' + FIENS + '^.01^' + edtName.text], nil);
-  CallRPC(RPC_MANAGER,['SETDATA', aFDD + '^' + aIEN + '^'+ aField + '^' + aName], nil,[]);
-  Result := RPCBroker.Results[0];
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+// //  CallREmoteProc(RPCBroker,RPC_MANAGER,['SETDATA', FDD + '^' + FIENS + '^.01^' + edtName.text], nil);
+//   CallRPC(RPC_MANAGER,['SETDATA', aFDD + '^' + aIEN + '^'+ aField + '^' + aName], nil,[]);
+//   Result := RPCBroker.Results[0];
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_MANAGER, ['SETDATA', aFDD + '^' + aIEN + '^' + aField + '^' + aName], [], 0, False);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getVitalHiLo(aVitalType:String):String;
-begin
-//  CallRemoteProc(RPCBroker,RPC_MANAGER,['GETHILO', GMVVitalHiLoFields[FVitalType, FHighLow]],nil);
-  CallRPC(RPC_MANAGER,['GETHILO', aVitalType],nil,[]);
-  Result := RPCBroker.Results[0];
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+// //  CallRemoteProc(RPCBroker,RPC_MANAGER,['GETHILO', GMVVitalHiLoFields[FVitalType, FHighLow]],nil);
+//   CallRPC(RPC_MANAGER,['GETHILO', aVitalType],nil,[]);
+//   Result := RPCBroker.Results[0];
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_MANAGER, ['GETHILO', aVitalType], [], 0, False);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function setVitalHiLo(aVitalType,aValue:String):String;
-begin
-//CallRemoteProc(RPCBroker, RPC_MANAGER,['SETHILO', GMVVitalHiLoFields[FVitalType, FHighLow] + '^' + edtValue.Text],nil);
-  CallRPC(RPC_MANAGER,['SETHILO', aVitalType+'^'+aValue],nil,[]);
-  Result := RPCBroker.Results[0];
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+// //CallRemoteProc(RPCBroker, RPC_MANAGER,['SETHILO', GMVVitalHiLoFields[FVitalType, FHighLow] + '^' + edtValue.Text],nil);
+//   CallRPC(RPC_MANAGER,['SETHILO', aVitalType+'^'+aValue],nil,[]);
+//   Result := RPCBroker.Results[0];
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCRow(RPC_MANAGER, ['SETHILO', aVitalType + '^' + aValue], [], 0, False);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getDeviceList(aTarget,aMargin:String;Direction:Integer=1):String;
-begin
-  CallRPC(RPC_CHECK_DEVICE,[aTarget, IntToStr(Direction),aMargin],nil,[rpcNoResChk,rpcSilent]);
-  Result := RPCBroker.Results.Text;
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   CallRPC(RPC_CHECK_DEVICE,[aTarget, IntToStr(Direction),aMargin],nil,[rpcNoResChk,rpcSilent]);
+//   Result := RPCBroker.Results.Text;
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCText(RPC_CHECK_DEVICE, [aTarget, IntToStr(Direction), aMargin], [rpcSilent, rpcNoResChk]);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getLocationsByName(aTarget:String):String;
 {
@@ -932,16 +1192,24 @@ begin
 end;
 
 function getLocationsByAppt(aDFN,aFrom,aTo,aFlag:String):String;
-begin
-  CallRPC(RPC_LOCATION_SELECT,['APPT',aDFN+'^'+aFrom+'^'+aTo+'^'+aFlag],nil,[rpcNoResChk,rpcSilent]);
-  Result := RPCBroker.Results.Text;
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   CallRPC(RPC_LOCATION_SELECT,['APPT',aDFN+'^'+aFrom+'^'+aTo+'^'+aFlag],nil,[rpcNoResChk,rpcSilent]);
+//   Result := RPCBroker.Results.Text;
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCText(RPC_LOCATION_SELECT, ['APPT', aDFN + '^' + aFrom + '^' + aTo + '^' + aFlag], [rpcSilent, rpcNoResChk]);
+end;  //kt //codex 11/28/26 -- end mod --
 
 function getLocationsByAdmit(aDFN:String):String;
-begin
-  CallRPC(RPC_LOCATION_SELECT,['ADMIT',aDFN],nil,[rpcNoResChk,rpcSilent]);
-  Result := RPCBroker.Results.Text;
-end;
+//kt //codex 11/28/26 -- prior code below --
+// begin
+//   CallRPC(RPC_LOCATION_SELECT,['ADMIT',aDFN],nil,[rpcNoResChk,rpcSilent]);
+//   Result := RPCBroker.Results.Text;
+// end;
+begin  //kt //codex 11/28/26 -- begin mod --
+  Result := CallRPCText(RPC_LOCATION_SELECT, ['ADMIT', aDFN], [rpcSilent, rpcNoResChk]);
+end;  //kt //codex 11/28/26 -- end mod --
 
 begin
   CheckBrokerFlag := False;

@@ -88,7 +88,9 @@ type
   protected
     procedure InitDialog; override;
     procedure Validate(var AnErrMsg: string); override;
-    function  DefaultReasonForRequest(Service: string; Resolve: Boolean): TStrings;
+    //kt //codex original --> function  DefaultReasonForRequest(Service: string; Resolve: Boolean): TStrings;
+    procedure DefaultReasonForRequest(Service: string; Resolve: Boolean; Dest: TStrings); //kt //codex 11/27/26
+    procedure LoadDefaultReasonForRequest(Service: string; Resolve: Boolean); //kt //codex 11/27/26
   public
     procedure SetupDialog(OrderAction: Integer; const ID: string); override;
     procedure SetFontSize( FontSize: integer); override;
@@ -139,6 +141,8 @@ end;
 { ********************* TfrmODProc Methods **************** }
 
 procedure TfrmODProc.FormCreate(Sender: TObject);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   frmFrame.pnlVisit.Enabled := false;
   //agp WV begin changes  //kt
@@ -164,7 +168,14 @@ begin
   StatusText('Loading Dialog Definition');
   Responses.Dialog := 'GMRCOR REQUEST';   // loads formatting info
   StatusText('Loading Default Values');
-  CtrlInits.LoadDefaults(ODForProcedures);  // ODForProcedures returns TStrings with defaults
+  //kt //codex original --> CtrlInits.LoadDefaults(ODForProcedures);  // ODForProcedures returns TStrings with defaults
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    ODForProcedures(BrokerResults);
+    CtrlInits.LoadDefaults(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   StatusText('Initializing Long List');
   ReadServerVariables;
   cboProc.InitLongList('') ;
@@ -243,7 +254,8 @@ begin
   begin
     SetControl(cboProc,       'ORDERABLE', 1);
     if cboProc.ItemIndex < 0 then exit;
-    FastAssign(GetProcedureServices(cboProc.ItemIEN), cboService.Items);
+    //kt //codex original --> FastAssign(GetProcedureServices(cboProc.ItemIEN), cboService.Items);
+    GetProcedureServices(cboProc.ItemIEN, cboService.Items); //kt //codex 11/27/26
     Changing := True;
     tmpResp := TResponse(FindResponseByName('CLASS',1));
     cboCategory.SelectByID(tmpResp.IValue);
@@ -336,16 +348,34 @@ end;
 
 procedure TfrmODProc.txtAttnNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  txtAttn.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> txtAttn.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    txtAttn.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmODProc.cboProcNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  cboProc.ForDataUse(SubSetOfProcedures(StartFrom, Direction));
+  //kt //codex original --> cboProc.ForDataUse(SubSetOfProcedures(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfProcedures(StartFrom, Direction, BrokerResults);
+    cboProc.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmODProc.radInpatientClick(Sender: TObject);
@@ -433,7 +463,8 @@ begin
     with cboService do
       begin
         Clear;
-        FastAssign(GetProcedureServices(cboProc.ItemIEN), cboService.Items);
+        //kt //codex original --> FastAssign(GetProcedureServices(cboProc.ItemIEN), cboService.Items);
+        GetProcedureServices(cboProc.ItemIEN, cboService.Items); //kt //codex 11/27/26
         if Items.Count > 1 then
           ItemIndex := -1
         else if Items.Count = 1 then
@@ -458,7 +489,8 @@ begin
       Changing := True;
       with cboService do
         begin
-          FastAssign(GetProcedureServices(cboProc.ItemIEN), cboService.Items);
+          //kt //codex original --> FastAssign(GetProcedureServices(cboProc.ItemIEN), cboService.Items);
+          GetProcedureServices(cboProc.ItemIEN, cboService.Items); //kt //codex 11/27/26
           if Items.Count > 1 then
             ItemIndex := -1
           else if Items.Count = 1 then
@@ -520,7 +552,8 @@ begin
               Close;
               Exit;
             end;
-          FastAssign(DefaultReasonForRequest(Piece(cboProc.Items[cboProc.ItemIndex], U, 4), True), memReason.Lines);
+          //kt //codex original --> FastAssign(DefaultReasonForRequest(Piece(cboProc.Items[cboProc.ItemIndex], U, 4), True), memReason.Lines);
+          LoadDefaultReasonForRequest(Piece(cboProc.Items[cboProc.ItemIndex], U, 4), True); //kt //codex 11/27/26
           SetupReasonForRequest(ORDER_NEW);
         end;
     end;
@@ -758,7 +791,8 @@ var
 
 begin
   if ((OrderAction = ORDER_QUICK) and (cboProc.ItemID <> '') and (Length(memReason.Text) = 0)) then
-    FastAssign(DefaultReasonForRequest(Piece(cboProc.Items[cboProc.ItemIndex], U, 4), True), memReason.Lines);
+    //kt //codex original --> FastAssign(DefaultReasonForRequest(Piece(cboProc.Items[cboProc.ItemIndex], U, 4), True), memReason.Lines);
+    LoadDefaultReasonForRequest(Piece(cboProc.Items[cboProc.ItemIndex], U, 4), True); //kt //codex 11/27/26
   EditReason := GMRCREAF;
   if EditReason = '' then EditReason := ReasonForRequestEditable(Piece(cboProc.Items[cboProc.ItemIndex], U, 4));
   case EditReason[1] of
@@ -786,7 +820,8 @@ begin
     with cboProc do
       if ItemIEN > 0 then
         begin
-          FastAssign(GetServicePrerequisites(Piece(Items[ItemIndex], U, 4)), Alist);
+          //kt //codex original --> FastAssign(GetServicePrerequisites(Piece(Items[ItemIndex], U, 4)), Alist);
+          GetServicePrerequisites(Piece(Items[ItemIndex], U, 4), Alist); //kt //codex 11/27/26
           if AList.Count > 0 then
             begin
               if not DisplayPrerequisites(AList, TC_PREREQUISITES + DisplayText[ItemIndex]) then
@@ -804,8 +839,9 @@ begin
   end;
 end;
 
-function TfrmODProc.DefaultReasonForRequest(Service: string;
-  Resolve: Boolean): TStrings;
+//kt //codex original --> function TfrmODProc.DefaultReasonForRequest(Service: string; Resolve: Boolean): TStrings;
+procedure TfrmODProc.DefaultReasonForRequest(Service: string;
+  Resolve: Boolean; Dest: TStrings); //kt //codex 11/27/26
 var
   TmpSL: TStringList;
   DocInfo: string;
@@ -816,8 +852,10 @@ begin
   DocInfo := '';
   TmpSL := TStringList.Create;
   try
-    Result := GetDefaultReasonForRequest(Piece(cboProc.Items[cboProc.ItemIndex], U, 4), Resolve);
-    FastAssign(Result, TmpSL);
+    //kt //codex original --> Result := GetDefaultReasonForRequest(Piece(cboProc.Items[cboProc.ItemIndex], U, 4), Resolve);
+    GetDefaultReasonForRequest(Piece(cboProc.Items[cboProc.ItemIndex], U, 4), Resolve, Dest); //kt //codex 11/27/26
+    //kt //codex original --> FastAssign(Result, TmpSL);
+    FastAssign(Dest, TmpSL); //kt //codex 11/27/26
     x := TmpSL.Text;
     ExpandOrderObjects(x, HasObjects);
     TmpSL.Text := x;
@@ -826,16 +864,38 @@ begin
                    ltProcedure, nil, 'Reason for Request: ' + cboProc.DisplayText[cboProc.ItemIndex], DocInfo);
     AbortOrder := WasTemplateDialogCanceled;
     Responses.OrderContainsObjects := HasObjects or TemplateBPHasObjects;
-    if AbortOrder then
-    begin
-      Result.Text := '';
+    //kt //codex 11/27/26 -- prior code below --
+    //kt //codex original --> if AbortOrder then
+    //kt //codex original --> begin
+    //kt //codex original -->   Result.Text := '';
+    //kt //codex original -->   Close;
+    //kt //codex original -->   Exit;
+    //kt //codex original --> end
+    //kt //codex original --> else
+    //kt //codex original -->   FastAssignWith508Msg(TmpSL, Result);
+    if AbortOrder then begin //kt //codex 11/27/26 -- begin mod --
+      Dest.Text := '';
       Close;
       Exit;
-    end
-    else
-      FastAssignWith508Msg(TmpSL, Result);
+    end else begin
+      FastAssignWith508Msg(TmpSL, Dest);
+    end; //kt //codex 11/27/26 -- end mod --
   finally
     TmpSL.Free;
+  end;
+end;
+
+procedure TfrmODProc.LoadDefaultReasonForRequest(Service: string; Resolve: Boolean);
+//kt //codex added entire procedure 11/27/26
+var
+  BrokerResults: TStringList;
+begin
+  BrokerResults := TStringList.Create;
+  try
+    DefaultReasonForRequest(Service, Resolve, BrokerResults);
+    FastAssign(BrokerResults, memReason.Lines);
+  finally
+    BrokerResults.Free;
   end;
 end;
 

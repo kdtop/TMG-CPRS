@@ -190,7 +190,8 @@ var
   frmODMedNVA: TfrmODMedNVA;
   crypto: IXuDigSigS;
 
-function OIForNVA(AnIEN: Integer; ForNonVAMed: Boolean; HavePI: boolean = True; PKIActive: Boolean = False): TStrings;
+//kt //codex original --> function OIForNVA(AnIEN: Integer; ForNonVAMed: Boolean; HavePI: boolean = True; PKIActive: Boolean = False): TStrings;
+procedure OIForNVA(Dest: TStrings; AnIEN: Integer; ForNonVAMed: Boolean; HavePI: Boolean = True; PKIActive: Boolean = False); //kt //codex 11/28/26
 procedure CheckAuthForNVAMeds(var x: string);
 
 implementation
@@ -936,6 +937,7 @@ var
   i,j: Integer;
   temp,x: string;
   QOPiUnChk: boolean;
+  BrokerResults: TStringList; //kt //codex 11/28/26
   PKIEnviron: boolean;
 begin
   // clear controls?
@@ -946,7 +948,15 @@ begin
   with CtrlInits do
   begin
     // set up CtrlInits for orderable item
-    LoadOrderItem(OIForNVA(txtMed.Tag, FNonVADlg, IncludeOIPI, PKIEnviron));
+    //kt //codex 11/28/26 -- prior code below --
+    //kt //codex original --> LoadOrderItem(OIForNVA(txtMed.Tag, FNonVADlg, IncludeOIPI, PKIEnviron));
+    BrokerResults := TStringList.Create; //kt //codex 11/28/26 -- begin mod --
+    try
+      OIForNVA(BrokerResults, txtMed.Tag, FNonVADlg, IncludeOIPI, PKIEnviron);
+      LoadOrderItem(BrokerResults);
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/28/26 -- end mod --
     // set up lists & initial values based on orderable item
     SetControl(txtMed,       'Medication');
     if (self.MedName <> '') then
@@ -2319,18 +2329,40 @@ begin
   inherited;
 end;
 
-function OIForNVA(AnIEN: Integer; ForNonVAMed: Boolean; HavePI: Boolean; PKIActive: Boolean): TStrings;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> function OIForNVA(AnIEN: Integer; ForNonVAMed: Boolean; HavePI: Boolean; PKIActive: Boolean): TStrings;
+//kt //codex original --> var
+//kt //codex original -->   PtType: Char;
+//kt //codex original -->   NeedPI: Char;
+//kt //codex original -->   IsPKIActive: Char;
+//kt //codex original --> begin
+//kt //codex original -->   if HavePI then NeedPI := 'Y' else NeedPI := 'N';
+//kt //codex original -->   if ForNonVAMed then PtType := 'X' else PtType := 'O';
+//kt //codex original -->   if PKIActive then IsPKIActive := 'Y' else IsPKIActive := 'N';
+//kt //codex original -->   CallV('ORWDPS2 OISLCT', [AnIEN, PtType, Patient.DFN, NeedPI, IsPKIActive]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure OIForNVA(Dest: TStrings; AnIEN: Integer; ForNonVAMed, HavePI, PKIActive: Boolean); //kt //codex 11/28/26 -- begin mod --
 var
-  PtType: Char;
-  NeedPI: Char;
-  IsPKIActive: Char;
+  PtType, NeedPI, IsPKIActive: Char;
 begin
-  if HavePI then NeedPI := 'Y' else NeedPI := 'N';
-  if ForNonVAMed then PtType := 'X' else PtType := 'O';
-  if PKIActive then IsPKIActive := 'Y' else IsPKIActive := 'N';
-  CallV('ORWDPS2 OISLCT', [AnIEN, PtType, Patient.DFN, NeedPI, IsPKIActive]);
-  Result := RPCBrokerV.Results;
-end;
+  if HavePI then begin
+    NeedPI := 'Y';
+  end else begin
+    NeedPI := 'N';
+  end;
+  if ForNonVAMed then begin
+    PtType := 'X';
+  end else begin
+    PtType := 'O';
+  end;
+  if PKIActive then begin
+    IsPKIActive := 'Y';
+  end else begin
+    IsPKIActive := 'N';
+  end;
+  tCallV(Dest, 'ORWDPS2 OISLCT', [AnIEN, PtType, Patient.DFN, NeedPI, IsPKIActive]);
+end; //kt //codex 11/28/26 -- end mod --
 
 procedure CheckAuthForNVAMeds(var x: string);
 begin

@@ -71,14 +71,24 @@ end;
 
 procedure TfrmGraphOthers.cboOthersClick(Sender: TObject);
 begin
-  FastAssign(TestGroups(cboOthers.ItemIEN), lstViews.Items);
+  //kt //codex original --> FastAssign(TestGroups(cboOthers.ItemIEN), lstViews.Items);
+  TestGroups(lstViews.Items, cboOthers.ItemIEN); //kt //codex 11/27/26
 end;
 
 procedure TfrmGraphOthers.cboOthersNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   //cboOthers.ForDataUse(SubSetOfPersons(StartFrom, Direction));
-  cboOthers.ForDataUse(Users(StartFrom, Direction));
+  //kt //codex original --> cboOthers.ForDataUse(Users(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    Users(BrokerResults, StartFrom, Direction);
+    cboOthers.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmGraphOthers.FormShow(Sender: TObject);
@@ -89,8 +99,17 @@ begin
 end;
 
 procedure TfrmGraphOthers.lstViewsClick(Sender: TObject);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  AddTests(ATestGroup(lstViews.ItemIEN, cboOthers.ItemIEN));
+  //kt //codex original --> AddTests(ATestGroup(lstViews.ItemIEN, cboOthers.ItemIEN));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    ATestGroup(BrokerResults, lstViews.ItemIEN, cboOthers.ItemIEN);
+    AddTests(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmGraphOthers.AddTests(tests: TStrings);

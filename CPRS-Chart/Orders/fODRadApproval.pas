@@ -48,7 +48,8 @@ begin
       ClientWidth  := W; pnlBase.Width  := W;
       ClientHeight := H; pnlBase.Height := H;
       FChanged := False;
-      FastAssign(SubsetOfRadiologists, cboRadiologist.Items);
+      //kt //codex original --> FastAssign(SubsetOfRadiologists, cboRadiologist.Items);
+      SubsetOfRadiologists(cboRadiologist.Items); //kt //codex 11/27/26
       ShowModal;
       Radiologist := FRadiologist ;
     end; {with frmODRadApproval}

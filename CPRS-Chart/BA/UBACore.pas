@@ -4,7 +4,8 @@ unit UBACore;
 
 interface
 uses
-  Classes, ORNet, uConst, ORFn, Sysutils, Dialogs, Windows,Messages, UBAGlobals,Trpcb,
+  //kt //codex original --> Classes, ORNet, uConst, ORFn, Sysutils, Dialogs, Windows,Messages, UBAGlobals,Trpcb,
+  Classes, ORNet, uConst, ORFn, Sysutils, Dialogs, Windows,Messages, UBAGlobals, //kt //codex 11/28/26
   fFrame;
 
 function  rpcAddToPersonalDxList(UserDUZ:int64; DxCodes:TStringList):boolean;
@@ -15,7 +16,8 @@ function  rpcNonBillableOrders(pOrderList: TStringList): TStringList;
 function  rpcOrderRequiresDx(pList: TStringList):boolean;
 procedure rpcSetBillingAwareSwitch(encProvider: int64; pPatientDFN: string);
 procedure rpcGetProviderPatientDaysDx(ProviderIEN: string;PatientIEN: string);
-procedure rpcGetSC4Orders;    // returns Eligible Treatment Factors for a given patient
+//kt //codex original --> procedure rpcGetSC4Orders;    // returns Eligible Treatment Factors for a given patient
+procedure rpcGetSC4Orders(OrderIDs, Dest: TStrings);  // returns Eligible Treatment Factors for a given patient //kt //codex 11/28/26
 
 function  rpcTreatmentFactorsActive(pOrderID: string):boolean;
 procedure rpcBuildSCIEList(pOrderList: TList);
@@ -435,17 +437,20 @@ begin
   end;
 end;
 
-procedure rpcGetSC4Orders;
+//kt //codex original --> procedure rpcGetSC4Orders;
+procedure rpcGetSC4Orders(OrderIDs, Dest: TStrings); //kt //codex 11/28/26
 begin
 //  ****** RPC Logic returning SC/TF codes for COPAY  ********
 //     if (CIDC is ON) and (PatientInsured is True) then
 //        return SC/TF for OutPatient Meds, Labs, Prosthetics, Imaging.
 //     else
 //       return SC/TF for Outpatient Meds only. 
-   RPCBrokerV.Param[0].PType := literal;
-   RPCBrokerV.Param[0].Value := Patient.DFN;
-   RPCBrokerV.RemoteProcedure := 'ORWDBA1 SCLST';
-   CallBroker;
+   //kt //codex 11/28/26 -- prior code below --
+   //kt //codex original --> RPCBrokerV.Param[0].PType := literal;
+   //kt //codex original --> RPCBrokerV.Param[0].Value := Patient.DFN;
+   //kt //codex original --> RPCBrokerV.RemoteProcedure := 'ORWDBA1 SCLST';
+   //kt //codex original --> CallBroker;
+   tCallV(Dest, 'ORWDBA1 SCLST', [Patient.DFN, OrderIDs]); //kt //codex 11/28/26
 end;
 
 procedure rpcGetProviderPatientDaysDx(ProviderIEN: string;PatientIEN: string);

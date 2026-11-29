@@ -308,12 +308,32 @@ end;
 
 procedure TfrmEncounter.cboPtProviderNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
   case FFilter of
-    NPF_PROVIDER:  cboPtProvider.ForDataUse(SubSetOfProviders(StartFrom, Direction));
+    //kt //codex original --> NPF_PROVIDER:  cboPtProvider.ForDataUse(SubSetOfProviders(StartFrom, Direction));
+    NPF_PROVIDER: begin //kt //codex 11/27/26 -- begin mod --
+      BrokerResults := TStringList.Create;
+      try
+        SubSetOfProviders(StartFrom, Direction, BrokerResults);
+        cboPtProvider.ForDataUse(BrokerResults);
+      finally
+        BrokerResults.Free;
+      end;
+    end; //kt //codex 11/27/26 -- end mod --
 //    NPF_ENCOUNTER: cboPtProvider.ForDataUse(SubSetOfUsersWithClass(StartFrom, Direction, FloatToStr(FPCDate)));
-    else cboPtProvider.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+    //kt //codex original --> else cboPtProvider.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+    else begin //kt //codex 11/27/26 -- begin mod --
+      BrokerResults := TStringList.Create;
+      try
+        SubSetOfPersons(StartFrom, Direction, BrokerResults);
+        cboPtProvider.ForDataUse(BrokerResults);
+      finally
+        BrokerResults.Free;
+      end;
+    end; //kt //codex 11/27/26 -- end mod --
   end;
 end;
 
@@ -395,9 +415,18 @@ end;
 
 procedure TfrmEncounter.cboNewVisitNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  cboNewVisit.ForDataUse(SubSetOfNewLocs(StartFrom, Direction));
+  //kt //codex original --> cboNewVisit.ForDataUse(SubSetOfNewLocs(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfNewLocs(StartFrom, Direction, BrokerResults);
+    cboNewVisit.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmEncounter.cmdDateRangeClick(Sender: TObject);

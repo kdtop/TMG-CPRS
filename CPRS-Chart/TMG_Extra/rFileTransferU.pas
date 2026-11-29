@@ -124,9 +124,12 @@ begin
   LocalBrokerResults := TStringList.Create;
   OutFile := nil;
   try
-    CallV(RPCName, [FPath,FName]);
-    RefreshCountdown := RefreshInterval;
-    LocalBrokerResults.Assign(RPCBrokerV.Results);
+    //kt //codex 11/27/26 -- prior code below --
+    //kt //codex original -->     CallV(RPCName, [FPath,FName]);
+    //kt //codex original -->     RefreshCountdown := RefreshInterval;
+    //kt //codex original -->     LocalBrokerResults.Assign(RPCBrokerV.Results);
+    tCallV(LocalBrokerResults, RPCName, [FPath, FName]); //kt //codex 11/27/26 -- begin mod --
+    RefreshCountdown := RefreshInterval; //kt //codex 11/27/26 -- end mod --
     //Note:LocalBrokerResults[0]=1 if successful load, =0 if failure
     if LocalBrokerResults.Count=0 then LocalBrokerResults.Add('-1^Unknown download error.');
     BrokerResult := LocalBrokerResults[0];
@@ -191,7 +194,8 @@ var
   DropboxFile : string;
   DownloadFileSize : Integer;
   LastLocalFileSize, LocalFileSize    : integer;
-  bResult          : boolean;
+  //kt //codex original --> bResult          : boolean;
+  BrokerReply: string; //kt //codex 11/27/26
   TimeoutTime      : integer;
   Abort            : boolean;
 const
@@ -203,24 +207,35 @@ begin
   Abort := False;
   Result := drFailure;  //default to failure
   ErrMsg := '';
-  CallV('TMG DOWNLOAD FILE DROPBOX', [FPath,FName]);  //Move file into dropbox.
-  if RPCBrokerV.Results.Count > 0 then begin
-    bResult := (Piece(RPCBrokerV.Results[0],'^',1)='1');  //1=success, 0=failure
-    if bResult = false then begin
-      ErrMsg := Piece(RPCBrokerV.Results[0],'^',2);
-      exit;
-    end;
-  end else begin
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('TMG DOWNLOAD FILE DROPBOX', [FPath,FName]);  //Move file into dropbox.
+  //kt //codex original -->   if RPCBrokerV.Results.Count > 0 then begin
+  //kt //codex original -->     bResult := (Piece(RPCBrokerV.Results[0],'^',1)='1');  //1=success, 0=failure
+  //kt //codex original -->     if bResult = false then begin
+  //kt //codex original -->       ErrMsg := Piece(RPCBrokerV.Results[0],'^',2);
+  //kt //codex original -->       exit;
+  //kt //codex original -->     end;
+  //kt //codex original -->   end else begin
+  //kt //codex original -->     ErrMsg := 'Error communicating with server to retrieve image.';
+  //kt //codex original -->     exit;
+  //kt //codex original -->   end;
+  BrokerReply := sCallV('TMG DOWNLOAD FILE DROPBOX', [FPath, FName]); //kt //codex 11/27/26 -- begin mod --
+  if BrokerReply = '' then begin
     ErrMsg := 'Error communicating with server to retrieve image.';
-    exit;
+    Exit;
   end;
+  if Piece(BrokerReply, U, 1) <> '1' then begin
+    ErrMsg := Piece(BrokerReply, U, 2);
+    Exit;
+  end; //kt //codex 11/27/26 -- end mod --
   if not DirectoryExists(DropboxDir) then begin
     ErrMsg := 'Invalid Dropbox Directory. Please check your settings and try again.';
     exit;
   end;
   DropboxFile := ExcludeTrailingBackslash(DropboxDir) + '\' + FName;
   TimeoutTime := MaxTimeoutTime;
-  DownloadFileSize := StrToInt(Piece(RPCBrokerV.Results[0],'^',3));  //Piece 3 = file size
+  //kt //codex original --> DownloadFileSize := StrToInt(Piece(RPCBrokerV.Results[0],'^',3));  //Piece 3 = file size
+  DownloadFileSize := StrToInt(Piece(BrokerReply, U, 3)); //kt //codex 11/27/26
   LastLocalFileSize := 0;
   repeat
     sleep(SleepPerCycle);
@@ -269,6 +284,7 @@ var
   OneLine                       : AnsiString; //kt //codex 7/30/26
   RPCResult                     : string;
   Abort                         : boolean;
+  UploadParam: TParamRecord; //kt //codex 11/27/26
 
 begin
   result := false;  //default of failure
@@ -285,66 +301,119 @@ begin
     exit;
   end;
 
-  Abort := false;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   Abort := false;
+  //
+  //kt //codex original -->   RPCBrokerV.remoteprocedure := 'TMG UPLOAD FILE';
+  //kt //codex original -->   RPCBrokerV.ClearParameters := true;
+  //kt //codex original -->   RPCBrokerV.Param[0].PType := literal;
+  //kt //codex original -->   RPCBrokerV.Param[0].Value := FPath;
+  //kt //codex original -->   RPCBrokerV.Param[1].PType := literal;
+  //kt //codex original -->   RPCBrokerV.Param[1].Value := FName;
+  //kt //codex original -->   RPCBrokerV.Param[2].PType := literal;
+  //kt //codex original -->   RPCBrokerV.Param[2].Value := '';
+  //
+  //kt //codex original -->   RPCBrokerV.Param[3].PType := list;
+  //kt //codex original -->   ParamIndex := 0;
+  //kt //codex original -->   totalReadCount := 0;
+  //kt //codex original -->   RefreshCountdown := RefreshInterval;
+  //kt //codex original -->   repeat
+  //kt //codex original -->     ReadCount := InFile.Read(Buffer,BlockSize);
+  //kt //codex original -->     LocalOutFile.Write(Buffer,ReadCount); //for local copy
+  //kt //codex original -->     totalReadCount := totalReadCount + ReadCount;
+  //kt //codex original -->     OneLine := '';
+  //kt //codex original -->     if ReadCount > 0 then begin
+  //kt //codex original -->       SetLength(OneLine,ReadCount);
+  //kt //codex original -->       for j := 1 to ReadCount do OneLine[j] := AnsiChar(Buffer[j-1]); //kt //codex 7/30/26
+  //kt //codex original -->       RPCBrokerV.Param[3].Mult[IntToStr(ParamIndex)] := Encode64(OneLine);
+  //kt //codex original -->       Inc(ParamIndex);
+  //
+  //kt //codex original -->       Dec(RefreshCountdown);
+  //kt //codex original -->       if RefreshCountdown < 1 then begin
+  //kt //codex original -->         RefreshCountdown := RefreshInterval;
+  //kt //codex original -->         //Note: I could probably cut progress updates out.  Most of the delay occurs during
+  //kt //codex original -->         // the RPC call, and I can't make a progress bar change during that without changing the RPC broker...
+  //kt //codex original -->         if assigned(ProgressCallback) then begin
+  //kt //codex original -->           if not ProgressCallback(totalReadCount, LocalFileSize, 'Prepping for upload') then begin
+  //kt //codex original -->              Abort := true;
+  //kt //codex original -->              break;
+  //kt //codex original -->           end;
+  //kt //codex original -->         end;
+  //kt //codex original -->       end;
+  //kt //codex original -->     end;
+  //kt //codex original -->   until (ReadCount < BlockSize);
+  //
+  //kt //codex original -->   if assigned(ProgressCallback) then begin
+  //kt //codex original -->     if not ProgressCallback(totalReadCount, LocalFileSize, 'Uploading file.') then begin
+  //kt //codex original -->       Abort := true;
+  //kt //codex original -->     end;
+  //kt //codex original -->   end;
+  //
+  //kt //codex original -->   if not Abort then begin
+  //kt //codex original -->     CallBroker;  //<-- most time will be spent here....
+  //kt //codex original -->     if RPCBrokerV.Results.Count > 0 then begin
+  //kt //codex original -->       RPCResult := RPCBrokerV.Results[0];
+  //kt //codex original -->     end else RPCResult := '';
+  //kt //codex original -->     result := (Piece(RPCResult,'^',1)='1');
+  //kt //codex original -->     if (result=false) then begin
+  //kt //codex original -->       ErrMsg := 'Error uploading file.' + #13 + Piece(RPCResult,'^',2);
+  //kt //codex original -->     end;
+  //kt //codex original -->   end;
+  //
+  //kt //codex original -->   InFile.Free;
+  //kt //codex original -->   LocalOutFile.Free;
+  UploadParam := nil; //kt //codex 11/27/26 -- begin mod --
+  try
+    Abort := False;
+    // The server decodes the list starting at subscript 0.
+    UploadParam := TParamRecord.Create(nil);
+    UploadParam.PType := list;
+    ParamIndex := 0;
+    TotalReadCount := 0;
+    RefreshCountdown := RefreshInterval;
+    repeat
+      ReadCount := InFile.Read(Buffer, BlockSize);
+      LocalOutFile.Write(Buffer, ReadCount);
+      Inc(TotalReadCount, ReadCount);
+      if ReadCount > 0 then begin
+        SetLength(OneLine, ReadCount);
+        for j := 1 to ReadCount do begin
+          OneLine[j] := AnsiChar(Buffer[j-1]);
+        end;
+        UploadParam.Mult[IntToStr(ParamIndex)] := Encode64(OneLine);
+        Inc(ParamIndex);
 
-  RPCBrokerV.remoteprocedure := 'TMG UPLOAD FILE';
-  RPCBrokerV.ClearParameters := true;
-  RPCBrokerV.Param[0].PType := literal;
-  RPCBrokerV.Param[0].Value := FPath;
-  RPCBrokerV.Param[1].PType := literal;
-  RPCBrokerV.Param[1].Value := FName;
-  RPCBrokerV.Param[2].PType := literal;
-  RPCBrokerV.Param[2].Value := '';
-
-  RPCBrokerV.Param[3].PType := list;
-  ParamIndex := 0;
-  totalReadCount := 0;
-  RefreshCountdown := RefreshInterval;
-  repeat
-    ReadCount := InFile.Read(Buffer,BlockSize);
-    LocalOutFile.Write(Buffer,ReadCount); //for local copy
-    totalReadCount := totalReadCount + ReadCount;
-    OneLine := '';
-    if ReadCount > 0 then begin
-      SetLength(OneLine,ReadCount);
-      for j := 1 to ReadCount do OneLine[j] := AnsiChar(Buffer[j-1]); //kt //codex 7/30/26
-      RPCBrokerV.Param[3].Mult[IntToStr(ParamIndex)] := Encode64(OneLine);
-      Inc(ParamIndex);
-
-      Dec(RefreshCountdown);
-      if RefreshCountdown < 1 then begin
-        RefreshCountdown := RefreshInterval;
-        //Note: I could probably cut progress updates out.  Most of the delay occurs during
-        // the RPC call, and I can't make a progress bar change during that without changing the RPC broker...
-        if assigned(ProgressCallback) then begin
-          if not ProgressCallback(totalReadCount, LocalFileSize, 'Prepping for upload') then begin
-             Abort := true;
-             break;
+        Dec(RefreshCountdown);
+        if RefreshCountdown < 1 then begin
+          RefreshCountdown := RefreshInterval;
+          if Assigned(ProgressCallback) then begin
+            if not ProgressCallback(TotalReadCount, LocalFileSize, 'Prepping for upload') then begin
+              Abort := True;
+              Break;
+            end;
           end;
         end;
       end;
-    end;
-  until (ReadCount < BlockSize);
+    until ReadCount < BlockSize;
 
-  if assigned(ProgressCallback) then begin
-    if not ProgressCallback(totalReadCount, LocalFileSize, 'Uploading file.') then begin
-      Abort := true;
+    if Assigned(ProgressCallback) then begin
+      if not ProgressCallback(TotalReadCount, LocalFileSize, 'Uploading file.') then begin
+        Abort := True;
+      end;
     end;
-  end;
 
-  if not Abort then begin
-    CallBroker;  //<-- most time will be spent here....
-    if RPCBrokerV.Results.Count > 0 then begin
-      RPCResult := RPCBrokerV.Results[0];
-    end else RPCResult := '';
-    result := (Piece(RPCResult,'^',1)='1');
-    if (result=false) then begin
-      ErrMsg := 'Error uploading file.' + #13 + Piece(RPCResult,'^',2);
+    if not Abort then begin
+      RPCResult := sCallV('TMG UPLOAD FILE', [FPath, FName, '', UploadParam]);
+      Result := Piece(RPCResult, U, 1) = '1';
+      if not Result then begin
+        ErrMsg := 'Error uploading file.' + #13 + Piece(RPCResult, U, 2);
+      end;
     end;
-  end;
-
-  InFile.Free;
-  LocalOutFile.Free;
+  finally
+    UploadParam.Free;
+    LocalOutFile.Free;
+    InFile.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 
@@ -360,10 +429,12 @@ begin
     ErrMsg :='Dropbox file transfer failed.  Code='+InttoStr(GetLastError);
     exit;
   end;
-  CallV('TMG UPLOAD FILE DROPBOX', [FPath,FName]);     //Move file into dropbox.
-  if RPCBrokerV.Results.Count>0 then begin
-    Result := (Piece(RPCBrokerV.Results[0],'^',1)='1');  //1=success, 0=failure
-  end else Result := false;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original --> CallV('TMG UPLOAD FILE DROPBOX', [FPath,FName]);     //Move file into dropbox.
+  //kt //codex original --> if RPCBrokerV.Results.Count>0 then begin
+  //kt //codex original -->   Result := (Piece(RPCBrokerV.Results[0],'^',1)='1');  //1=success, 0=failure
+  //kt //codex original --> end else Result := false;
+  Result := Piece(sCallV('TMG UPLOAD FILE DROPBOX', [FPath, FName]), U, 1) = '1'; //kt //codex 11/27/26
 end;
 
 

@@ -101,12 +101,26 @@ begin
   Result := StrToIntDef(sCallV('ORWDHTM GETIEN', [AnID]), 0);
 end;
 
-function GetHTMLText(AnIEN: Integer): string;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> function GetHTMLText(AnIEN: Integer): string;
+//kt //codex original --> {return HTML text from 101.14 given IEN}
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWDHTM HTML', [AnIEN, Patient.DFN]);
+//kt //codex original -->   Result := RPCBrokerV.Results.Text;
+//kt //codex original --> end;
+function GetHTMLText(AnIEN: Integer): string; //kt //codex 11/28/26 -- begin mod --
 {return HTML text from 101.14 given IEN}
+var
+  BrokerResults: TStringList;
 begin
-  CallV('ORWDHTM HTML', [AnIEN, Patient.DFN]);
-  Result := RPCBrokerV.Results.Text;
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWDHTM HTML', [AnIEN, Patient.DFN]);
+    Result := BrokerResults.Text;
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/28/26 -- end mod --
 
 function GetURLforDialog(AnIEN: Integer): string;
 begin
@@ -114,52 +128,103 @@ begin
   if Result = '' then Result := 'about:URL not found';
 end;
 
-procedure NameValueToViewList(Src, Dest: TStringList);
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> procedure NameValueToViewList(Src, Dest: TStringList);
+//kt //codex original --> { xform name<TAB>value into DlgIEN^DlgType^DisplayName list }
+//kt //codex original --> var
+//kt //codex original -->   i: Integer;
+//kt //codex original -->   Subs: string;
+//kt //codex original --> begin
+//kt //codex original -->   RPCBrokerV.ClearParameters := True;
+//kt //codex original -->   RPCBrokerV.RemoteProcedure := 'ORWDHTM NV2DNM';
+//kt //codex original -->   RPCBrokerV.Param[0].PType := list;
+//kt //codex original -->   for i := 0 to Pred(Src.Count) do
+//kt //codex original -->   begin
+//kt //codex original -->     Subs := IntToStr(Succ(i));
+//kt //codex original -->     RPCBrokerV.Param[0].Mult[Subs] := Copy(Src[i], 1, 245);
+//kt //codex original -->   end; {for i}
+//kt //codex original -->   CallBroker;
+//kt //codex original -->   FastAssign(RPCBrokerV.Results, Dest);
+//kt //codex original --> end;
+procedure NameValueToViewList(Src, Dest: TStringList); //kt //codex 11/28/26 -- begin mod --
 { xform name<TAB>value into DlgIEN^DlgType^DisplayName list }
 var
   i: Integer;
-  Subs: string;
+  NameValues: TStringList;
 begin
-  RPCBrokerV.ClearParameters := True;
-  RPCBrokerV.RemoteProcedure := 'ORWDHTM NV2DNM';
-  RPCBrokerV.Param[0].PType := list;
-  for i := 0 to Pred(Src.Count) do
-  begin
-    Subs := IntToStr(Succ(i));
-    RPCBrokerV.Param[0].Mult[Subs] := Copy(Src[i], 1, 245);
-  end; {for i}
-  CallBroker;
-  FastAssign(RPCBrokerV.Results, Dest);
-end;
+  NameValues := TStringList.Create;
+  try
+    for i := 0 to Src.Count - 1 do begin
+      NameValues.Add(Copy(Src[i], 1, 245));
+    end;
+    tCallV(Dest, 'ORWDHTM NV2DNM', [NameValues]);
+  finally
+    NameValues.Free;
+  end;
+end; //kt //codex 11/28/26 -- end mod --
 
-procedure NameValueToOrderSet(Src, Dest: TStringList);
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> procedure NameValueToOrderSet(Src, Dest: TStringList);
+//kt //codex original --> { xform name<TAB>value into DlgIEN^DlgType^DisplayName list }
+//kt //codex original --> var
+//kt //codex original -->   i, j: Integer;
+//kt //codex original -->   Subs: string;
+//kt //codex original -->   WPText: TStringList;
+//kt //codex original --> begin
+//kt //codex original -->   RPCBrokerV.ClearParameters := True;
+//kt //codex original -->   RPCBrokerV.RemoteProcedure := 'ORWDHTM NV2SET';
+//kt //codex original -->   RPCBrokerV.Param[0].PType := list;
+//kt //codex original -->   WPText := TStringList.Create;
+//kt //codex original -->   for i := 0 to Pred(Src.Count) do
+//kt //codex original -->   begin
+//kt //codex original -->     WPText.Clear;
+//kt //codex original -->     WPText.Text := Copy(Src[i], Pos(TAB, Src[i]) + 1, Length(Src[i]));
+//kt //codex original -->     Subs := IntToStr(Succ(i));
+//kt //codex original -->     if WPText.Count = 1 then RPCBrokerV.Param[0].Mult[Subs] := Src[i] else
+//kt //codex original -->     begin
+//kt //codex original -->       RPCBrokerV.Param[0].Mult['"WP",' + Subs] :=
+//kt //codex original -->         Piece(Src[i], TAB, 1) + TAB + 'NMVAL("WP",' + Subs + ')';
+//kt //codex original -->       for j := 0 to Pred(WPText.Count) do
+//kt //codex original -->         RPCBrokerV.Param[0].Mult['"WP",' + Subs + ',' + IntToStr(Succ(j)) + ',0'] := WPText[j];
+//kt //codex original -->     end; {if WPText}
+//kt //codex original -->   end; {for i}
+//kt //codex original -->   CallBroker;
+//kt //codex original -->   WPText.Free;
+//kt //codex original -->   FastAssign(RPCBrokerV.Results, Dest);
+//kt //codex original --> end;
+procedure NameValueToOrderSet(Src, Dest: TStringList); //kt //codex 11/28/26 -- begin mod --
 { xform name<TAB>value into DlgIEN^DlgType^DisplayName list }
 var
   i, j: Integer;
   Subs: string;
+  NameValues: TParamRecord;
   WPText: TStringList;
 begin
-  RPCBrokerV.ClearParameters := True;
-  RPCBrokerV.RemoteProcedure := 'ORWDHTM NV2SET';
-  RPCBrokerV.Param[0].PType := list;
-  WPText := TStringList.Create;
-  for i := 0 to Pred(Src.Count) do
-  begin
-    WPText.Clear;
-    WPText.Text := Copy(Src[i], Pos(TAB, Src[i]) + 1, Length(Src[i]));
-    Subs := IntToStr(Succ(i));
-    if WPText.Count = 1 then RPCBrokerV.Param[0].Mult[Subs] := Src[i] else
-    begin
-      RPCBrokerV.Param[0].Mult['"WP",' + Subs] :=
-        Piece(Src[i], TAB, 1) + TAB + 'NMVAL("WP",' + Subs + ')';
-      for j := 0 to Pred(WPText.Count) do
-        RPCBrokerV.Param[0].Mult['"WP",' + Subs + ',' + IntToStr(Succ(j)) + ',0'] := WPText[j];
-    end; {if WPText}
-  end; {for i}
-  CallBroker;
-  WPText.Free;
-  FastAssign(RPCBrokerV.Results, Dest);
-end;
+  NameValues := TParamRecord.Create(nil);
+  WPText := nil;
+  try
+    NameValues.PType := list;
+    WPText := TStringList.Create;
+    for i := 0 to Src.Count - 1 do begin
+      WPText.Clear;
+      WPText.Text := Copy(Src[i], Pos(TAB, Src[i]) + 1, Length(Src[i]));
+      Subs := IntToStr(Succ(i));
+      if WPText.Count = 1 then begin
+        NameValues.Mult[Subs] := Src[i];
+      end else begin
+        NameValues.Mult['"WP",' + Subs] :=
+          Piece(Src[i], TAB, 1) + TAB + 'NMVAL("WP",' + Subs + ')';
+        for j := 0 to WPText.Count - 1 do begin
+          NameValues.Mult['"WP",' + Subs + ',' + IntToStr(Succ(j)) + ',0'] := WPText[j];
+        end;
+      end;
+    end;
+    tCallV(Dest, 'ORWDHTM NV2SET', [NameValues]);
+  finally
+    WPText.Free;
+    NameValues.Free;
+  end;
+end; //kt //codex 11/28/26 -- end mod --
 
 { general procedures }
 

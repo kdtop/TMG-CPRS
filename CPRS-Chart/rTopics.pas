@@ -501,33 +501,61 @@ function TopicCommand(Dest: TStrings;   //Output object
                       SDT: TFMDateTime = 0;       //Start and end dates, for command.
                       EDT: TFMDateTime = 9999999  //Start and end dates, for command.
                      ) : string;
-  var Params : string;
-      //kt //codex original --> EmptyDataSL: TStringList;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var Params : string;
+//kt //codex original --> //kt //codex original --> EmptyDataSL: TStringList;
+//kt //codex original --> begin
+//kt //codex original --> Result := '-1^Unknown Error';
+//kt //codex original --> if not Assigned(Dest) then exit;
+//kt //codex original --> Params := Cmd + ':' + Data;
+//kt //codex original --> if assigned(DataSL) then begin
+//kt //codex original --> //kt //codex original --> Result := sCallV('TMG RPC THREAD/TOPIC CMD', [DFN, Params, SDT, EDT, DataSL]);
+//kt //codex original --> //kt //codex original --> Result := sCallV('TMG RPC THREAD/TOPIC CMD', [DFN, Params, SDT, EDT, DataSL, User.DUZ]);
+//kt //codex original --> Result := sCallV('TMG RPC THREAD/TOPIC CMD', [DFN, User.DUZ, Params, SDT, EDT, DataSL]); //kt //codex 10/25/26
+//kt //codex original --> end else begin
+//kt //codex original --> //kt //codex original --> EmptyDataSL := TStringList.Create;
+//kt //codex original --> //kt //codex original --> try
+//kt //codex original --> //kt //codex original --> Result := sCallV('TMG RPC THREAD/TOPIC CMD', [DFN, Params, SDT, EDT, EmptyDataSL, User.DUZ]);
+//kt //codex original --> //kt //codex original --> finally
+//kt //codex original --> //kt //codex original --> EmptyDataSL.Free;
+//kt //codex original --> //kt //codex original --> end;
+//kt //codex original --> //kt //codex original --> Result := sCallV('TMG RPC THREAD/TOPIC CMD', [DFN, Params, SDT, EDT]);
+//kt //codex original --> Result := sCallV('TMG RPC THREAD/TOPIC CMD', [DFN, User.DUZ, Params, SDT, EDT]); //kt //codex 10/25/26
+//kt //codex original --> end;
+//kt //codex original --> if Result = '1^OK' then begin
+//kt //codex original --> if RPCBrokerV.Results.Count > 0 then RPCBrokerV.Results.Delete(0);
+//kt //codex original --> end;
+//kt //codex original --> Dest.Assign(RPCBrokerV.Results);
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  Params: string;
+  BrokerResults: TStringList;
 begin
   Result := '-1^Unknown Error';
-  if not Assigned(Dest) then exit;
+  if not Assigned(Dest) then begin
+    Exit;
+  end;
   Params := Cmd + ':' + Data;
-  if assigned(DataSL) then begin
-    //kt //codex original --> Result := sCallV('TMG RPC THREAD/TOPIC CMD', [DFN, Params, SDT, EDT, DataSL]);
-    //kt //codex original --> Result := sCallV('TMG RPC THREAD/TOPIC CMD', [DFN, Params, SDT, EDT, DataSL, User.DUZ]);
-    Result := sCallV('TMG RPC THREAD/TOPIC CMD', [DFN, User.DUZ, Params, SDT, EDT, DataSL]); //kt //codex 10/25/26
-  end else begin
-    //kt //codex original --> EmptyDataSL := TStringList.Create;
-    //kt //codex original --> try
-    //kt //codex original --> Result := sCallV('TMG RPC THREAD/TOPIC CMD', [DFN, Params, SDT, EDT, EmptyDataSL, User.DUZ]);
-    //kt //codex original --> finally
-    //kt //codex original --> EmptyDataSL.Free;
-    //kt //codex original --> end;
-    //kt //codex original --> Result := sCallV('TMG RPC THREAD/TOPIC CMD', [DFN, Params, SDT, EDT]);
-    Result := sCallV('TMG RPC THREAD/TOPIC CMD', [DFN, User.DUZ, Params, SDT, EDT]); //kt //codex 10/25/26
+  BrokerResults := TStringList.Create;
+  try
+    if Assigned(DataSL) then begin
+      tCallV(BrokerResults, 'TMG RPC THREAD/TOPIC CMD', [DFN, User.DUZ, Params, SDT, EDT, DataSL]);
+    end else begin
+      tCallV(BrokerResults, 'TMG RPC THREAD/TOPIC CMD', [DFN, User.DUZ, Params, SDT, EDT]);
+    end;
+    if BrokerResults.Count > 0 then begin
+      Result := BrokerResults[0];
+    end else begin
+      Result := '';
+    end;
+    if (Result = '1^OK') and (BrokerResults.Count > 0) then begin
+      BrokerResults.Delete(0);
+    end;
+    Dest.Assign(BrokerResults);
+  finally
+    BrokerResults.Free;
   end;
-  if Result = '1^OK' then begin
-    if RPCBrokerV.Results.Count > 0 then RPCBrokerV.Results.Delete(0);
-  end;
-  Dest.Assign(RPCBrokerV.Results);
-
-end;
-
+end; //kt //codex 11/27/26 -- end mod --
 
 
 end.

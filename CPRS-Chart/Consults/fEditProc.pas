@@ -181,7 +181,8 @@ begin
   if FChanging then exit;
   FChanging := True;
   Defaults := TStringList.Create;
-  FastAssign(ODForProcedures, Defaults);
+  //kt //codex original --> FastAssign(ODForProcedures, Defaults);
+  ODForProcedures(Defaults); //kt //codex 11/27/26
   FLastProcID := '';
   cboProc.InitLongList(OldRec.ConsultProcName) ;
   cboProc.SelectByIEN(OldRec.OrderableItem);
@@ -268,9 +269,18 @@ end;
 
 procedure TfrmEditProc.txtAttnNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  txtAttn.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> txtAttn.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    txtAttn.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmEditProc.calEarliestExit(Sender: TObject);
@@ -289,9 +299,18 @@ end;
 
 procedure TfrmEditProc.cboProcNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  cboProc.ForDataUse(SubSetOfProcedures(StartFrom, Direction));
+  //kt //codex original --> cboProc.ForDataUse(SubSetOfProcedures(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfProcedures(StartFrom, Direction, BrokerResults);
+    cboProc.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmEditProc.radInpatientClick(Sender: TObject);
@@ -502,7 +521,8 @@ begin
     with cboService do
       begin
         Clear;
-        FastAssign(GetProcedureServices(cboProc.ItemIEN), cboService.Items);
+        //kt //codex original --> FastAssign(GetProcedureServices(cboProc.ItemIEN), cboService.Items);
+        GetProcedureServices(cboProc.ItemIEN, cboService.Items); //kt //codex 11/27/26
         if Items.Count > 0 then
           begin
             ItemIndex := 0 ;

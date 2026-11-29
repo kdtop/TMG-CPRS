@@ -150,10 +150,14 @@ procedure ListDateRangeClinic(Dest: TStrings);
 function ExternalName(IEN: Int64; FileNumber: Double): string;
 function PersonHasKey(APerson: Int64; const AKey: string): Boolean;
 function GlobalRefForFile(const FileID: string): string;
-function SubsetOfGeneric(const StartFrom: string; Direction: Integer; const GlobalRef: string): TStrings;
-function SubsetOfDevices(const StartFrom: string; Direction: Integer): TStrings;
-function SubSetOfPersons(const StartFrom: string; Direction: Integer): TStrings;
-function SubSetOfActiveAndInactivePersons(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> function SubsetOfGeneric(const StartFrom: string; Direction: Integer; const GlobalRef: string): TStrings;
+procedure SubsetOfGeneric(const StartFrom: string; Direction: Integer; const GlobalRef: string; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function SubsetOfDevices(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubsetOfDevices(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function SubSetOfPersons(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfPersons(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function SubSetOfActiveAndInactivePersons(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfActiveAndInactivePersons(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
 function GetDefaultPrinter(DUZ: Int64; Location: integer): string;
 
 { User specific calls }
@@ -179,7 +183,8 @@ procedure UpdateExpiringFlaggedOIAlerts(PatientDFN: string; FollowUp: integer);
 procedure AutoUnflagAlertedOrders(PatientDFN, XQAID: string);
 procedure UpdateUnverifiedMedAlerts(PatientDFN: string);
 procedure UpdateUnverifiedOrderAlerts(PatientDFN: string);
-function GetNotificationFollowUpText(PatientDFN: string; Notification: integer; XQADATA: string): TStrings;
+//kt //codex original --> function GetNotificationFollowUpText(PatientDFN: string; Notification: integer; XQADATA: string): TStrings;
+procedure GetNotificationFollowUpText(PatientDFN: string; Notification: integer; XQADATA: string; Dest: TStrings); //kt //codex 11/27/26
 procedure ForwardAlert(XQAID: string; Recip: string; FWDtype: string; Comment: string);
 procedure RenewAlert(XQAID: string);
 function GetSortMethod: string;
@@ -195,12 +200,15 @@ procedure ListSpecialtyAll(Dest: TStrings);
 procedure ListTeamAll(Dest: TStrings);
 procedure ListWardAll(Dest: TStrings);
 procedure ListProviderTop(Dest: TStrings);
-function SubSetOfProviders(const StartFrom: string; Direction: Integer): TStrings;
-function SubSetOfCosigners(const StartFrom: string; Direction: Integer; Date: TFMDateTime;
-  ATitle: integer; ADocType: integer): TStrings;
+//kt //codex original --> function SubSetOfProviders(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfProviders(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function SubSetOfCosigners(const StartFrom: string; Direction: Integer; Date: TFMDateTime;
+//kt //codex original -->   ATitle: integer; ADocType: integer): TStrings;
+procedure SubSetOfCosigners(const StartFrom: string; Direction: Integer; Date: TFMDateTime; ATitle, ADocType: Integer; Dest: TStrings); //kt //codex 11/27/26
 procedure ListClinicTop(Dest: TStrings);
 procedure SubSetOfTMGProviders(Dest: TStrings);  //ELH ADDED
-function SubSetOfClinics(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> function SubSetOfClinics(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfClinics(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
 function GetDfltSort: string;
 procedure ResetDfltSort;
 procedure ListPtByDflt(Dest: TStrings);
@@ -217,10 +225,12 @@ procedure ListPtByRPLFullSSN(Dest: TStrings; const FullSSN: string);
 procedure ListPtTop(Dest: TStrings);
 procedure ListPtByHx (Dest: Tstrings; Mode : Int64; FirstDt, LastDt: string);  //kt added 11/11/13
 //ORIGINAL LINE function SubSetOfPatients(const StartFrom: string; Direction: Integer): TStrings;
-function SubSetOfPatients(const StartFrom: string; Direction: Integer; IgnoreInactivePats:String='0'): TStrings;
+//kt //codex original --> function SubSetOfPatients(const StartFrom: string; Direction: Integer; IgnoreInactivePats:String='0'): TStrings;
+procedure SubSetOfPatients(const StartFrom: string; Direction: Integer; Dest: TStrings; IgnoreInactivePats: string = '0'); //kt //codex 11/27/26
 function DfltDateRangeClinic: string;
 function MakeRPLPtList(RPLList: string): string;
-function ReadRPLPtList(RPLJobNumber: string; const StartFrom: string; Direction: Integer) : TStrings;
+//kt //codex original --> function ReadRPLPtList(RPLJobNumber: string; const StartFrom: string; Direction: Integer) : TStrings;
+procedure ReadRPLPtList(RPLJobNumber: string; const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
 procedure KillRPLPtList(RPLJobNumber: string);
 
 // VWPT ADDITIONS FOR ENHANCED PATIENT LOOKUP
@@ -258,11 +268,16 @@ procedure ListVisitsAll(Dest: TStrings; const DFN: string; From: TFMDateTime = 0
                                                          Thru: TFMDateTime = 0);   //TMG  5/26/22
 procedure ListSequelApptsAll(Dest: TStrings; const DFN: string; From: TFMDateTime = 0;
                                                          Thru: TFMDateTime = 0);   //TMG  5/26/22
-function SubSetOfLocations(const StartFrom: string; Direction: Integer): TStrings;
-function SubSetOfNewLocs(const StartFrom: string; Direction: Integer): TStrings;
-function SubSetOfInpatientLocations(const StartFrom: string; Direction: Integer): TStrings;
-function SubSetOfProvWithClass(const StartFrom: string; Direction: Integer; DateTime: string): TStrings;
-function SubSetOfUsersWithClass(const StartFrom: string; Direction: Integer; DateTime: string): TStrings;
+//kt //codex original --> function SubSetOfLocations(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfLocations(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function SubSetOfNewLocs(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfNewLocs(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function SubSetOfInpatientLocations(const StartFrom: string; Direction: Integer): TStrings;
+procedure SubSetOfInpatientLocations(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function SubSetOfProvWithClass(const StartFrom: string; Direction: Integer; DateTime: string): TStrings;
+procedure SubSetOfProvWithClass(const StartFrom: string; Direction: Integer; DateTime: string; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function SubSetOfUsersWithClass(const StartFrom: string; Direction: Integer; DateTime: string): TStrings;
+procedure SubSetOfUsersWithClass(const StartFrom: string; Direction: Integer; DateTime: string; Dest: TStrings); //kt //codex 11/27/26
 
 { Remote Data Access calls }
 function HasRemoteData(const DFN: string; var ALocations: TStringList): Boolean;
@@ -384,8 +399,9 @@ end;
 procedure ListDateRangeClinic(Dest: TStrings);
 { returns date ranges for displaying clinic appointments in patient lookup }
 begin
-  CallV('ORWPT CLINRNG', [nil]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWPT CLINRNG', [nil]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWPT CLINRNG', [nil]); //kt //codex 11/27/26
 end;
 
 function DfltDateRangeClinic;
@@ -412,28 +428,43 @@ begin
   Result := sCallV('ORWU GBLREF', [FileID]);
 end;
 
-function SubsetOfGeneric(const StartFrom: string; Direction: Integer; const GlobalRef: string): TStrings;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubsetOfGeneric(const StartFrom: string; Direction: Integer; const GlobalRef: string): TStrings;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWU GENERIC', [StartFrom, Direction, GlobalRef]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubsetOfGeneric(const StartFrom: string; Direction: Integer; const GlobalRef: string; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORWU GENERIC', [StartFrom, Direction, GlobalRef]);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORWU GENERIC', [StartFrom, Direction, GlobalRef]);
+end; //kt //codex 11/27/26 -- end mod --
 
-function SubsetOfDevices(const StartFrom: string; Direction: Integer): TStrings;
-{ returns a pointer to a list of devices (for use in a long list box) -  The return value is
-  a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubsetOfDevices(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> { returns a pointer to a list of devices (for use in a long list box) -  The return value is
+//kt //codex original -->   a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWU DEVICE', [StartFrom, Direction]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubsetOfDevices(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORWU DEVICE', [StartFrom, Direction]);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORWU DEVICE', [StartFrom, Direction]);
+end; //kt //codex 11/27/26 -- end mod --
 
-function SubSetOfPersons(const StartFrom: string; Direction: Integer): TStrings;
-{ returns a pointer to a list of persons (for use in a long list box) -  The return value is
-  a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfPersons(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> { returns a pointer to a list of persons (for use in a long list box) -  The return value is
+//kt //codex original -->   a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWU NEWPERS', [StartFrom, Direction]);
+//kt //codex original --> //  MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubSetOfPersons(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORWU NEWPERS', [StartFrom, Direction]);
-//  MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORWU NEWPERS', [StartFrom, Direction]);
+end; //kt //codex 11/27/26 -- end mod --
 
 { User specific calls }
 
@@ -640,12 +671,17 @@ begin
   Result := sCallV('TIU GET ALERT INFO',[XQAID]);
 end;
 
-function GetNotificationFollowUpText(PatientDFN: string; Notification: integer; XQADATA: string): TStrings;
-// Returns follow-up text for an alert
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function GetNotificationFollowUpText(PatientDFN: string; Notification: integer; XQADATA: string): TStrings;
+//kt //codex original --> // Returns follow-up text for an alert
+//kt //codex original --> begin
+//kt //codex original -->    CallV('ORWORB TEXT FOLLOWUP', [PatientDFN, Notification, XQADATA]);
+//kt //codex original -->    Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure GetNotificationFollowUpText(PatientDFN: string; Notification: integer; XQADATA: string; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-   CallV('ORWORB TEXT FOLLOWUP', [PatientDFN, Notification, XQADATA]);
-   Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORWORB TEXT FOLLOWUP', [PatientDFN, Notification, XQADATA]);
+end; //kt //codex 11/27/26 -- end mod --
 
 { Patient List Calls }
 
@@ -669,26 +705,48 @@ end;
 
 procedure ListSpecialtyAll(Dest: TStrings);
 { lists all treating specialties: IEN^Treating Specialty Name }
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORQPT SPECIALTIES', [nil]);
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORQPT SPECIALTIES', [nil]);
+  //kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORQPT SPECIALTIES', [nil]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListTeamAll(Dest: TStrings);
 { lists all patient care teams: IEN^Team Name }
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORQPT TEAMS', [nil]);
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORQPT TEAMS', [nil]);
+  //kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORQPT TEAMS', [nil]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListWardAll(Dest: TStrings);
 { lists all active inpatient wards: IEN^Ward Name }
 begin
-  CallV('ORQPT WARDS', [nil]);
-  //MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORQPT WARDS', [nil]);
+  //kt //codex original -->   //MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original -->   FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORQPT WARDS', [nil]); //kt //codex 11/27/26
 end;
 
 procedure ListProviderTop(Dest: TStrings);
@@ -696,55 +754,110 @@ procedure ListProviderTop(Dest: TStrings);
 begin
 end;
 
-function SubSetOfProviders(const StartFrom: string; Direction: Integer): TStrings;
-{ returns a pointer to a list of providers (for use in a long list box) -  The return value is
-  a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfProviders(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> { returns a pointer to a list of providers (for use in a long list box) -  The return value is
+//kt //codex original -->   a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWU NEWPERS', [StartFrom, Direction, 'PROVIDER']);
+//kt //codex original --> //  MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubSetOfProviders(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORWU NEWPERS', [StartFrom, Direction, 'PROVIDER']);
-//  MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORWU NEWPERS', [StartFrom, Direction, 'PROVIDER']);
+end; //kt //codex 11/27/26 -- end mod --
 
-function SubSetOfCosigners(const StartFrom: string; Direction: Integer; Date: TFMDateTime;
-  ATitle: integer; ADocType: integer): TStrings;
-{ returns a pointer to a list of cosigners (for use in a long list box) -  The return value is
-  a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfCosigners(const StartFrom: string; Direction: Integer; Date: TFMDateTime;
+//kt //codex original -->   ATitle: integer; ADocType: integer): TStrings;
+//kt //codex original --> { returns a pointer to a list of cosigners (for use in a long list box) -  The return value is
+//kt //codex original -->   a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex original --> begin
+//kt //codex original -->   if ATitle > 0 then ADocType := 0;
+//kt //codex original -->   // CQ #17218 - Correcting order of parameters for this call - jcs
+//kt //codex original -->   //CallV('ORWU2 COSIGNER', [StartFrom, Direction, Date, ATitle, ADocType]);
+//kt //codex original -->   CallV('ORWU2 COSIGNER', [StartFrom, Direction, Date, ADocType, ATitle]);
+//kt //codex original -->
+//kt //codex original -->   //  MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubSetOfCosigners(const StartFrom: string; Direction: Integer; Date: TFMDateTime; ATitle, ADocType: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  if ATitle > 0 then ADocType := 0;
-  // CQ #17218 - Correcting order of parameters for this call - jcs
-  //CallV('ORWU2 COSIGNER', [StartFrom, Direction, Date, ATitle, ADocType]);
-  CallV('ORWU2 COSIGNER', [StartFrom, Direction, Date, ADocType, ATitle]);
+  if ATitle > 0 then begin
+    ADocType := 0;
+  end;
+  tCallV(Dest, 'ORWU2 COSIGNER', [StartFrom, Direction, Date, ADocType, ATitle]);
+end; //kt //codex 11/27/26 -- end mod --
 
-  //  MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
-end;
-
-function SubSetOfProvWithClass(const StartFrom: string; Direction: Integer; DateTime: string): TStrings;
-{ returns a pointer to a list of providers (for use in a long list box) -  The return value is
-  a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfProvWithClass(const StartFrom: string; Direction: Integer; DateTime: string): TStrings;
+//kt //codex original --> { returns a pointer to a list of providers (for use in a long list box) -  The return value is
+//kt //codex original -->   a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWU NEWPERS', [StartFrom, Direction, 'PROVIDER', DateTime]);
+//kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubSetOfProvWithClass(const StartFrom: string; Direction: Integer; DateTime: string; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
+var
+  BrokerResults: TStringList;
 begin
-  CallV('ORWU NEWPERS', [StartFrom, Direction, 'PROVIDER', DateTime]);
-  MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWU NEWPERS', [StartFrom, Direction, 'PROVIDER', DateTime]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
-function SubSetOfUsersWithClass(const StartFrom: string; Direction: Integer; DateTime: string): TStrings;
-{ returns a pointer to a list of users (for use in a long list box) -  The return value is
-  a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfUsersWithClass(const StartFrom: string; Direction: Integer; DateTime: string): TStrings;
+//kt //codex original --> { returns a pointer to a list of users (for use in a long list box) -  The return value is
+//kt //codex original -->   a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWU NEWPERS', [StartFrom, Direction, '', DateTime]);
+//kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubSetOfUsersWithClass(const StartFrom: string; Direction: Integer; DateTime: string; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
+var
+  BrokerResults: TStringList;
 begin
-  CallV('ORWU NEWPERS', [StartFrom, Direction, '', DateTime]);
-  MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWU NEWPERS', [StartFrom, Direction, '', DateTime]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
-function SubSetOfActiveAndInactivePersons(const StartFrom: string; Direction: Integer): TStrings;
-{ returns a pointer to a list of users (for use in a long list box) -  The return value is
-  a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call!}
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfActiveAndInactivePersons(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> { returns a pointer to a list of users (for use in a long list box) -  The return value is
+//kt //codex original -->   a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call!}
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWU NEWPERS', [StartFrom, Direction, '', '', '', True]);  //TRUE = return all active and inactive users
+//kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubSetOfActiveAndInactivePersons(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
+var
+  BrokerResults: TStringList;
 begin
-  CallV('ORWU NEWPERS', [StartFrom, Direction, '', '', '', True]);  //TRUE = return all active and inactive users
-  MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWU NEWPERS', [StartFrom, Direction, '', '', '', True]);  //TRUE = return all active and inactive users
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 
 procedure ListClinicTop(Dest: TStrings);
@@ -756,19 +869,35 @@ procedure SubSetOfTMGProviders(Dest: TStrings);  //ELH ADDED
 { returns a pointer to a list of providers (for use in a long list box) -  The return value is
   a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
 begin
-  CallV('TMG CPRS GET PROVIDERS', []);
-//  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('TMG CPRS GET PROVIDERS', []);
+  //kt //codex original --> //  MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original -->   FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'TMG CPRS GET PROVIDERS', []); //kt //codex 11/27/26
 end;
 
-function SubSetOfClinics(const StartFrom: string; Direction: Integer): TStrings;
-{ returns a pointer to a list of clinics (for use in a long list box) -  The return value is
-  a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfClinics(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> { returns a pointer to a list of clinics (for use in a long list box) -  The return value is
+//kt //codex original -->   a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWU CLINLOC', [StartFrom, Direction]);
+//kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubSetOfClinics(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
+var
+  BrokerResults: TStringList;
 begin
-  CallV('ORWU CLINLOC', [StartFrom, Direction]);
-  MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWU CLINLOC', [StartFrom, Direction]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function GetDfltSort: string;
 { Assigns uPtLstDfltSort to user's default patient list sort order (string character).}
@@ -836,20 +965,44 @@ end;
 
 procedure ListPtByProvider(Dest: TStrings; ProviderIEN: Int64);
 { lists all patients associated with a given provider: DFN^Patient Name }
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORQPT PROVIDER PATIENTS', [ProviderIEN]);
-  SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORQPT PROVIDER PATIENTS', [ProviderIEN]);
+  //kt //codex original -->   SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
+  //kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original -->   FastAssign(RPCBrokerV.Results, Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORQPT PROVIDER PATIENTS', [ProviderIEN]);
+    SortByPiece(BrokerResults, U, 2);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListPtByTeam(Dest: TStrings; TeamIEN: Integer);
 { lists all patients associated with a given team: DFN^Patient Name }
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORQPT TEAM PATIENTS', [TeamIEN]);
-  SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORQPT TEAM PATIENTS', [TeamIEN]);
+  //kt //codex original -->   SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
+  //kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original -->   FastAssign(RPCBrokerV.Results, Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORQPT TEAM PATIENTS', [TeamIEN]);
+    SortByPiece(BrokerResults, U, 2);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListPtByAppt(Dest: TStrings; Provider:integer; FirstDt, LastDt: string); //TFMDateTime);   //elh added
@@ -857,37 +1010,72 @@ procedure ListPtByAppt(Dest: TStrings; Provider:integer; FirstDt, LastDt: string
 var
   i: Integer;
   x, ATime, APlace, Sort: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   Sort := GetDfltSort();
-  CallV('TMG GET APPOINTMENT LIST', [Provider, FirstDt, LastDt]);
-  with RPCBrokerV do
-  begin
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('TMG GET APPOINTMENT LIST', [Provider, FirstDt, LastDt]);
+  //kt //codex original -->   with RPCBrokerV do
+  //kt //codex original -->   begin
+  //kt //codex original -->     //if Sort = 'P' then
+  //kt //codex original -->       //2/16/21  ->  let the RPC sort the data SortByPiece(TStringList(Results), U, 4);
+  //kt //codex original -->     //else
+  //kt //codex original -->       //SortByPiece(TStringList(Results), U, 2);
+  //kt //codex original -->     for i := 0 to Results.Count - 1 do
+  //kt //codex original -->     begin
+  //kt //codex original -->       x := Results[i];
+  //kt //codex original -->       ATime := Piece(x, U, 4);
+  //kt //codex original -->       APlace := Piece(x, U, 3);
+  //kt //codex original -->       ATime := FormatFMDateTime('hh:nn  mmm dd, yyyy', MakeFMDateTime(ATime));
+  //kt //codex original -->       SetPiece(x, U, 3, ATime+piece(x,U,5));
+  //kt //codex original -->       x := x + U + APlace;
+  //kt //codex original -->       Results[i] := x;
+  //kt //codex original -->     end;
+  //kt //codex original -->     MixedCaseList(Results);
+  //kt //codex original -->     FastAssign(Results, Dest);
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'TMG GET APPOINTMENT LIST', [Provider, FirstDt, LastDt]);
     //if Sort = 'P' then
-      //2/16/21  ->  let the RPC sort the data SortByPiece(TStringList(Results), U, 4);
+      //2/16/21  ->  let the RPC sort the data SortByPiece(BrokerResults, U, 4);
     //else
-      //SortByPiece(TStringList(Results), U, 2);
-    for i := 0 to Results.Count - 1 do
-    begin
-      x := Results[i];
+      //SortByPiece(BrokerResults, U, 2);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      x := BrokerResults[i];
       ATime := Piece(x, U, 4);
       APlace := Piece(x, U, 3);
       ATime := FormatFMDateTime('hh:nn  mmm dd, yyyy', MakeFMDateTime(ATime));
       SetPiece(x, U, 3, ATime+piece(x,U,5));
       x := x + U + APlace;
-      Results[i] := x;
+      BrokerResults[i] := x;
     end;
-    MixedCaseList(Results);
-    FastAssign(Results, Dest);
-  end;
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListPtBySpecialty(Dest: TStrings; SpecialtyIEN: Integer);
 { lists all patients associated with a given specialty: DFN^Patient Name }
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORQPT SPECIALTY PATIENTS', [SpecialtyIEN]);
-  SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORQPT SPECIALTY PATIENTS', [SpecialtyIEN]);
+  //kt //codex original -->   SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
+  //kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original -->   FastAssign(RPCBrokerV.Results, Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORQPT SPECIALTY PATIENTS', [SpecialtyIEN]);
+    SortByPiece(BrokerResults, U, 2);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListPtByClinic(Dest: TStrings; ClinicIEN: Integer; FirstDt, LastDt: string); //TFMDateTime);
@@ -895,54 +1083,103 @@ procedure ListPtByClinic(Dest: TStrings; ClinicIEN: Integer; FirstDt, LastDt: st
 var
   i: Integer;
   x, ATime, APlace, Sort: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   Sort := GetDfltSort();
-  CallV('ORQPT CLINIC PATIENTS', [ClinicIEN, FirstDt, LastDt]);
-  with RPCBrokerV do
-  begin
-    if Sort = 'P' then
-      SortByPiece(TStringList(Results), U, 4)
-    else
-      SortByPiece(TStringList(Results), U, 2);
-    for i := 0 to Results.Count - 1 do
-    begin
-      x := Results[i];
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORQPT CLINIC PATIENTS', [ClinicIEN, FirstDt, LastDt]);
+  //kt //codex original -->   with RPCBrokerV do
+  //kt //codex original -->   begin
+  //kt //codex original -->     if Sort = 'P' then
+  //kt //codex original -->       SortByPiece(TStringList(Results), U, 4)
+  //kt //codex original -->     else
+  //kt //codex original -->       SortByPiece(TStringList(Results), U, 2);
+  //kt //codex original -->     for i := 0 to Results.Count - 1 do
+  //kt //codex original -->     begin
+  //kt //codex original -->       x := Results[i];
+  //kt //codex original -->       ATime := Piece(x, U, 4);
+  //kt //codex original -->       APlace := Piece(x, U, 3);
+  //kt //codex original -->       ATime := FormatFMDateTime('hh:nn  mmm dd, yyyy', MakeFMDateTime(ATime));
+  //kt //codex original -->       SetPiece(x, U, 3, ATime);
+  //kt //codex original -->       x := x + U + APlace;
+  //kt //codex original -->       Results[i] := x;
+  //kt //codex original -->     end;
+  //kt //codex original -->     MixedCaseList(Results);
+  //kt //codex original -->     FastAssign(Results, Dest);
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORQPT CLINIC PATIENTS', [ClinicIEN, FirstDt, LastDt]);
+    if Sort = 'P' then begin
+      SortByPiece(BrokerResults, U, 4);
+    end else begin
+      SortByPiece(BrokerResults, U, 2);
+    end;
+    for i := 0 to BrokerResults.Count - 1 do begin
+      x := BrokerResults[i];
       ATime := Piece(x, U, 4);
       APlace := Piece(x, U, 3);
       ATime := FormatFMDateTime('hh:nn  mmm dd, yyyy', MakeFMDateTime(ATime));
       SetPiece(x, U, 3, ATime);
       x := x + U + APlace;
-      Results[i] := x;
+      BrokerResults[i] := x;
     end;
-    MixedCaseList(Results);
-    FastAssign(Results, Dest);
-  end;
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListPtByWard(Dest: TStrings; WardIEN: Integer);
 { lists all patients associated with a given ward: DFN^Patient Name^Room/Bed }
 var
   Sort: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   Sort := GetDfltSort();
-  CallV('ORWPT BYWARD', [WardIEN]);
-  if Sort = 'R' then
-    SortByPiece(TStringList(RPCBrokerV.Results), U, 3)
-  else
-    SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWPT BYWARD', [WardIEN]);
+  //kt //codex original -->   if Sort = 'R' then
+  //kt //codex original -->     SortByPiece(TStringList(RPCBrokerV.Results), U, 3)
+  //kt //codex original -->   else
+  //kt //codex original -->     SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
+  //kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original -->   FastAssign(RPCBrokerV.Results, Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWPT BYWARD', [WardIEN]);
+    if Sort = 'R' then begin
+      SortByPiece(BrokerResults, U, 3);
+    end else begin
+      SortByPiece(BrokerResults, U, 2);
+    end;
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 //kt added following block 11/12/13
 procedure ListPtByHx (Dest: Tstrings; Mode : Int64; FirstDt, LastDt: string);
 var DUZ, ModeS : string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   DUZ := IntToStr(User.DUZ);
   ModeS := IntToStr(Mode);
-  CallV('TMG CPRS GET AUDIT PER USER',[DUZ, FirstDt, LastDt, ModeS]);
-  MixedCaseList(RPCBrokerV.Results);
-  Dest.Assign(RPCBrokerV.Results);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('TMG CPRS GET AUDIT PER USER',[DUZ, FirstDt, LastDt, ModeS]);
+  //kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original -->   Dest.Assign(RPCBrokerV.Results);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'TMG CPRS GET AUDIT PER USER',[DUZ, FirstDt, LastDt, ModeS]);
+    MixedCaseList(BrokerResults);
+    Dest.Assign(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   if Dest.Count=0 then exit;
   if piece(Dest.Strings[0],'^',1) = '-1' then begin
     Dest.Strings[0] := '0^Error: '+ piece(Dest.Strings[0],'^',2)
@@ -961,22 +1198,46 @@ end;
 // VWPT ADDITIONS FOR ENHANCED PATIENT LOOKUP
 procedure ListPtByOther (Dest: Tstrings; const othertext: string;caption:string );//:string; radbutton:Tobject);
 
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
 
-   CallV('ORWPT OTHER-RADIOBUTTONS',[othertext, caption]);
-  //SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
-  MixedCaseList(RPCBrokerV.Results);
-  Dest.Assign(RPCBrokerV.Results);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->    CallV('ORWPT OTHER-RADIOBUTTONS',[othertext, caption]);
+  //kt //codex original -->   //SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
+  //kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original -->   Dest.Assign(RPCBrokerV.Results);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWPT OTHER-RADIOBUTTONS',[othertext, caption]);
+    //SortByPiece(BrokerResults, U, 2);
+    MixedCaseList(BrokerResults);
+    Dest.Assign(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListPtByTimson (Dest: Tstrings; const othertext: string);
 
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
 
-  CallV('ORWPT ENHANCED PATLOOKUP',[othertext]);
-  //SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
-  MixedCaseList(RPCBrokerV.Results);
-  Dest.Assign(RPCBrokerV.Results);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWPT ENHANCED PATLOOKUP',[othertext]);
+  //kt //codex original -->   //SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
+  //kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original -->   Dest.Assign(RPCBrokerV.Results);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWPT ENHANCED PATLOOKUP',[othertext]);
+    //SortByPiece(BrokerResults, U, 2);
+    MixedCaseList(BrokerResults);
+    Dest.Assign(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 
@@ -986,44 +1247,92 @@ procedure ListPtByLast5(Dest: TStrings; const Last5: string);
 var
   i: Integer;
   x, ADate, AnSSN: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
 { Lists all patients found in the BS and BS5 xrefs that match Last5: DFN^Patient Name }
-  CallV('ORWPT LAST5', [UpperCase(Last5)]);
-  SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
-  with RPCBrokerV do for i := 0 to Results.Count - 1 do
-  begin
-    x := Results[i];
-    ADate := Piece(x, U, 3);
-    AnSSN := Piece(x, U, 4);
-    if IsFMDate(ADate) then ADate := FormatFMDateTimeStr('mmm d, yyyy', ADate);
-    if IsSSN(AnSSN)    then AnSSN := FormatSSN(AnSSN);
-    SetPiece(x, U, 3, AnSSN + '   ' + ADate);
-    Results[i] := x;
-  end;
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWPT LAST5', [UpperCase(Last5)]);
+  //kt //codex original -->   SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
+  //kt //codex original -->   with RPCBrokerV do for i := 0 to Results.Count - 1 do
+  //kt //codex original -->   begin
+  //kt //codex original -->     x := Results[i];
+  //kt //codex original -->     ADate := Piece(x, U, 3);
+  //kt //codex original -->     AnSSN := Piece(x, U, 4);
+  //kt //codex original -->     if IsFMDate(ADate) then ADate := FormatFMDateTimeStr('mmm d, yyyy', ADate);
+  //kt //codex original -->     if IsSSN(AnSSN)    then AnSSN := FormatSSN(AnSSN);
+  //kt //codex original -->     SetPiece(x, U, 3, AnSSN + '   ' + ADate);
+  //kt //codex original -->     Results[i] := x;
+  //kt //codex original -->   end;
+  //kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original -->   FastAssign(RPCBrokerV.Results, Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWPT LAST5', [UpperCase(Last5)]);
+    SortByPiece(BrokerResults, U, 2);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      x := BrokerResults[i];
+      ADate := Piece(x, U, 3);
+      AnSSN := Piece(x, U, 4);
+      if IsFMDate(ADate) then begin
+        ADate := FormatFMDateTimeStr('mmm d, yyyy', ADate);
+      end;
+      if IsSSN(AnSSN) then begin
+        AnSSN := FormatSSN(AnSSN);
+      end;
+      SetPiece(x, U, 3, AnSSN + '   ' + ADate);
+      BrokerResults[i] := x;
+    end;
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListPtByRPLLast5(Dest: TStrings; const Last5: string);
 var
   i: Integer;
   x, ADate, AnSSN: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
 { Lists patients from RPL list that match Last5: DFN^Patient Name }
-  CallV('ORWPT LAST5 RPL', [UpperCase(Last5)]);
-  SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
-  with RPCBrokerV do for i := 0 to Results.Count - 1 do
-  begin
-    x := Results[i];
-    ADate := Piece(x, U, 3);
-    AnSSN := Piece(x, U, 4);
-    if IsFMDate(ADate) then ADate := FormatFMDateTimeStr('mmm d, yyyy', ADate);
-    if IsSSN(AnSSN)    then AnSSN := FormatSSN(AnSSN);
-    SetPiece(x, U, 3, AnSSN + '   ' + ADate);
-    Results[i] := x;
-  end;
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWPT LAST5 RPL', [UpperCase(Last5)]);
+  //kt //codex original -->   SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
+  //kt //codex original -->   with RPCBrokerV do for i := 0 to Results.Count - 1 do
+  //kt //codex original -->   begin
+  //kt //codex original -->     x := Results[i];
+  //kt //codex original -->     ADate := Piece(x, U, 3);
+  //kt //codex original -->     AnSSN := Piece(x, U, 4);
+  //kt //codex original -->     if IsFMDate(ADate) then ADate := FormatFMDateTimeStr('mmm d, yyyy', ADate);
+  //kt //codex original -->     if IsSSN(AnSSN)    then AnSSN := FormatSSN(AnSSN);
+  //kt //codex original -->     SetPiece(x, U, 3, AnSSN + '   ' + ADate);
+  //kt //codex original -->     Results[i] := x;
+  //kt //codex original -->   end;
+  //kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original -->   FastAssign(RPCBrokerV.Results, Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWPT LAST5 RPL', [UpperCase(Last5)]);
+    SortByPiece(BrokerResults, U, 2);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      x := BrokerResults[i];
+      ADate := Piece(x, U, 3);
+      AnSSN := Piece(x, U, 4);
+      if IsFMDate(ADate) then begin
+        ADate := FormatFMDateTimeStr('mmm d, yyyy', ADate);
+      end;
+      if IsSSN(AnSSN) then begin
+        AnSSN := FormatSSN(AnSSN);
+      end;
+      SetPiece(x, U, 3, AnSSN + '   ' + ADate);
+      BrokerResults[i] := x;
+    end;
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListPtByFullSSN(Dest: TStrings; const FullSSN: string);
@@ -1031,6 +1340,7 @@ procedure ListPtByFullSSN(Dest: TStrings; const FullSSN: string);
 var
   i: integer;
   x, ADate, AnSSN: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   x := FullSSN;
   i := Pos('-', x);
@@ -1039,20 +1349,43 @@ begin
     x := Copy(x, 1, i-1) + Copy(x, i+1, 12);
     i := Pos('-', x);
   end;
-  CallV('ORWPT FULLSSN', [UpperCase(x)]);
-  SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
-  with RPCBrokerV do for i := 0 to Results.Count - 1 do
-  begin
-    x := Results[i];
-    ADate := Piece(x, U, 3);
-    AnSSN := Piece(x, U, 4);
-    if IsFMDate(ADate) then ADate := FormatFMDateTimeStr('mmm d, yyyy', ADate);
-    if IsSSN(AnSSN)    then AnSSN := FormatSSN(AnSSN);
-    SetPiece(x, U, 3, AnSSN + '   ' + ADate);
-    Results[i] := x;
-  end;
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWPT FULLSSN', [UpperCase(x)]);
+  //kt //codex original -->   SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
+  //kt //codex original -->   with RPCBrokerV do for i := 0 to Results.Count - 1 do
+  //kt //codex original -->   begin
+  //kt //codex original -->     x := Results[i];
+  //kt //codex original -->     ADate := Piece(x, U, 3);
+  //kt //codex original -->     AnSSN := Piece(x, U, 4);
+  //kt //codex original -->     if IsFMDate(ADate) then ADate := FormatFMDateTimeStr('mmm d, yyyy', ADate);
+  //kt //codex original -->     if IsSSN(AnSSN)    then AnSSN := FormatSSN(AnSSN);
+  //kt //codex original -->     SetPiece(x, U, 3, AnSSN + '   ' + ADate);
+  //kt //codex original -->     Results[i] := x;
+  //kt //codex original -->   end;
+  //kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original -->   FastAssign(RPCBrokerV.Results, Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWPT FULLSSN', [UpperCase(x)]);
+    SortByPiece(BrokerResults, U, 2);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      x := BrokerResults[i];
+      ADate := Piece(x, U, 3);
+      AnSSN := Piece(x, U, 4);
+      if IsFMDate(ADate) then begin
+        ADate := FormatFMDateTimeStr('mmm d, yyyy', ADate);
+      end;
+      if IsSSN(AnSSN) then begin
+        AnSSN := FormatSSN(AnSSN);
+      end;
+      SetPiece(x, U, 3, AnSSN + '   ' + ADate);
+      BrokerResults[i] := x;
+    end;
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListPtByRPLFullSSN(Dest: TStrings; const FullSSN: string);
@@ -1060,6 +1393,7 @@ procedure ListPtByRPLFullSSN(Dest: TStrings; const FullSSN: string);
 var
   i: integer;
   x, ADate, AnSSN: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   x := FullSSN;
   i := Pos('-', x);
@@ -1068,39 +1402,86 @@ begin
     x := Copy(x, 1, i-1) + Copy(x, i+1, 12);
     i := Pos('-', x);
   end;
-  CallV('ORWPT FULLSSN RPL', [UpperCase(x)]);
-  SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
-  with RPCBrokerV do for i := 0 to Results.Count - 1 do
-  begin
-    x := Results[i];
-    ADate := Piece(x, U, 3);
-    AnSSN := Piece(x, U, 4);
-    if IsFMDate(ADate) then ADate := FormatFMDateTimeStr('mmm d, yyyy', ADate);
-    if IsSSN(AnSSN)    then AnSSN := FormatSSN(AnSSN);
-    SetPiece(x, U, 3, AnSSN + '   ' + ADate);
-    Results[i] := x;
-  end;
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWPT FULLSSN RPL', [UpperCase(x)]);
+  //kt //codex original -->   SortByPiece(TStringList(RPCBrokerV.Results), U, 2);
+  //kt //codex original -->   with RPCBrokerV do for i := 0 to Results.Count - 1 do
+  //kt //codex original -->   begin
+  //kt //codex original -->     x := Results[i];
+  //kt //codex original -->     ADate := Piece(x, U, 3);
+  //kt //codex original -->     AnSSN := Piece(x, U, 4);
+  //kt //codex original -->     if IsFMDate(ADate) then ADate := FormatFMDateTimeStr('mmm d, yyyy', ADate);
+  //kt //codex original -->     if IsSSN(AnSSN)    then AnSSN := FormatSSN(AnSSN);
+  //kt //codex original -->     SetPiece(x, U, 3, AnSSN + '   ' + ADate);
+  //kt //codex original -->     Results[i] := x;
+  //kt //codex original -->   end;
+  //kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original -->   FastAssign(RPCBrokerV.Results, Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWPT FULLSSN RPL', [UpperCase(x)]);
+    SortByPiece(BrokerResults, U, 2);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      x := BrokerResults[i];
+      ADate := Piece(x, U, 3);
+      AnSSN := Piece(x, U, 4);
+      if IsFMDate(ADate) then begin
+        ADate := FormatFMDateTimeStr('mmm d, yyyy', ADate);
+      end;
+      if IsSSN(AnSSN) then begin
+        AnSSN := FormatSSN(AnSSN);
+      end;
+      SetPiece(x, U, 3, AnSSN + '   ' + ADate);
+      BrokerResults[i] := x;
+    end;
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListPtTop(Dest: TStrings);
 { currently returns the last patient selected }
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWPT TOP', [nil]);
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWPT TOP', [nil]);
+  //kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWPT TOP', [nil]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
-function SubSetOfPatients(const StartFrom: string; Direction: Integer; IgnoreInactivePats:String='0'): TStrings;
-//6/25/24  TMG added InactivePats
-{ returns a pointer to a list of patients (for use in a long list box) -  The return value is
-  a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfPatients(const StartFrom: string; Direction: Integer; IgnoreInactivePats:String='0'): TStrings;
+//kt //codex original --> //6/25/24  TMG added InactivePats
+//kt //codex original --> { returns a pointer to a list of patients (for use in a long list box) -  The return value is
+//kt //codex original -->   a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWPT LIST ALL', [StartFrom, Direction, IgnoreInactivePats]);
+//kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubSetOfPatients(const StartFrom: string; Direction: Integer; Dest: TStrings; IgnoreInactivePats: string); //kt //codex 11/27/26 -- begin mod --
+var
+  BrokerResults: TStringList;
 begin
-  CallV('ORWPT LIST ALL', [StartFrom, Direction, IgnoreInactivePats]);
-  MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWPT LIST ALL', [StartFrom, Direction, IgnoreInactivePats]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function MakeRPLPtList(RPLList: string): string;
 { Creates "RPL" Restricted Patient List based on Team List info in user's record. }
@@ -1108,14 +1489,28 @@ begin
   result := sCallV('ORQPT MAKE RPL', [RPLList]);
 end;
 
-function ReadRPLPtList(RPLJobNumber: string; const StartFrom: string; Direction: Integer) : TStrings;
-{ returns a pointer to a list of patients (for use in a long list box) -  The return value is
-  a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function ReadRPLPtList(RPLJobNumber: string; const StartFrom: string; Direction: Integer) : TStrings;
+//kt //codex original --> { returns a pointer to a list of patients (for use in a long list box) -  The return value is
+//kt //codex original -->   a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORQPT READ RPL', [RPLJobNumber, StartFrom, Direction]);
+//kt //codex original -->   MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure ReadRPLPtList(RPLJobNumber: string; const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
+var
+  BrokerResults: TStringList;
 begin
-  CallV('ORQPT READ RPL', [RPLJobNumber, StartFrom, Direction]);
-  MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORQPT READ RPL', [RPLJobNumber, StartFrom, Direction]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure KillRPLPtList(RPLJobNumber: string);
 begin
@@ -1135,48 +1530,95 @@ end;
 
 procedure CheckSensitiveRecordAccess(const DFN: string; var AccessStatus: Integer;
   var MessageText: string);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('DG SENSITIVE RECORD ACCESS', [DFN]);
-  AccessStatus := -1;
-  MessageText := '';
-  with RPCBrokerV do
-  begin
-    if Results.Count > 0 then
-    begin
-      AccessStatus := StrToIntDef(Results[0], -1);
-      Results.Delete(0);
-      if Results.Count > 0 then MessageText := Results.Text;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('DG SENSITIVE RECORD ACCESS', [DFN]);
+  //kt //codex original -->   AccessStatus := -1;
+  //kt //codex original -->   MessageText := '';
+  //kt //codex original -->   with RPCBrokerV do
+  //kt //codex original -->   begin
+  //kt //codex original -->     if Results.Count > 0 then
+  //kt //codex original -->     begin
+  //kt //codex original -->       AccessStatus := StrToIntDef(Results[0], -1);
+  //kt //codex original -->       Results.Delete(0);
+  //kt //codex original -->       if Results.Count > 0 then MessageText := Results.Text;
+  //kt //codex original -->     end;
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'DG SENSITIVE RECORD ACCESS', [DFN]);
+    AccessStatus := -1;
+    MessageText := '';
+    if BrokerResults.Count > 0 then begin
+      AccessStatus := StrToIntDef(BrokerResults[0], -1);
+      BrokerResults.Delete(0);
+      if BrokerResults.Count > 0 then begin
+        MessageText := BrokerResults.Text;
+      end;
     end;
-  end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure CheckRemotePatient(var Dest: string; Patient, ASite: string; var AccessStatus: Integer);
 
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('XWB DIRECT RPC', [ASite, 'ORWCIRN RESTRICT', 0, Patient]);
-  AccessStatus := -1;
-  Dest := '';
-  with RPCBrokerV do
-  begin
-    if Results.Count > 0 then
-      begin
-        if Results[0] = '' then Results.Delete(0);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('XWB DIRECT RPC', [ASite, 'ORWCIRN RESTRICT', 0, Patient]);
+  //kt //codex original -->   AccessStatus := -1;
+  //kt //codex original -->   Dest := '';
+  //kt //codex original -->   with RPCBrokerV do
+  //kt //codex original -->   begin
+  //kt //codex original -->     if Results.Count > 0 then
+  //kt //codex original -->       begin
+  //kt //codex original -->         if Results[0] = '' then Results.Delete(0);
+  //kt //codex original -->       end;
+  //kt //codex original -->     if Results.Count > 0 then
+  //kt //codex original -->       begin
+  //kt //codex original -->         if (length(piece(Results[0],'^',2)) > 0) and ((StrToIntDef(piece(Results[0],'^',1),0) = -1)) then
+  //kt //codex original -->           begin
+  //kt //codex original -->             AccessStatus := -1;
+  //kt //codex original -->             Dest := piece(Results[0],'^',2);
+  //kt //codex original -->           end
+  //kt //codex original -->         else
+  //kt //codex original -->           begin
+  //kt //codex original -->             AccessStatus := StrToIntDef(Results[0], -1);
+  //kt //codex original -->             Results.Delete(0);
+  //kt //codex original -->             if Results.Count > 0 then Dest := Results.Text;
+  //kt //codex original -->           end;
+  //kt //codex original -->       end;
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'XWB DIRECT RPC', [ASite, 'ORWCIRN RESTRICT', 0, Patient]);
+    AccessStatus := -1;
+    Dest := '';
+    if BrokerResults.Count > 0 then begin
+      if BrokerResults[0] = '' then begin
+        BrokerResults.Delete(0);
       end;
-    if Results.Count > 0 then
-      begin
-        if (length(piece(Results[0],'^',2)) > 0) and ((StrToIntDef(piece(Results[0],'^',1),0) = -1)) then
-          begin
-            AccessStatus := -1;
-            Dest := piece(Results[0],'^',2);
-          end
-        else
-          begin
-            AccessStatus := StrToIntDef(Results[0], -1);
-            Results.Delete(0);
-            if Results.Count > 0 then Dest := Results.Text;
-          end;
+    end;
+    if BrokerResults.Count > 0 then begin
+      if (Length(Piece(BrokerResults[0], '^', 2)) > 0) and
+         (StrToIntDef(Piece(BrokerResults[0], '^', 1), 0) = -1) then begin
+        AccessStatus := -1;
+        Dest := Piece(BrokerResults[0], '^', 2);
+      end else begin
+        AccessStatus := StrToIntDef(BrokerResults[0], -1);
+        BrokerResults.Delete(0);
+        if BrokerResults.Count > 0 then begin
+          Dest := BrokerResults.Text;
+        end;
       end;
-  end;
+    end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure CurrentLocationForPatient(const DFN: string; var ALocation: Integer; var AName: string; var ASvc: string);
@@ -1242,15 +1684,29 @@ end;
 function HasLegacyData(const DFN: string; var AMsg: string): Boolean;
 var
   i: Integer;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   Result := False;
   AMsg := '';
-  CallV('ORWPT LEGACY', [DFN]);
-  with RPCBrokerV do if Results.Count > 0 then
-  begin
-    Result := Results[0] = '1';
-    for i := 1 to Results.Count - 1 do AMsg := AMsg + Results[i] + CRLF;
-  end;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWPT LEGACY', [DFN]);
+  //kt //codex original -->   with RPCBrokerV do if Results.Count > 0 then
+  //kt //codex original -->   begin
+  //kt //codex original -->     Result := Results[0] = '1';
+  //kt //codex original -->     for i := 1 to Results.Count - 1 do AMsg := AMsg + Results[i] + CRLF;
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWPT LEGACY', [DFN]);
+    if BrokerResults.Count > 0 then begin
+      Result := BrokerResults[0] = '1';
+      for i := 1 to BrokerResults.Count - 1 do begin
+        AMsg := AMsg + BrokerResults[i] + CRLF;
+      end;
+    end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function LogSensitiveRecordAccess(const DFN: string): Boolean;
@@ -1261,15 +1717,29 @@ end;
 function MeansTestRequired(const DFN: string; var AMsg: string): Boolean;
 var
   i: Integer;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   Result := False;
   AMsg := '';
-  CallV('DG CHK PAT/DIV MEANS TEST', [DFN]);
-  with RPCBrokerV do if Results.Count > 0 then
-  begin
-    Result := Results[0] = '1';
-    for i := 1 to Results.Count - 1 do AMsg := AMsg + Results[i] + CRLF;
-  end;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('DG CHK PAT/DIV MEANS TEST', [DFN]);
+  //kt //codex original -->   with RPCBrokerV do if Results.Count > 0 then
+  //kt //codex original -->   begin
+  //kt //codex original -->     Result := Results[0] = '1';
+  //kt //codex original -->     for i := 1 to Results.Count - 1 do AMsg := AMsg + Results[i] + CRLF;
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'DG CHK PAT/DIV MEANS TEST', [DFN]);
+    if BrokerResults.Count > 0 then begin
+      Result := BrokerResults[0] = '1';
+      for i := 1 to BrokerResults.Count - 1 do begin
+        AMsg := AMsg + BrokerResults[i] + CRLF;
+      end;
+    end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function RestrictedPtRec(const DFN: string): Boolean;  //*DFN*
@@ -1352,16 +1822,30 @@ begin
 end;
 
 function SimilarRecordsFound(const DFN: string; var AMsg: string): Boolean;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   Result := False;
   AMsg := '';
-  CallV('DG CHK BS5 XREF Y/N', [DFN]);
-  with RPCBrokerV do if Results.Count > 0 then
-  begin
-    Result := Results[0] = '1';
-    Results.Delete(0);
-    AMsg := Results.Text;
-  end;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('DG CHK BS5 XREF Y/N', [DFN]);
+  //kt //codex original -->   with RPCBrokerV do if Results.Count > 0 then
+  //kt //codex original -->   begin
+  //kt //codex original -->     Result := Results[0] = '1';
+  //kt //codex original -->     Results.Delete(0);
+  //kt //codex original -->     AMsg := Results.Text;
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'DG CHK BS5 XREF Y/N', [DFN]);
+    if BrokerResults.Count > 0 then begin
+      Result := BrokerResults[0] = '1';
+      BrokerResults.Delete(0);
+      AMsg := BrokerResults.Text;
+    end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   (*
   CallV('DG CHK BS5 XREF ARRAY', [DFN]);
   with RPCBrokerV do if Results.Count > 0 then
@@ -1422,15 +1906,28 @@ procedure ListApptAll(Dest: TStrings; const DFN: string; From: TFMDateTime = 0;
   V|A;DateTime;LocIEN^DateTime^LocName^Status }
 const
   SKIP_ADMITS = 1;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWCV VST', [Patient.DFN, From, Thru, SKIP_ADMITS]);
-  with RPCBrokerV do
-  begin
-    InvertStringList(TStringList(Results));
-    MixedCaseList(Results);
-    SetListFMDateTime('mmm dd,yyyy hh:nn', TStringList(Results), U, 2);
-    FastAssign(Results, Dest);
-  end;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWCV VST', [Patient.DFN, From, Thru, SKIP_ADMITS]);
+  //kt //codex original -->   with RPCBrokerV do
+  //kt //codex original -->   begin
+  //kt //codex original -->     InvertStringList(TStringList(Results));
+  //kt //codex original -->     MixedCaseList(Results);
+  //kt //codex original -->     SetListFMDateTime('mmm dd,yyyy hh:nn', TStringList(Results), U, 2);
+  //kt //codex original -->     FastAssign(Results, Dest);
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWCV VST', [Patient.DFN, From, Thru, SKIP_ADMITS]);
+    InvertStringList(BrokerResults);
+    MixedCaseList(BrokerResults);
+    SetListFMDateTime('mmm dd,yyyy hh:nn', BrokerResults, U, 2);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   (*
   CallV('ORWPT APPTLST', [DFN]);
   with RPCBrokerV do
@@ -1455,20 +1952,36 @@ procedure ListAdmitAll(Dest: TStrings; const DFN: string);  //*DFN*
 var
   i: Integer;
   ATime, x: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWPT ADMITLST', [DFN]);
-  with RPCBrokerV do
-  begin
-    for i := 0 to Results.Count - 1 do
-    begin
-      x := Results[i];
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWPT ADMITLST', [DFN]);
+  //kt //codex original -->   with RPCBrokerV do
+  //kt //codex original -->   begin
+  //kt //codex original -->     for i := 0 to Results.Count - 1 do
+  //kt //codex original -->     begin
+  //kt //codex original -->       x := Results[i];
+  //kt //codex original -->       ATime := Piece(x, U, 1);
+  //kt //codex original -->       ATime := FormatFMDateTime('mmm dd, yyyy hh:nn', MakeFMDateTime(ATime));
+  //kt //codex original -->       SetPiece(x, U, 5, ATime);
+  //kt //codex original -->       Results[i] := x;
+  //kt //codex original -->     end;
+  //kt //codex original -->     FastAssign(Results, Dest);
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWPT ADMITLST', [DFN]);
+    for i := 0 to BrokerResults.Count - 1 do begin
+      x := BrokerResults[i];
       ATime := Piece(x, U, 1);
       ATime := FormatFMDateTime('mmm dd, yyyy hh:nn', MakeFMDateTime(ATime));
       SetPiece(x, U, 5, ATime);
-      Results[i] := x;
+      BrokerResults[i] := x;
     end;
-    FastAssign(Results, Dest);
-  end;
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListVisitsAll(Dest: TStrings; const DFN: string; From: TFMDateTime = 0;
@@ -1477,15 +1990,28 @@ procedure ListVisitsAll(Dest: TStrings; const DFN: string; From: TFMDateTime = 0
 //var
   (* i: Integer; *)
   (* ATime, x: string; *)
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('TMG ORWCV VISITS', [DFN, From, Thru]);
-  with RPCBrokerV do
-  begin
-    InvertStringList(TStringList(Results));
-    MixedCaseList(Results);
-    SetListFMDateTime('mmm dd,yyyy hh:nn', TStringList(Results), U, 2);
-    FastAssign(Results, Dest);
-  end;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('TMG ORWCV VISITS', [DFN, From, Thru]);
+  //kt //codex original -->   with RPCBrokerV do
+  //kt //codex original -->   begin
+  //kt //codex original -->     InvertStringList(TStringList(Results));
+  //kt //codex original -->     MixedCaseList(Results);
+  //kt //codex original -->     SetListFMDateTime('mmm dd,yyyy hh:nn', TStringList(Results), U, 2);
+  //kt //codex original -->     FastAssign(Results, Dest);
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'TMG ORWCV VISITS', [DFN, From, Thru]);
+    InvertStringList(BrokerResults);
+    MixedCaseList(BrokerResults);
+    SetListFMDateTime('mmm dd,yyyy hh:nn', BrokerResults, U, 2);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListSequelApptsAll(Dest: TStrings; const DFN: string; From: TFMDateTime = 0;
@@ -1494,70 +2020,141 @@ procedure ListSequelApptsAll(Dest: TStrings; const DFN: string; From: TFMDateTim
 //var
   (* i: Integer; *)
   (* ATime, x: string; *)
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('TMG ORWCV APPTS', [DFN, From, Thru]);
-  with RPCBrokerV do
-  begin
-    InvertStringList(TStringList(Results));
-    MixedCaseList(Results);
-    SetListFMDateTime('mmm dd,yyyy hh:nn', TStringList(Results), U, 2);
-    FastAssign(Results, Dest);
-  end;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('TMG ORWCV APPTS', [DFN, From, Thru]);
+  //kt //codex original -->   with RPCBrokerV do
+  //kt //codex original -->   begin
+  //kt //codex original -->     InvertStringList(TStringList(Results));
+  //kt //codex original -->     MixedCaseList(Results);
+  //kt //codex original -->     SetListFMDateTime('mmm dd,yyyy hh:nn', TStringList(Results), U, 2);
+  //kt //codex original -->     FastAssign(Results, Dest);
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'TMG ORWCV APPTS', [DFN, From, Thru]);
+    InvertStringList(BrokerResults);
+    MixedCaseList(BrokerResults);
+    SetListFMDateTime('mmm dd,yyyy hh:nn', BrokerResults, U, 2);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
-function SubSetOfLocations(const StartFrom: string; Direction: Integer): TStrings;
-{ returns a pointer to a list of locations (for use in a long list box) -  The return value is
-  a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfLocations(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> { returns a pointer to a list of locations (for use in a long list box) -  The return value is
+//kt //codex original -->   a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWU HOSPLOC', [StartFrom, Direction]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubSetOfLocations(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORWU HOSPLOC', [StartFrom, Direction]);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORWU HOSPLOC', [StartFrom, Direction]);
+end; //kt //codex 11/27/26 -- end mod --
 
-function SubSetOfNewLocs(const StartFrom: string; Direction: Integer): TStrings;
-{ Returns a pointer to a list of locations (for use in a long list box) -  the return value is
-  a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call!
-  Filtered by C, W, and Z types - i.e., Clinics, Wards, and "Other" type locations.}
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfNewLocs(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> { Returns a pointer to a list of locations (for use in a long list box) -  the return value is
+//kt //codex original -->   a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call!
+//kt //codex original -->   Filtered by C, W, and Z types - i.e., Clinics, Wards, and "Other" type locations.}
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWU1 NEWLOC', [StartFrom, Direction]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubSetOfNewLocs(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORWU1 NEWLOC', [StartFrom, Direction]);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORWU1 NEWLOC', [StartFrom, Direction]);
+end; //kt //codex 11/27/26 -- end mod --
 
-function SubSetOfInpatientLocations(const StartFrom: string; Direction: Integer): TStrings;
-{ returns a pointer to a list of locations (for use in a long list box) -  The return value is
-  a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfInpatientLocations(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> { returns a pointer to a list of locations (for use in a long list box) -  The return value is
+//kt //codex original -->   a pointer to RPCBrokerV.Results, so the data must be used BEFORE the next broker call! }
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWU INPLOC', [StartFrom, Direction]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubSetOfInpatientLocations(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORWU INPLOC', [StartFrom, Direction]);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORWU INPLOC', [StartFrom, Direction]);
+end; //kt //codex 11/27/26 -- end mod --
 
 { Remote Data Access calls }
 
 function HasRemoteData(const DFN: string; var ALocations: TStringList): Boolean;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWCIRN FACLIST', [DFN]);
-  FastAssign(RPCBrokerV.Results, ALocations);
-  Result := not (Piece(RPCBrokerV.Results[0], U, 1) = '-1');
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWCIRN FACLIST', [DFN]);
+  //kt //codex original -->   FastAssign(RPCBrokerV.Results, ALocations);
+  //kt //codex original -->   Result := not (Piece(RPCBrokerV.Results[0], U, 1) = '-1');
+  //kt //codex original -->
+  //kt //codex original --> //   '-1^NO DFN'
+  //kt //codex original --> //   '-1^PATIENT NOT IN DATABASE'
+  //kt //codex original --> //   '-1^NO MPI Node'
+  //kt //codex original --> //   '-1^NO ICN'
+  //kt //codex original --> //   '-1^Parameter missing.'
+  //kt //codex original --> //   '-1^No patient DFN.'
+  //kt //codex original --> //   '-1^Could not find Treating Facilities'
+  //kt //codex original --> //   '-1^Remote access not allowed'     <===parameter ORWCIRN REMOTE DATA ALLOW
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWCIRN FACLIST', [DFN]);
+    FastAssign(BrokerResults, ALocations);
+    Result := not (Piece(BrokerResults[0], U, 1) = '-1');
 
-//   '-1^NO DFN'
-//   '-1^PATIENT NOT IN DATABASE'
-//   '-1^NO MPI Node'
-//   '-1^NO ICN'
-//   '-1^Parameter missing.'
-//   '-1^No patient DFN.'
-//   '-1^Could not find Treating Facilities'
-//   '-1^Remote access not allowed'     <===parameter ORWCIRN REMOTE DATA ALLOW
+  //   '-1^NO DFN'
+  //   '-1^PATIENT NOT IN DATABASE'
+  //   '-1^NO MPI Node'
+  //   '-1^NO ICN'
+  //   '-1^Parameter missing.'
+  //   '-1^No patient DFN.'
+  //   '-1^Could not find Treating Facilities'
+  //   '-1^Remote access not allowed'     <===parameter ORWCIRN REMOTE DATA ALLOW
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
-function CheckHL7TCPLink: Boolean;
- begin
-   CallV('ORWCIRN CHECKLINK',[nil]);
-   Result := RPCBrokerV.Results[0] = '1';
- end;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function CheckHL7TCPLink: Boolean;
+//kt //codex original -->  begin
+//kt //codex original -->    CallV('ORWCIRN CHECKLINK',[nil]);
+//kt //codex original -->    Result := RPCBrokerV.Results[0] = '1';
+//kt //codex original -->  end;
+function CheckHL7TCPLink: Boolean; //kt //codex 11/27/26 -- begin mod --
+var
+  BrokerResults: TStringList;
+begin
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWCIRN CHECKLINK', [nil]);
+    Result := BrokerResults[0] = '1';
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function GetVistaWebAddress(value: string): string;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWCIRN WEBADDR', [value]);
-  result := RPCBrokerV.Results[0];
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWCIRN WEBADDR', [value]);
+  //kt //codex original -->   result := RPCBrokerV.Results[0];
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWCIRN WEBADDR', [value]);
+    result := BrokerResults[0];
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function GetDefaultPrinter(DUZ: Int64; Location: integer): string;

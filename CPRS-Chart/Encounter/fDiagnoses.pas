@@ -225,7 +225,8 @@ begin
   // Update problem list entry with new ICD (& SCT) code(s) (& narrative).
   AList := TStringList.create;
   try
-    FastAssign(EditLoad(AplIEN, Encounter.Provider, User.StationNumber), AList) ;
+    //kt //codex original --> FastAssign(EditLoad(AplIEN, Encounter.Provider, User.StationNumber), AList) ;
+    EditLoad(AList, AplIEN, Encounter.Provider, User.StationNumber); //kt //codex 11/27/26
     ProbRec := TProbRec.create(AList);
     ProbRec.PIFN := AplIEN;
 
@@ -256,7 +257,8 @@ begin
     ProbRec.CodeDateStr := FormatFMDateTime('mm/dd/yy', DateOfInt);
     //agp //kt end
     AList.Clear;
-    FastAssign(EditSave(ProbRec.PIFN, User.DUZ, User.StationNumber, '1', ProbRec.FilerObject, ''), AList);
+    //kt //codex original --> FastAssign(EditSave(ProbRec.PIFN, User.DUZ, User.StationNumber, '1', ProbRec.FilerObject, ''), AList);
+    EditSave(AList, ProbRec.PIFN, User.DUZ, User.StationNumber, '1', ProbRec.FilerObject, ''); //kt //codex 11/27/26
   finally
     AList.clear;
   end;

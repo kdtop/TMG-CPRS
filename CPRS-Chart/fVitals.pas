@@ -124,8 +124,8 @@ var
 
 procedure SelectVital(FontSize:integer; idx: integer);
 procedure SelectVitals(VitalType: String);
-function VitalsGrid(const patient: string; date1, date2: TFMDateTime; restrictdates: integer; tests: TStrings): TStrings;  //*DFN*
-function VitalsMemo(const patient: string; date1, date2: TFMDateTime; tests: TStrings): TStrings;  //*DFN*
+procedure VitalsGrid(Dest: TStrings; const patient: string; date1, date2: TFMDateTime; restrictdates: integer; tests: TStrings);  //*DFN*  //kt //codex 11/28/26
+procedure VitalsMemo(Dest: TStrings; const patient: string; date1, date2: TFMDateTime; tests: TStrings);  //*DFN*  //kt //codex 11/28/26
 
 implementation
 
@@ -292,16 +292,16 @@ begin
   end;
 end;
 
-function VitalsGrid(const patient: string; date1, date2: TFMDateTime; restrictdates: integer; tests: TStrings): TStrings;  //*DFN*
+procedure VitalsGrid(Dest: TStrings; const patient: string; date1, date2: TFMDateTime; restrictdates: integer; tests: TStrings);  //*DFN*  //kt //codex 11/28/26
 begin
-  CallV('GMV ORQQVI1 GRID', [patient, date1, date2, restrictdates, tests]);
-  Result := RPCBrokerV.Results;
+  tCallV(Dest, 'GMV ORQQVI1 GRID', [patient, date1, date2, restrictdates, tests]);  //kt //codex 11/28/26
+  //kt //codex original --> Result := RPCBrokerV.Results;
 end;
 
-function VitalsMemo(const patient: string; date1, date2: TFMDateTime; tests: TStrings): TStrings;  //*DFN*
+procedure VitalsMemo(Dest: TStrings; const patient: string; date1, date2: TFMDateTime; tests: TStrings);  //*DFN*  //kt //codex 11/28/26
 begin
-  CallV('GMV ORQQVI1 DETAIL', [patient, date1, date2, 0, tests]);
-  Result := RPCBrokerV.Results;
+  tCallV(Dest, 'GMV ORQQVI1 DETAIL', [patient, date1, date2, 0, tests]);  //kt //codex 11/28/26
+  //kt //codex original --> Result := RPCBrokerV.Results;
 end;
 
 procedure TfrmVitals.lstDatesClick(Sender: TObject);
@@ -336,7 +336,8 @@ begin
   else
     BeginEndDates(date1,date2,daysback);
   //date1 := date1 + 0.2359;
-  FastAssign(VitalsGrid(Patient.DFN, date1, date2, 0, lstVitals.Items), tmpGrid);
+  //kt //codex original --> FastAssign(VitalsGrid(Patient.DFN, date1, date2, 0, lstVitals.Items), tmpGrid);
+  VitalsGrid(tmpGrid, Patient.DFN, date1, date2, 0, lstVitals.Items);  //kt //codex 11/28/26
   vindex := lstVitals.ItemIndex;
   VGrid(tmpGrid);
   lstVitals.ItemIndex := vindex;
@@ -657,41 +658,77 @@ end;
 
 procedure TfrmVitals.popDetailsClick(Sender: TObject);
 var
-  tmpList: TStringList;
+  tmpList, BrokerResults: TStringList;  //kt //codex 11/28/26
   date1, date2: TFMDateTime;
   strdate1, strdate2: string;
 begin
   inherited;
-  Screen.Cursor := crHourGlass;
-  if chtChart.Tag > 0 then
-  begin
-    strdate1 := FormatDateTime('mm/dd/yyyy', uDate1);
-    strdate2 := FormatDateTime('mm/dd/yyyy', uDate2);
-    uDate1 := StrToDateTime(strdate1);
-    uDate2 := StrToDateTime(strdate2);
-    date1 := DateTimeToFMDateTime(uDate1 + 1);
-    date2 := DateTimeToFMDateTime(uDate2);
-    StatusText('Retrieving data for ' + FormatDateTime('dddd, mmmm d, yyyy', uDate2) + '...');
-    ReportBox(VitalsMemo(Patient.DFN, date1, date2, lstVitals.Items), 'Vitals on ' + Patient.Name + ' for ' + FormatDateTime('dddd, mmmm d, yyyy', uDate2), True);
-  end
-  else
-  begin
-    date1 := DateTimeToFMDateTime(chtChart.BottomAxis.Maximum);
-    date2 := DateTimeToFMDateTime(chtChart.BottomAxis.Minimum);
-    tmpList := TStringList.Create;
-    try
-      tmpList.Add(lstVitals.Items[lstVitals.ItemIndex]);
-      if serTest.Title = 'Systolic' then
-        StatusText('Retrieving data for Blood Pressure...')
-      else
-        StatusText('Retrieving data for ' + serTest.Title + '...');
-      ReportBox(VitalsMemo(Patient.DFN, date1, date2, tmpList), serTest.Title + ' results on ' + Patient.Name, True);
-    finally
-      tmpList.Free;
+  //kt //codex 11/28/26 -- prior code below --
+  //   Screen.Cursor := crHourGlass;
+  //   if chtChart.Tag > 0 then
+  //   begin
+  //     strdate1 := FormatDateTime('mm/dd/yyyy', uDate1);
+  //     strdate2 := FormatDateTime('mm/dd/yyyy', uDate2);
+  //     uDate1 := StrToDateTime(strdate1);
+  //     uDate2 := StrToDateTime(strdate2);
+  //     date1 := DateTimeToFMDateTime(uDate1 + 1);
+  //     date2 := DateTimeToFMDateTime(uDate2);
+  //     StatusText('Retrieving data for ' + FormatDateTime('dddd, mmmm d, yyyy', uDate2) + '...');
+  //     ReportBox(VitalsMemo(Patient.DFN, date1, date2, lstVitals.Items), 'Vitals on ' + Patient.Name + ' for ' + FormatDateTime('dddd, mmmm d, yyyy', uDate2), True);
+  //   end
+  //   else
+  //   begin
+  //     date1 := DateTimeToFMDateTime(chtChart.BottomAxis.Maximum);
+  //     date2 := DateTimeToFMDateTime(chtChart.BottomAxis.Minimum);
+  //     tmpList := TStringList.Create;
+  //     try
+  //       tmpList.Add(lstVitals.Items[lstVitals.ItemIndex]);
+  //       if serTest.Title = 'Systolic' then
+  //         StatusText('Retrieving data for Blood Pressure...')
+  //       else
+  //         StatusText('Retrieving data for ' + serTest.Title + '...');
+  //       ReportBox(VitalsMemo(Patient.DFN, date1, date2, tmpList), serTest.Title + ' results on ' + Patient.Name, True);
+  //     finally
+  //       tmpList.Free;
+  //     end;
+  //   end;
+  //   Screen.Cursor := crDefault;
+  //   StatusText('');
+  BrokerResults := TStringList.Create;  //kt //codex 11/28/26 -- begin mod --
+  try
+    Screen.Cursor := crHourGlass;
+    if chtChart.Tag > 0 then begin
+      strdate1 := FormatDateTime('mm/dd/yyyy', uDate1);
+      strdate2 := FormatDateTime('mm/dd/yyyy', uDate2);
+      uDate1 := StrToDateTime(strdate1);
+      uDate2 := StrToDateTime(strdate2);
+      date1 := DateTimeToFMDateTime(uDate1 + 1);
+      date2 := DateTimeToFMDateTime(uDate2);
+      StatusText('Retrieving data for ' + FormatDateTime('dddd, mmmm d, yyyy', uDate2) + '...');
+      VitalsMemo(BrokerResults, Patient.DFN, date1, date2, lstVitals.Items);
+      ReportBox(BrokerResults, 'Vitals on ' + Patient.Name + ' for ' + FormatDateTime('dddd, mmmm d, yyyy', uDate2), True);
+    end else begin
+      date1 := DateTimeToFMDateTime(chtChart.BottomAxis.Maximum);
+      date2 := DateTimeToFMDateTime(chtChart.BottomAxis.Minimum);
+      tmpList := TStringList.Create;
+      try
+        tmpList.Add(lstVitals.Items[lstVitals.ItemIndex]);
+        if serTest.Title = 'Systolic' then begin
+          StatusText('Retrieving data for Blood Pressure...');
+        end else begin
+          StatusText('Retrieving data for ' + serTest.Title + '...');
+        end;
+        VitalsMemo(BrokerResults, Patient.DFN, date1, date2, tmpList);
+        ReportBox(BrokerResults, serTest.Title + ' results on ' + Patient.Name, True);
+      finally
+        tmpList.Free;
+      end;
     end;
-  end;
-  Screen.Cursor := crDefault;
-  StatusText('');
+  finally
+    BrokerResults.Free;
+    Screen.Cursor := crDefault;
+    StatusText('');
+  end;  //kt //codex 11/28/26 -- end mod --
 end;
 
 procedure TfrmVitals.chtChartClickSeries(Sender: TCustomChart;

@@ -93,7 +93,8 @@ end;
 
 procedure TfrmODLabImmedColl.FormShow(Sender: TObject);
 begin
-  FastAssign(ImmediateCollectTimes, memImmedCollect.Lines);
+  //kt //codex original --> FastAssign(ImmediateCollectTimes, memImmedCollect.Lines);
+  ImmediateCollectTimes(memImmedCollect.Lines); //kt //codex 11/27/26
   if Length(FCollTime) > 0 then
     calImmedCollect.Text := FCollTime
   else

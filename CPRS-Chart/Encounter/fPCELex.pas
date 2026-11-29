@@ -228,7 +228,8 @@ begin
   FLexResults := TStringList.Create; //kt
   FEncounterCBChangeHandler := nil; //kt
   UserProps := TStringList.Create;
-  FastAssign(InitUser(User.DUZ), UserProps);
+  //kt //codex original --> FastAssign(InitUser(User.DUZ), UserProps);
+  InitUser(UserProps, User.DUZ); //kt //codex 11/27/26
   PLUser := TPLUserParams.create(UserProps);
   FSuppressCodes := PLUser.usSuppressCodes;
   ResizeAnchoredFormToFont(self);

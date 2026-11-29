@@ -555,13 +555,33 @@ end;
 
 procedure TfrmVisitType.cboPtProviderNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
   if(uEncPCEData.VisitCategory = 'E') then
-    cboPtProvider.ForDataUse(SubSetOfPersons(StartFrom, Direction))
+    //kt //codex original --> cboPtProvider.ForDataUse(SubSetOfPersons(StartFrom, Direction))
+    begin //kt //codex 11/27/26 -- begin mod --
+      BrokerResults := TStringList.Create;
+      try
+        SubSetOfPersons(StartFrom, Direction, BrokerResults);
+        cboPtProvider.ForDataUse(BrokerResults);
+      finally
+        BrokerResults.Free;
+      end;
+    end //kt //codex 11/27/26 -- end mod --
   else
-    cboPtProvider.ForDataUse(SubSetOfUsersWithClass(StartFrom, Direction,
-                                     FloatToStr(uEncPCEData.PersonClassDate)));
+    //kt //codex original --> cboPtProvider.ForDataUse(SubSetOfUsersWithClass(StartFrom, Direction,
+    //kt //codex original --> FloatToStr(uEncPCEData.PersonClassDate)));
+    begin //kt //codex 11/27/26 -- begin mod --
+      BrokerResults := TStringList.Create;
+      try
+        SubSetOfUsersWithClass(StartFrom, Direction, FloatToStr(uEncPCEData.PersonClassDate), BrokerResults);
+        cboPtProvider.ForDataUse(BrokerResults);
+      finally
+        BrokerResults.Free;
+      end;
+    end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmVisitType.lbProvidersChange(Sender: TObject);

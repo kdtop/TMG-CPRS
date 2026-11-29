@@ -355,42 +355,75 @@ begin
 end;
 
 procedure TfrmSingleNote.RunMacro(Sender:TObject);
-  //Duplicate code: similar to fNotes.RunMacro
-var ProcessedNote : TStrings;  //pointer to other objects
-    OriginalNote : TStringList;
-    Selection,SelText : string;
-    ErrMsg:string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original -->   //Duplicate code: similar to fNotes.RunMacro
+//kt //codex original --> var ProcessedNote : TStrings;  //pointer to other objects
+//kt //codex original -->     OriginalNote : TStringList;
+//kt //codex original -->     Selection,SelText : string;
+//kt //codex original -->     ErrMsg:string;
+//kt //codex original --> begin
+//kt //codex original -->   inherited;
+//kt //codex original -->   if not boolAutosaving then DoAutoSave;      //elh added 1/15/18
+//kt //codex original -->   //What call will properly save text for Processing Note????
+//kt //codex original -->   //PutTextOnly(ErrMsg, memNewNote.Lines, lstNotes.GetIEN(EditingIndex));
+//kt //codex original -->   OriginalNote := TStringList.Create;
+//kt //codex original -->   //if (vmHTML in FViewMode) then begin
+//kt //codex original -->     SplitHTMLToArray(WrapHTML(HtmlEditor.HTMLText), OriginalNote);
+//kt //codex original -->     //breaks image paths - should not be necessary HTMLTools.InsertSubs(OriginalNote);
+//kt //codex original -->     if HTMLEditor.SelText<>'' then begin
+//kt //codex original -->       Selection := '1';
+//kt //codex original -->       SelText := HTMLEditor.SelText;
+//kt //codex original -->     end else begin
+//kt //codex original -->       Selection := '0';
+//kt //codex original -->       SelText := '';
+//kt //codex original -->     end;
+//kt //codex original -->     ProcessedNote := TMGTIUResolveMacro(inttostr(TMenuItem(Sender).Tag), IntToStr(FEditIEN), OriginalNote, SelText,Selection, ErrMsg);
+//kt //codex original -->     //ProcessedNote := ProcessNote(OriginalNote,GetCurrentNoteIEN);
+//kt //codex original -->     if ErrMsg<>'' then begin
+//kt //codex original -->       messagedlg('Error with macro'+#13#10+ErrMsg,mtError,[mbOk],0);
+//kt //codex original -->     end else begin
+//kt //codex original -->       if Selection='1' then
+//kt //codex original -->         HtmlEditor.SelText := ProcessedNote.Text
+//kt //codex original -->       else
+//kt //codex original -->         HtmlEditor.HTMLText := ProcessedNote.Text;
+//kt //codex original -->       //GLOBAL_HTMLTemplateDialogsMgr.SyncFromHTMLDocument(HtmlEditor); //later I can embed this functionality in THtmlObj
+//kt //codex original -->     end;
+//kt //codex original -->     //messagedlg(piece(TMenuItem(Sender).Name,'-',2),mtConfirmation,[mbok],0);
+//kt //codex original -->     //OpenNewPatient(piece(TMenuItem(Sender).Name,'_',2));
+//kt //codex original -->   //end;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  OriginalNote: TStringList;
+  Selection, SelText, ErrMsg: string;
 begin
   inherited;
-  if not boolAutosaving then DoAutoSave;      //elh added 1/15/18
-  //What call will properly save text for Processing Note????
-  //PutTextOnly(ErrMsg, memNewNote.Lines, lstNotes.GetIEN(EditingIndex));
+  if not boolAutosaving then begin
+    DoAutoSave;
+  end;
   OriginalNote := TStringList.Create;
-  //if (vmHTML in FViewMode) then begin
+  try
     SplitHTMLToArray(WrapHTML(HtmlEditor.HTMLText), OriginalNote);
-    //breaks image paths - should not be necessary HTMLTools.InsertSubs(OriginalNote);
-    if HTMLEditor.SelText<>'' then begin
+    if HTMLEditor.SelText <> '' then begin
       Selection := '1';
       SelText := HTMLEditor.SelText;
     end else begin
       Selection := '0';
       SelText := '';
     end;
-    ProcessedNote := TMGTIUResolveMacro(inttostr(TMenuItem(Sender).Tag), IntToStr(FEditIEN), OriginalNote, SelText,Selection, ErrMsg);
-    //ProcessedNote := ProcessNote(OriginalNote,GetCurrentNoteIEN);
-    if ErrMsg<>'' then begin
-      messagedlg('Error with macro'+#13#10+ErrMsg,mtError,[mbOk],0);
+    TMGTIUResolveMacro(IntToStr(TMenuItem(Sender).Tag), IntToStr(FEditIEN), OriginalNote, SelText, Selection, ErrMsg);
+    if ErrMsg <> '' then begin
+      MessageDlg('Error with macro' + CRLF + ErrMsg, mtError, [mbOK], 0);
     end else begin
-      if Selection='1' then
-        HtmlEditor.SelText := ProcessedNote.Text
-      else
-        HtmlEditor.HTMLText := ProcessedNote.Text;
-      //GLOBAL_HTMLTemplateDialogsMgr.SyncFromHTMLDocument(HtmlEditor); //later I can embed this functionality in THtmlObj
+      if Selection = '1' then begin
+        HtmlEditor.SelText := OriginalNote.Text;
+      end else begin
+        HtmlEditor.HTMLText := OriginalNote.Text;
+      end;
     end;
-    //messagedlg(piece(TMenuItem(Sender).Name,'-',2),mtConfirmation,[mbok],0);
-    //OpenNewPatient(piece(TMenuItem(Sender).Name,'_',2));
-  //end;
-end;
+  finally
+    OriginalNote.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 
 procedure TfrmSingleNote.FormDestroy(Sender: TObject);
@@ -463,24 +496,37 @@ end;
 
 procedure TfrmSingleNote.SendOneMessage(ToUser,FromUser:string;OneMessage:string;NoteCreated:integer=0);
 //Public function to send a NetworkMessenger message
-var
-  (* i : integer; *)
-  Result : string;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original -->   (* i : integer; *)
+//kt //codex original -->   Result : string;
+//kt //codex original --> begin
+//kt //codex original -->   RPCBrokerV.remoteprocedure := 'TMG MESSENGER SEND MESSAGE';
+//kt //codex original -->   RPCBrokerV.Param[0].Value := ToUser;  // not used
+//kt //codex original -->   RPCBrokerV.param[0].ptype := literal;
+//kt //codex original -->   RPCBrokerV.Param[1].Value := FromUser;  // not used
+//kt //codex original -->   RPCBrokerV.param[1].ptype := literal;
+//kt //codex original -->   RPCBrokerV.param[2].ptype := list;
+//kt //codex original -->   RPCBrokerV.Param[2].Mult['0'] := OneMessage;
+//kt //codex original -->   RPCBrokerV.Param[3].Value := inttostr(NoteCreated);  // not used
+//kt //codex original -->   RPCBrokerV.param[3].ptype := literal;
+//kt //codex original -->   RPCBrokerV.Param[4].Value := Patient.DFN;
+//kt //codex original -->   RPCBrokerV.param[4].ptype := literal;
+//kt //codex original -->   CallBroker;
+//kt //codex original -->   Result := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
+//kt //codex original --> end;
+var //kt //codex 11/28/26 -- begin mod --
+  MessageParam: TParamRecord;
 begin
-  RPCBrokerV.remoteprocedure := 'TMG MESSENGER SEND MESSAGE';
-  RPCBrokerV.Param[0].Value := ToUser;  // not used
-  RPCBrokerV.param[0].ptype := literal;
-  RPCBrokerV.Param[1].Value := FromUser;  // not used
-  RPCBrokerV.param[1].ptype := literal;
-  RPCBrokerV.param[2].ptype := list;
-  RPCBrokerV.Param[2].Mult['0'] := OneMessage;
-  RPCBrokerV.Param[3].Value := inttostr(NoteCreated);  // not used
-  RPCBrokerV.param[3].ptype := literal;
-  RPCBrokerV.Param[4].Value := Patient.DFN;
-  RPCBrokerV.param[4].ptype := literal;
-  CallBroker;
-  Result := RPCBrokerV.Results[0];    //returns:  error: -1;  success=1
-end;
+  MessageParam := TParamRecord.Create(nil);
+  try
+    MessageParam.PType := list;
+    MessageParam.Mult['0'] := OneMessage;
+    CallV('TMG MESSENGER SEND MESSAGE', [ToUser, FromUser, MessageParam, IntToStr(NoteCreated), Patient.DFN]);
+  finally
+    MessageParam.Free;
+  end;
+end; //kt //codex 11/28/26 -- end mod --
 
 function TfrmSingleNote.GetMyName():string;
 //Public function to get the current user's name, based on IP Address

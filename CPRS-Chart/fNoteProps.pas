@@ -51,7 +51,8 @@ type
     //procedure to show the Action in a ListView, requires a listview parameter
     procedure ShowActionsOnList(DisplayList : TCaptionListView);
     //procedure to load the actions, this will call the RPC
-    procedure Load(TitleIEN : Int64; DFN : String);
+    //kt //codex original --> procedure Load(TitleIEN : Int64; DFN : String);
+    function Load(TitleIEN: Int64; DFN: string): Boolean; //kt //codex 11/28/26
     //returns true if the Action at the Index passed is associated with a note
     function SelActionHasNote(lstIndex : integer) : boolean;
     //return the Action IEN at the Index passed
@@ -563,16 +564,50 @@ end;
 
 procedure TfrmNoteProperties.cboNewTitleNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   case FCallingTab of
-    CT_CONSULTS:  begin
-                    if FIsClinProcNote then
-                      cboNewTitle.ForDataUse(SubSetOfClinProcTitles(StartFrom, Direction, FIDNoteTitlesOnly))
-                    else
-                      cboNewTitle.ForDataUse(SubSetOfConsultTitles(StartFrom, Direction, FIDNoteTitlesOnly));
-                  end;
-    CT_SURGERY:   cboNewTitle.ForDataUse(SubSetOfSurgeryTitles(StartFrom, Direction, FClassName));
-    CT_NOTES:     cboNewTitle.ForDataUse(SubSetOfNoteTitles(StartFrom, Direction, FIDNoteTitlesOnly));
+    //kt //codex 11/27/26 -- prior code below --
+    //kt //codex original --> CT_CONSULTS:  begin
+    //kt //codex original --> if FIsClinProcNote then
+    //kt //codex original --> cboNewTitle.ForDataUse(SubSetOfClinProcTitles(StartFrom, Direction, FIDNoteTitlesOnly))
+    //kt //codex original --> else
+    //kt //codex original --> cboNewTitle.ForDataUse(SubSetOfConsultTitles(StartFrom, Direction, FIDNoteTitlesOnly));
+    //kt //codex original --> end;
+    CT_CONSULTS: begin //kt //codex 11/27/26 -- begin mod --
+      BrokerResults := TStringList.Create;
+      try
+        if FIsClinProcNote then begin
+          SubSetOfClinProcTitles(StartFrom, Direction, FIDNoteTitlesOnly, BrokerResults);
+        end else begin
+          SubSetOfConsultTitles(StartFrom, Direction, FIDNoteTitlesOnly, BrokerResults);
+        end;
+        cboNewTitle.ForDataUse(BrokerResults);
+      finally
+        BrokerResults.Free;
+      end;
+    end; //kt //codex 11/27/26 -- end mod --
+    //kt //codex original --> CT_SURGERY:   cboNewTitle.ForDataUse(SubSetOfSurgeryTitles(StartFrom, Direction, FClassName));
+    CT_SURGERY: begin //kt //codex 11/27/26 -- begin mod --
+      BrokerResults := TStringList.Create;
+      try
+        SubSetOfSurgeryTitles(StartFrom, Direction, FClassName, BrokerResults);
+        cboNewTitle.ForDataUse(BrokerResults);
+      finally
+        BrokerResults.Free;
+      end;
+    end; //kt //codex 11/27/26 -- end mod --
+    //kt //codex original --> CT_NOTES:     cboNewTitle.ForDataUse(SubSetOfNoteTitles(StartFrom, Direction, FIDNoteTitlesOnly));
+    CT_NOTES: begin //kt //codex 11/27/26 -- begin mod --
+      BrokerResults := TStringList.Create;
+      try
+        SubSetOfNoteTitles(StartFrom, Direction, FIDNoteTitlesOnly, BrokerResults);
+        cboNewTitle.ForDataUse(BrokerResults);
+      finally
+        BrokerResults.Free;
+      end;
+    end; //kt //codex 11/27/26 -- end mod --
   end;
 end;
 
@@ -642,8 +677,17 @@ end;
 
 procedure TfrmNoteProperties.NewPersonNeedData(Sender: TObject; const StartFrom: String;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> (Sender as TORComboBox).ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    (Sender as TORComboBox).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmNoteProperties.cboAuthorEnter(Sender: TObject);
@@ -816,8 +860,17 @@ end;
 
 procedure TfrmNoteProperties.cboCosignerNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  (Sender as TORComboBox).ForDataUse(SubSetOfUsersWithClass(StartFrom, Direction, FToday));
+  //kt //codex original --> (Sender as TORComboBox).ForDataUse(SubSetOfUsersWithClass(StartFrom, Direction, FToday));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfUsersWithClass(StartFrom, Direction, FToday, BrokerResults);
+    (Sender as TORComboBox).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmNoteProperties.ShowClinProcFields(YesNo: boolean);
@@ -869,16 +922,25 @@ end;
 procedure TfrmNoteProperties.ShowPRFList(ShouldShow: Boolean);
 begin
   pnlPRF.Visible := ShouldShow and not (FDocType = TYP_ADDENDUM);
-  if pnlPRF.Visible then
-  begin
+  //kt //codex original --> if pnlPRF.Visible then
+  //kt //codex original --> begin
+  if pnlPRF.Visible then begin //kt //codex 11/28/26
     ClientHeight := cboCosigner.Top + cboCosigner.Height + PIXEL_SPACE + pnlPRF.Height;
-    if FPRFActions = nil then
-      FPRFActions := TPRFActions.Create;
-    FPRFActions.Load(cboNewTitle.ItemIEN,Patient.DFN);
-    if RPCBrokerV.Results.Count <> 0 then
-      lblPRF.Caption := PRF_LABEL
-    else
-      lblPRF.Caption := 'No Linkable Actions for this Patient and/or Title.';
+    //kt //codex original --> if FPRFActions = nil then
+      //kt //codex original --> FPRFActions := TPRFActions.Create;
+    if FPRFActions = nil then begin //kt //codex 11/28/26
+      FPRFActions := TPRFActions.Create; //kt //codex 11/28/26
+    end; //kt //codex 11/28/26
+    //kt //codex original --> FPRFActions.Load(cboNewTitle.ItemIEN,Patient.DFN);
+    //kt //codex original --> if RPCBrokerV.Results.Count <> 0 then
+      //kt //codex original --> lblPRF.Caption := PRF_LABEL
+    //kt //codex original --> else
+      //kt //codex original --> lblPRF.Caption := 'No Linkable Actions for this Patient and/or Title.';
+    if FPRFActions.Load(cboNewTitle.ItemIEN, Patient.DFN) then begin //kt //codex 11/28/26
+      lblPRF.Caption := PRF_LABEL; //kt //codex 11/28/26
+    end else begin //kt //codex 11/28/26
+      lblPRF.Caption := 'No Linkable Actions for this Patient and/or Title.'; //kt //codex 11/28/26
+    end; //kt //codex 11/28/26
     FPRFActions.ShowActionsOnList(lvPRF);
     //Fix for CQ: 6926
     lvPRF.Columns.BeginUpdate;
@@ -916,10 +978,13 @@ begin
   Result := StrToInt(Piece(FPRFActionList[lstIndex],U,PRF_IEN));
 end;
 
-procedure TPRFActions.Load(TitleIEN : Int64; DFN : String);
+//kt //codex original --> procedure TPRFActions.Load(TitleIEN : Int64; DFN : String);
+function TPRFActions.Load(TitleIEN: Int64; DFN: string): Boolean; //kt //codex 11/28/26
 begin
-  CallV('TIU GET PRF ACTIONS', [TitleIEN,DFN]);
-  FastAssign(RPCBrokerV.Results, FPRFActionList);
+  //kt //codex original --> CallV('TIU GET PRF ACTIONS', [TitleIEN,DFN]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, FPRFActionList);
+  tCallV(FPRFActionList, 'TIU GET PRF ACTIONS', [TitleIEN, DFN]); //kt //codex 11/28/26
+  Result := FPRFActionList.Count > 0; //kt //codex 11/28/26
 end;
 
 function TPRFActions.SelActionHasNote(lstIndex: integer): boolean;

@@ -91,9 +91,18 @@ var
   tmp: TStrings;
 
 begin
-  tmp := SubSetOfTemplateFields(StartFrom, Direction);
-  ConvertCodes2Text(tmp, FALSE);
-  cboObjects.ForDataUse(tmp);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   tmp := SubSetOfTemplateFields(StartFrom, Direction);
+  //kt //codex original -->   ConvertCodes2Text(tmp, FALSE);
+  //kt //codex original -->   cboObjects.ForDataUse(tmp);
+  tmp := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfTemplateFields(StartFrom, Direction, tmp);
+    ConvertCodes2Text(tmp, False);
+    cboObjects.ForDataUse(tmp);
+  finally
+    tmp.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmTemplateFields.InsertField;

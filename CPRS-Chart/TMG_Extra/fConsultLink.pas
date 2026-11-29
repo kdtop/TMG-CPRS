@@ -188,30 +188,66 @@ procedure GetConsultsListEx(Dest: TStrings; Early, Late: double;
 { returns a list of consults for a patient, based on selected dates, service, status, or ALL}
 
 //Copied and modified from rConsults.GetConsultsList
-var
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original -->   i: Integer;
+//kt //codex original -->   x, date1, date2: string;
+//kt //codex original --> begin
+//kt //codex original -->   if Early <= 0 then date1 := '' else date1 := FloatToStr(Early) ;
+//kt //codex original -->   if Late  <= 0 then date2 := '' else date2 := FloatToStr(Late)  ;
+//kt //codex original -->   //kt original --> CallV('ORQQCN LIST', [Patient.DFN, date1, date2, Service, Status]);
+//kt //codex original -->   CallV('ORQQCN LIST', [ADFN, date1, date2, Service, Status]);
+//kt //codex original -->   with RPCBrokerV do begin
+//kt //codex original -->     if Copy(Results[0],1,1) <> '<' then begin
+//kt //codex original -->       SortByPiece(TStringList(Results), U, 2);
+//kt //codex original -->       if not SortAscending then InvertStringList(TStringList(Results));
+//kt //codex original -->       //SetListFMDateTime('mmm dd,yy', TStringList(Results), U, 2);
+//kt //codex original -->       for i := 0 to Results.Count - 1 do begin
+//kt //codex original -->         x := MakeConsultListItem(Results[i]);
+//kt //codex original -->         Results[i] := x;
+//kt //codex original -->       end;
+//kt //codex original -->       FastAssign(Results, Dest);
+//kt //codex original -->     end else begin
+//kt //codex original -->       Dest.Clear ;
+//kt //codex original -->       Dest.Add('-1^No Matches') ;
+//kt //codex original -->     end ;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+var //kt //codex 11/28/26 -- begin mod --
   i: Integer;
-  x, date1, date2: string;
+  Date1, Date2: string;
+  BrokerResults: TStringList;
 begin
-  if Early <= 0 then date1 := '' else date1 := FloatToStr(Early) ;
-  if Late  <= 0 then date2 := '' else date2 := FloatToStr(Late)  ;
-  //kt original --> CallV('ORQQCN LIST', [Patient.DFN, date1, date2, Service, Status]);
-  CallV('ORQQCN LIST', [ADFN, date1, date2, Service, Status]);
-  with RPCBrokerV do begin
-    if Copy(Results[0],1,1) <> '<' then begin
-      SortByPiece(TStringList(Results), U, 2);
-      if not SortAscending then InvertStringList(TStringList(Results));
-      //SetListFMDateTime('mmm dd,yy', TStringList(Results), U, 2);
-      for i := 0 to Results.Count - 1 do begin
-        x := MakeConsultListItem(Results[i]);
-        Results[i] := x;
-      end;
-      FastAssign(Results, Dest);
-    end else begin
-      Dest.Clear ;
-      Dest.Add('-1^No Matches') ;
-    end ;
+  if Early > 0 then begin
+    Date1 := FloatToStr(Early);
   end;
-end;
+  if Late > 0 then begin
+    Date2 := FloatToStr(Late);
+  end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORQQCN LIST', [ADFN, Date1, Date2, Service, Status]);
+    if BrokerResults.Count = 0 then begin
+      Dest.Clear;
+      Exit;
+    end;
+    if Copy(BrokerResults[0], 1, 1) = '<' then begin
+      Dest.Clear;
+      Dest.Add('-1^No Matches');
+      Exit;
+    end;
+    SortByPiece(BrokerResults, U, 2);
+    if not SortAscending then begin
+      InvertStringList(BrokerResults);
+    end;
+    for i := 0 to BrokerResults.Count - 1 do begin
+      BrokerResults[i] := MakeConsultListItem(BrokerResults[i]);
+    end;
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/28/26 -- end mod --
 
 
 procedure TfrmConsultLink.UpdateDisplay();

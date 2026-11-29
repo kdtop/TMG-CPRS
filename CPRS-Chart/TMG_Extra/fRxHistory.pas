@@ -27,7 +27,8 @@ type
     pnlRxHxRight: TPanel;
     wbRxHxData: TWebBrowser;
     pnlRightFooter: TPanel;
-    btnAddAssocTable: TBitBtn;
+    cbRxHxSideBySide: TCheckBox; //kt //codex 11/25/26
+    //kt //codex original --> btnAddAssocTable: TBitBtn;
     timHideRxHxLeftHandle: TTimer;
     timRxHxLeftCollapse: TTimer;
     timRxHxLeftAnimate: TTimer;
@@ -36,6 +37,7 @@ type
     ImageCollection1: TImageCollection;
     procedure RxHxZoomClick(Sender: TObject); //kt //codex 11/3/26
     procedure cbRxHxParsedClick(Sender: TObject);
+    procedure cbRxHxSideBySideClick(Sender: TObject); //kt //codex 11/25/26
     function CursorOverControl(AControl: TControl): Boolean;
     procedure ConfigureRxHxElsewhereMouseDown(AParent: TWinControl);
     procedure CloseRxHxLeftWithoutDelay;
@@ -113,7 +115,8 @@ implementation
 //kt //codex original --> uses uTMGOptions;
 //kt //codex original --> uses uTMGOptions, uCore, rRxHistory, Dialogs, ORFn;
 //kt //codex original --> uses uTMGOptions, uCore, rRxHistory, Dialogs, ORFn, SysUtils;
-uses uTMGOptions, uCore, rRxHistory, Dialogs, ORFn, SysUtils, rTIU, uHTMLTools; //kt //codex 11/3/26
+//kt //codex original --> uses uTMGOptions, uCore, rRxHistory, Dialogs, ORFn, SysUtils, rTIU, uHTMLTools; //kt //codex 11/3/26
+uses uTMGOptions, uCore, rRxHistory, Dialogs, ORFn, SysUtils, rTIU, uHTMLTools, MSHTML; //kt //codex 11/25/26
 
 {$R *.dfm}
 
@@ -129,6 +132,7 @@ const
   RXHX_RIGHT_OPEN_SIZE_KEY = 'frmRxHistory.RightPaneOpenSize';
   RXHX_RIGHT_CLOSED_SIZE_KEY = 'frmRxHistory.RightPaneClosedSize';
   RXHX_RIGHT_OPEN_KEY = 'frmRxHistory.RightPaneOpen';
+  RXHX_SIDE_BY_SIDE_KEY = 'frmRxHistory.TablesSideBySide'; //kt //codex 11/25/26
   RXHX_IMAGE_PIN_UP_BLUE = 1;
   RXHX_IMAGE_ARROW_LEFT = 2;
   RXHX_IMAGE_ARROW_RIGHT = 3;
@@ -139,6 +143,7 @@ procedure TfrmRxHistory.Loaded;
 begin
   inherited;
   FRxHxSummary := TStringList.Create;
+  cbRxHxSideBySide.Checked := uTMGOptions.ReadBool(RXHX_SIDE_BY_SIDE_KEY, False); //kt //codex 11/25/26
   //kt //codex original --> FRxHxNoteBar := TPanel.Create(Self);
   //kt //codex original --> FRxHxNoteBar.Parent := pnlRxHxCenter;
   //kt //codex original --> FRxHxNoteBar.Align := alTop;
@@ -146,7 +151,8 @@ begin
   FRxHxZoom := 100; //kt //codex 11/3/26
   FRxHxNoteBrowser := TWebBrowser.Create(Self); //kt //codex 11/3/26
   //kt //codex original --> FRxHxNoteBrowser.Parent := pnlRxHxCenter;
-  TWinControl(FRxHxNoteBrowser).Parent := pnlRxHxCenter; //kt //codex 11/3/26
+  //kt //codex original --> TWinControl(FRxHxNoteBrowser).Parent := pnlRxHxCenter; //kt //codex 11/3/26
+  TWinControl(FRxHxNoteBrowser).Parent := pnlRxHxRight; //kt //codex 11/25/26
   FRxHxNoteBrowser.Align := alClient; //kt //codex 11/3/26
   tvRxHx.OnChange := RxHxTreeChange; //kt //codex 11/3/26
   tvRxHx.OnExpanded := RxHxTreeExpanded; //kt //codex 11/22/26
@@ -262,6 +268,24 @@ procedure TfrmRxHistory.cbRxHxParsedClick(Sender: TObject);
 begin
   if FRxHxLoaded then begin
     LoadRxHxSummary;
+  end;
+end;
+
+procedure TfrmRxHistory.cbRxHxSideBySideClick(Sender: TObject);
+//kt //codex added entire procedure 11/25/26
+var
+  Doc: IHTMLDocument2;
+begin
+  if not FRxHxLoaded then begin //kt //codex 11/25/26
+    Exit; //kt //codex 11/25/26
+  end; //kt //codex 11/25/26
+  uTMGOptions.WriteBool(RXHX_SIDE_BY_SIDE_KEY, cbRxHxSideBySide.Checked); //kt //codex 11/25/26
+  if Supports(wbRxHxData.Document, IHTMLDocument2, Doc) and Assigned(Doc.body) then begin
+    if cbRxHxSideBySide.Checked then begin
+      Doc.body.setAttribute('className', 'side-by-side', 0);
+    end else begin
+      Doc.body.setAttribute('className', '', 0);
+    end;
   end;
 end;
 
@@ -562,7 +586,8 @@ begin
 end;
 
 //kt //codex original --> function RxHxTableHTML(Lines: TStrings): string;
-function RxHxTableHTML(Lines: TStrings; const HighlightText: string; UseParsed: Boolean): string; //kt //codex 11/22/26
+//kt //codex original --> function RxHxTableHTML(Lines: TStrings; const HighlightText: string; UseParsed: Boolean): string; //kt //codex 11/22/26
+function RxHxTableHTML(Lines: TStrings; const HighlightText: string; UseParsed, SideBySide: Boolean): string; //kt //codex 11/25/26
 //kt //codex added entire function 11/3/26
 var
   HTML: TStringList;
@@ -578,6 +603,8 @@ begin
     HTML.Add('body {font-family: Segoe UI, Tahoma, Arial, sans-serif; margin: 0; padding: 4px;}'); //kt //codex 11/22/26
     //kt //codex original --> HTML.Add('.container {margin: 0 0 8px 0; overflow-x: auto; overflow-y: hidden;}');
     HTML.Add('.container {margin: 0 0 4px 0; overflow-x: auto; overflow-y: hidden;}'); //kt //codex 11/22/26
+    //kt //codex original --> HTML.Add('body.side-by-side .container {display: inline-block; width: 49%; vertical-align: top;}'); //kt //codex 11/25/26
+    HTML.Add('body.side-by-side .container {float: left; width: 49%; margin-right: 1%;}'); //kt //codex 11/25/26
     HTML.Add('table {border: 1px solid #9fbad0; border-collapse: separate; border-spacing: 0; min-width: 100%;}');
     //kt //codex original --> HTML.Add('th {background: #2f75b5; color: white; text-align: left; padding: 5px 8px;}');
     HTML.Add('th {background: #2f75b5; color: white; text-align: left; font-size: 12px; padding: 2px 6px;}'); //kt //codex 11/22/26
@@ -611,7 +638,12 @@ begin
     HTML.Add('    }'); //kt //codex 11/22/26
     HTML.Add('  } return false;'); //kt //codex 11/22/26
     HTML.Add('}'); //kt //codex 11/22/26
-    HTML.Add('</script></head><body>'); //kt //codex 11/22/26
+    //kt //codex original --> HTML.Add('</script></head><body>'); //kt //codex 11/22/26
+    if SideBySide then begin //kt //codex 11/25/26
+      HTML.Add('</script></head><body class="side-by-side">'); //kt //codex 11/25/26
+    end else begin //kt //codex 11/25/26
+      HTML.Add('</script></head><body>'); //kt //codex 11/25/26
+    end; //kt //codex 11/25/26
     for Kind := 1 to 2 do begin
       TableType := IntToStr(Kind);
       if Kind = 1 then begin
@@ -659,6 +691,7 @@ begin
         HTML.Add('<tr><td class="empty">No medication entries found.</td></tr>');
       end;
     //kt //codex original --> HTML.Add('<tr class="spacer"><td>&nbsp;</td></tr></tbody></table></div>');
+      HTML.Add('<tr><td style="height: 14px; padding: 0;">&nbsp;</td></tr>'); //kt //codex 11/25/26
       HTML.Add('</tbody></table></div>'); //kt //codex 11/22/26
     end;
     HTML.Add('</body></html>');
@@ -674,7 +707,8 @@ begin
   if FRxHxRebuilding or (Sender <> tvRxHx) or not Assigned(Node) then begin
     Exit;
   end;
-  if (Node.Level = 1) and Node.HasChildren then begin
+  //kt //codex original --> if (Node.Level = 1) and Node.HasChildren then begin
+  if (Node.Level <= 1) and Node.HasChildren then begin //kt //codex 11/25/26
     PostMessage(Handle, UM_RXHX_SELECT_FIRST, WPARAM(FRxHxTreeGeneration), LPARAM(Node));
   end;
 end;
@@ -692,8 +726,13 @@ begin
   for I := 0 to tvRxHx.Items.Count - 1 do begin
     Node := tvRxHx.Items[I];
     if LPARAM(Node) = Message.LParam then begin
-      if (Node.Level = 1) and Node.Expanded and Node.HasChildren then begin
+      //kt //codex original --> if (Node.Level = 1) and Node.Expanded and Node.HasChildren then begin
+      if (Node.Level <= 1) and Node.Expanded and Node.HasChildren then begin //kt //codex 11/25/26
         tvRxHx.Selected := Node.getFirstChild;
+        if (Node.Level = 0) and tvRxHx.Selected.HasChildren then begin //kt //codex 11/25/26
+          tvRxHx.Selected.Expand(False); //kt //codex 11/25/26
+          tvRxHx.Selected := tvRxHx.Selected.getFirstChild; //kt //codex 11/25/26
+        end; //kt //codex 11/25/26
       end;
       Exit;
     end;
@@ -823,7 +862,8 @@ begin
       Exit;
     end;
     //kt //codex original --> WBLoadHTML(wbRxHxData, RxHxTableHTML(TableLines));
-    WBLoadHTML(wbRxHxData, RxHxTableHTML(TableLines, HighlightText, UseParsed)); //kt //codex 11/22/26
+    //kt //codex original --> WBLoadHTML(wbRxHxData, RxHxTableHTML(TableLines, HighlightText, UseParsed)); //kt //codex 11/22/26
+    WBLoadHTML(wbRxHxData, RxHxTableHTML(TableLines, HighlightText, UseParsed, cbRxHxSideBySide.Checked)); //kt //codex 11/25/26
     if SelectionSerial = FRxHxSelectionSerial then begin //kt //codex 11/22/26
       FRxHxDisplayedNoteIEN := IntToStr(TIUIEN); //kt //codex 11/22/26
       FRxHxDisplayedHighlight := HighlightText; //kt //codex 11/22/26

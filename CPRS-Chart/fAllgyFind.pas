@@ -164,7 +164,8 @@ begin
   AList := TStringList.Create;
   try
     if tvAgent.Items <> nil then tvAgent.Items.Clear;
-    FastAssign(SearchForAllergies(UpperCase(txtSearch.Text)), AList);
+    //kt //codex original --> FastAssign(SearchForAllergies(UpperCase(txtSearch.Text)), AList);
+    SearchForAllergies(UpperCase(txtSearch.Text), AList); //kt //codex 11/27/26
     uFileCount := 0;
     for i := 0 to AList.Count - 1 do
       if Piece(AList[i], U, 5) = 'TOP' then uFileCount := uFileCount + 1;

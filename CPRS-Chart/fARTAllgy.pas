@@ -329,7 +329,8 @@ begin
   Defaults    := TStringList.Create;
   StatusText('Loading Default Values');
   uUserCanVerify := FALSE;  //HasSecurityKey('GMRA-ALLERGY VERIFY');
-  FastAssign(ODForAllergies, Defaults);
+  //kt //codex original --> FastAssign(ODForAllergies, Defaults);
+  ODForAllergies(Defaults); //kt //codex 11/27/26
   StatusText('Initializing Long List');
   ExtractItems(cboSymptoms.Items, Defaults, 'Top Ten');
   if ScreenReaderSystemActive then cboSymptoms.Items.Add('^----Separator for end of Top Ten signs and symptoms------')
@@ -703,16 +704,34 @@ end;
 
 procedure TfrmARTAllergy.cboOriginatorNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  cboOriginator.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> cboOriginator.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    cboOriginator.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmARTAllergy.cboSymptomsNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  cboSymptoms.ForDataUse(SubSetOfSymptoms(StartFrom, Direction));
+  //kt //codex original --> cboSymptoms.ForDataUse(SubSetOfSymptoms(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubsetofSymptoms(StartFrom, Direction, BrokerResults);
+    cboSymptoms.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmARTAllergy.grpObsHistClick(Sender: TObject);
@@ -1062,9 +1081,18 @@ end;
 procedure TfrmARTAllergy.btnCurrentClick(Sender: TObject);
 const
   VIEW_CURRENT = 'Current Allergies/Adverse Reactions for ';
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  ReportBox(DetailPosting('A'), VIEW_CURRENT + Patient.Name, True)
+  //kt //codex original --> ReportBox(DetailPosting('A'), VIEW_CURRENT + Patient.Name, True)
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    DetailPosting('A', BrokerResults);
+    ReportBox(BrokerResults, VIEW_CURRENT + Patient.Name, True);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmARTAllergy.btnRemoveClick(Sender: TObject);
@@ -1191,9 +1219,18 @@ end;
 
 procedure TfrmARTAllergy.cboVerifierNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  cboVerifier.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> cboVerifier.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    cboVerifier.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmARTAllergy.SetupVerifyFields(ARec: TAllergyRec);

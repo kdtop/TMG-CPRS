@@ -1035,7 +1035,8 @@ begin
       if StrToFloatDef(AnOrderID,0) = 0 then begin
         ShowMsg('Detail view is not available for selected order.')
       end else begin
-        FastAssign(DetailOrder(BigOrderID), tmpList);
+        //kt //codex original --> FastAssign(DetailOrder(BigOrderID), tmpList);
+        DetailOrder(BigOrderID, tmpList); //kt //codex 11/27/26
         if ((TOrder(Items.Objects[i]).DGroupName = 'Inpt. Meds') or
             (TOrder(Items.Objects[i]).DGroupName = 'Out. Meds') or
             (TOrder(Items.Objects[i]).DGroupName = 'Clinic Orders') or
@@ -1043,7 +1044,8 @@ begin
           tmpList.Add('');
           tmpList.Add(StringOfChar('=', 74));
           tmpList.Add('');
-          FastAddStrings(MedAdminHistory(AnOrderID), tmpList);
+          //kt //codex original --> FastAddStrings(MedAdminHistory(AnOrderID), tmpList);
+          MedAdminHistory(AnOrderID, tmpList, True); //kt //codex 11/27/26
         end;
 
         if CheckOrderGroup(AnOrderID)=1 then begin  // if it's UD group
@@ -1072,6 +1074,7 @@ procedure TfrmOrders.mnuViewResultClick(Sender: TObject);
 var
   i: Integer;
   BigOrderID: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
   if NoneSelected(TX_NOSEL) then Exit;
@@ -1079,8 +1082,16 @@ begin
   begin
     StatusText('Retrieving order results...');
     BigOrderID := TOrder(Items.Objects[i]).ID;
-    if Length(Piece(BigOrderID,';',1)) > 0 then
-      ReportBox(ResultOrder(BigOrderID), 'Order Results - ' + BigOrderID, True);
+    if Length(Piece(BigOrderID, ';', 1)) > 0 then begin //kt //codex 11/27/26
+      //kt //codex original --> ReportBox(ResultOrder(BigOrderID), 'Order Results - ' + BigOrderID, True);
+      BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+      try
+        ResultOrder(BigOrderID, BrokerResults);
+        ReportBox(BrokerResults, 'Order Results - ' + BigOrderID, True);
+      finally
+        BrokerResults.Free;
+      end; //kt //codex 11/27/26 -- end mod --
+    end; //kt //codex 11/27/26
     Selected[i] := False;
     StatusText('');
   end;
@@ -1090,6 +1101,7 @@ procedure TfrmOrders.mnuViewResultsHistoryClick(Sender: TObject);
 var
   i: Integer;
   BigOrderID: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
   if NoneSelected(TX_NOSEL) then Exit;
@@ -1097,7 +1109,14 @@ begin
     StatusText('Retrieving order results...');
     BigOrderID := TOrder(Items.Objects[i]).ID;
     if Length(Piece(BigOrderID,';',1)) > 0 then begin
-      ReportBox(ResultOrderHistory(BigOrderID), 'Order Results History- ' + BigOrderID, True);
+      //kt //codex original --> ReportBox(ResultOrderHistory(BigOrderID), 'Order Results History- ' + BigOrderID, True);
+      BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+      try
+        ResultOrderHistory(BigOrderID, BrokerResults);
+        ReportBox(BrokerResults, 'Order Results History- ' + BigOrderID, True);
+      finally
+        BrokerResults.Free;
+      end; //kt //codex 11/27/26 -- end mod --
     end;
     Selected[i] := False;
     StatusText('');
@@ -2440,6 +2459,7 @@ procedure TfrmOrders.ProcessNotifications;
 var
   OrderIEN, ErrMsg: string;
   BigOrderID: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
     //if not User.NoOrdering then LoadWriteOrders(lstWrite.Items) else lstWrite.Clear; {**KCM**}
     OrderIEN := IntToStr(ExtractInteger(Notifications.AlertData));
@@ -2473,7 +2493,14 @@ begin
             BigOrderID := TOrder(Items.Objects[ItemIndex]).ID;
             if Length(Piece(BigOrderID,';',1)) > 0 then
             begin
-              ReportBox(ResultOrder(BigOrderID), 'Order Results - ' + BigOrderID, True);
+              //kt //codex original --> ReportBox(ResultOrder(BigOrderID), 'Order Results - ' + BigOrderID, True);
+              BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+              try
+                ResultOrder(BigOrderID, BrokerResults);
+                ReportBox(BrokerResults, 'Order Results - ' + BigOrderID, True);
+              finally
+                BrokerResults.Free;
+              end; //kt //codex 11/27/26 -- end mod --
               Notifications.Delete;
             end;
           end;
@@ -2486,7 +2513,14 @@ begin
             BigOrderID := TOrder(Items.Objects[ItemIndex]).ID;
             if Length(Piece(BigOrderID,';',1)) > 0 then
             begin
-              ReportBox(ResultOrder(BigOrderID), 'Order Results - ' + BigOrderID, True);
+              //kt //codex original --> ReportBox(ResultOrder(BigOrderID), 'Order Results - ' + BigOrderID, True);
+              BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+              try
+                ResultOrder(BigOrderID, BrokerResults);
+                ReportBox(BrokerResults, 'Order Results - ' + BigOrderID, True);
+              finally
+                BrokerResults.Free;
+              end; //kt //codex 11/27/26 -- end mod --
               Notifications.Delete;
             end;
           end;
@@ -2545,7 +2579,14 @@ begin
             BigOrderID := TOrder(Items.Objects[ItemIndex]).ID;
             if Length(Piece(BigOrderID,';',1)) > 0 then
             begin
-              ReportBox(ResultOrder(BigOrderID), 'Order Results - ' + BigOrderID, True);
+              //kt //codex original --> ReportBox(ResultOrder(BigOrderID), 'Order Results - ' + BigOrderID, True);
+              BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+              try
+                ResultOrder(BigOrderID, BrokerResults);
+                ReportBox(BrokerResults, 'Order Results - ' + BigOrderID, True);
+              finally
+                BrokerResults.Free;
+              end; //kt //codex 11/27/26 -- end mod --
               Notifications.Delete;
             end;
           end;

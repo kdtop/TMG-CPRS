@@ -740,7 +740,8 @@ end;
 procedure TfrmMultiTIUSign.IdentifyAdditionalSigners(ItemInfo : TItemInfo);
 //Copied and modified from TfrmNotes.IdentifyAddlSigners(NoteIEN : int64; ARefDate: TFMDateTime);
 var
-  Exclusions: TStrings;   //this will be mirror of RPCBrokerV.Results
+  //kt //codex original --> Exclusions: TStrings;   //this will be mirror of RPCBrokerV.Results
+  Exclusions: TStrings; //kt //codex 11/27/26
   x, y: boolean;
   ActionSts: TActionRec;
   ARefDate: TFMDateTime;
@@ -764,10 +765,20 @@ begin
     Exit;
   end;
 
-  Exclusions := GetCurrentSigners(ItemInfo.intIEN8925);  //Exclusions is mirror of RPCBrokerV.Results
-  ARefDate := 0;  //not used in this case...
-  SignerList := ItemInfo.DeferredAdditionalSignersList;
-  SelectAdditionalSigners(Font.Size, ItemInfo.intIEN8925, ItemInfo.DeferredSigAction, Exclusions, SignerList, CT_NOTES, ARefDate);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   Exclusions := GetCurrentSigners(ItemInfo.intIEN8925);  //Exclusions is mirror of RPCBrokerV.Results
+  //kt //codex original -->   ARefDate := 0;  //not used in this case...
+  //kt //codex original -->   SignerList := ItemInfo.DeferredAdditionalSignersList;
+  //kt //codex original -->   SelectAdditionalSigners(Font.Size, ItemInfo.intIEN8925, ItemInfo.DeferredSigAction, Exclusions, SignerList, CT_NOTES, ARefDate);
+  Exclusions := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    GetCurrentSigners(ItemInfo.intIEN8925, Exclusions);
+    ARefDate := 0;  //not used in this case...
+    SignerList := ItemInfo.DeferredAdditionalSignersList;
+    SelectAdditionalSigners(Font.Size, ItemInfo.intIEN8925, ItemInfo.DeferredSigAction, Exclusions, SignerList, CT_NOTES, ARefDate);
+  finally
+    Exclusions.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   if assigned(SignerList.Signers) then Success := (SignerList.Signers.Count > 0) else Success := false;
   ItemInfo.ProcessDeferredAdditonalSigners := Success;
 

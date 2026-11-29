@@ -309,25 +309,47 @@ var
   Rec  : TImageInfo;
   BrokerResults: TStringList;
 begin
-  CallV('MAG3 CPRS TIU NOTE', [IEN]);
-  BrokerResults := TStringList.Create;
-  BrokerResults.Assign(RPCBrokerV.Results);
-  for i:=0 to (BrokerResults.Count-1) do begin
-    s := BrokerResults.Strings[i];
-    if i=0 then begin
-      if piece(s,'^',1)='0' then break //i.e. abort due to error signal
-      else continue;   //ignore rest of header (record #0)
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original --> CallV('MAG3 CPRS TIU NOTE', [IEN]);
+  //kt //codex original --> BrokerResults := TStringList.Create;
+  //kt //codex original --> BrokerResults.Assign(RPCBrokerV.Results);
+  //kt //codex original --> for i:=0 to (BrokerResults.Count-1) do begin
+  //kt //codex original -->   s := BrokerResults.Strings[i];
+  //kt //codex original -->   if i=0 then begin
+  //kt //codex original -->     if piece(s,'^',1)='0' then break //i.e. abort due to error signal
+  //kt //codex original -->     else continue;   //ignore rest of header (record #0)
+  //kt //codex original -->   end;
+  //kt //codex original -->   Rec := ParseOneImageListLine(s);
+  //kt //codex original -->   if Rec = nil then continue;
+  //kt //codex original -->   if IndexOfIEN(AImageInfoList, Rec.IEN) > -1 then begin
+  //kt //codex original -->     FreeAndNil(Rec);
+  //kt //codex original -->     continue;  //ensure not added twice.
+  //kt //codex original -->   end;
+  //kt //codex original -->   AImageInfoList.Add(Rec);  // AImageInfoList will own Rec.
+  //kt //codex original --> end;
+  //kt //codex original --> Result := AImageInfoList.Count;
+  //kt //codex original --> BrokerResults.Free;
+  BrokerResults := TStringList.Create; //kt //codex 11/28/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'MAG3 CPRS TIU NOTE', [IEN]);
+    if (BrokerResults.Count > 0) and (Piece(BrokerResults[0], '^', 1) <> '0') then begin
+      for i := 1 to BrokerResults.Count - 1 do begin
+        s := BrokerResults[i];
+        Rec := ParseOneImageListLine(s);
+        if Rec = nil then begin
+          Continue;
+        end;
+        if IndexOfIEN(AImageInfoList, Rec.IEN) > -1 then begin
+          Rec.Free;
+          Continue;
+        end;
+        AImageInfoList.Add(Rec);
+      end;
     end;
-    Rec := ParseOneImageListLine(s);
-    if Rec = nil then continue;
-    if IndexOfIEN(AImageInfoList, Rec.IEN) > -1 then begin
-      FreeAndNil(Rec);
-      continue;  //ensure not added twice.
-    end;
-    AImageInfoList.Add(Rec);  // AImageInfoList will own Rec.
-  end;
-  Result := AImageInfoList.Count;
-  BrokerResults.Free;
+    Result := AImageInfoList.Count;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/28/26 -- end mod --
 end;
 
 
@@ -393,10 +415,14 @@ function ParseOneImageListLine(s : string) : TImageInfo;
 //Note: This function create TImageInfo objects but does NOT own them.
 //      So caller must be responsible for them.
 var
-  j : integer;
-  s2 : string;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original --> j : integer;
+  //kt //codex original --> s2 : string;
+  //kt //codex original --> Rec  : TImageInfo;
+  //kt //codex original --> ImageIEN : integer;
+  s2 : string; //kt //codex 11/28/26 -- begin mod --
   Rec  : TImageInfo;
-  ImageIEN : integer;
+  BrokerResults: TStringList; //kt //codex 11/28/26 -- end mod --
   //TIUIEN : string;
   ServerFName : string;
   ServerPathName : string;
@@ -442,16 +468,33 @@ begin
   Rec.ServerThumbFName := ServerFName;
   Rec.CacheThumbFName := CacheDir + '\' + ServerFName;
 
-  ImageIEN := Rec.IEN;
-  CallV('TMG GET IMAGE LONG DESCRIPTION', [ImageIEN]);
-  for j:=0 to (RPCBrokerV.Results.Count-1) do begin
-    if (j>0) then begin
-      if Rec.LongDesc = nil then Rec.LongDesc := TStringList.Create;
-      Rec.LongDesc.Add(RPCBrokerV.Results.Strings[j]);
-    end else begin
-      if RPCBrokerV.Results[j]='' then break;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original --> ImageIEN := Rec.IEN;
+  //kt //codex original --> CallV('TMG GET IMAGE LONG DESCRIPTION', [ImageIEN]);
+  //kt //codex original --> for j:=0 to (RPCBrokerV.Results.Count-1) do begin
+  //kt //codex original -->   if (j>0) then begin
+  //kt //codex original -->     if Rec.LongDesc = nil then Rec.LongDesc := TStringList.Create;
+  //kt //codex original -->     Rec.LongDesc.Add(RPCBrokerV.Results.Strings[j]);
+  //kt //codex original -->   end else begin
+  //kt //codex original -->     if RPCBrokerV.Results[j]='' then break;
+  //kt //codex original -->   end;
+  //kt //codex original --> end;
+  try //kt //codex 11/28/26 -- begin mod --
+    BrokerResults := TStringList.Create;
+    try
+      tCallV(BrokerResults, 'TMG GET IMAGE LONG DESCRIPTION', [Rec.IEN]);
+      if (BrokerResults.Count > 1) and (BrokerResults[0] <> '') then begin
+        BrokerResults.Delete(0);
+        Rec.LongDesc := BrokerResults;
+        BrokerResults := nil;
+      end;
+    finally
+      BrokerResults.Free;
     end;
-  end;
+  except
+    Rec.Free;
+    raise;
+  end; //kt //codex 11/28/26 -- end mod --
   Rec.SucessfullyDownloaded := false;
   Rec.SucessfullyDownloadedThumb := false;
   Rec.NumDownloadAttempts := 0;
@@ -533,18 +576,32 @@ var
 
 begin
   //inherited;
-  AddendumList := TStringList.Create;
-  //NOTE: This sometimes get called recursively, and clearing list causes crashes! //kt 11/24/20 -->  ClearImageList(AImageInfoList);
-  StatusText('Retrieving images information...');
-  Result := GetImagesForIEN(TIUIEN, AImageInfoList);
-  //Get all images for addendums now
-  CallV('TMG GET NOTE ADDENDUMS', [TIUIEN]);
-  AddendumList.Assign(RPCBrokerV.Results);
-  for i:=1 to AddendumList.count-1 do begin
-    Result := Result + GetImagesForIEN(AddendumList[i], AImageInfoList);
-  end;
-  StatusText('');
-  AddendumList.Free;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original --> AddendumList := TStringList.Create;
+  //kt //codex original --> //NOTE: This sometimes get called recursively, and clearing list causes crashes! //kt 11/24/20 -->  ClearImageList(AImageInfoList);
+  //kt //codex original --> StatusText('Retrieving images information...');
+  //kt //codex original --> Result := GetImagesForIEN(TIUIEN, AImageInfoList);
+  //kt //codex original --> //Get all images for addendums now
+  //kt //codex original --> CallV('TMG GET NOTE ADDENDUMS', [TIUIEN]);
+  //kt //codex original --> AddendumList.Assign(RPCBrokerV.Results);
+  //kt //codex original --> for i:=1 to AddendumList.count-1 do begin
+  //kt //codex original -->   Result := Result + GetImagesForIEN(AddendumList[i], AImageInfoList);
+  //kt //codex original --> end;
+  //kt //codex original --> StatusText('');
+  //kt //codex original --> AddendumList.Free;
+  AddendumList := TStringList.Create; //kt //codex 11/28/26 -- begin mod --
+  try
+    // Keep existing items because this routine can be called recursively.
+    StatusText('Retrieving images information...');
+    Result := GetImagesForIEN(TIUIEN, AImageInfoList);
+    tCallV(AddendumList, 'TMG GET NOTE ADDENDUMS', [TIUIEN]);
+    for i := 1 to AddendumList.Count - 1 do begin
+      Result := Result + GetImagesForIEN(AddendumList[i], AImageInfoList);
+    end;
+  finally
+    AddendumList.Free;
+    StatusText('');
+  end; //kt //codex 11/28/26 -- end mod --
 end;
 
 procedure EmptyCache();
@@ -744,59 +801,112 @@ function DoDecodeBarcode(LocalFNamePath,ImageType: string): string;
 //Note: if I could find a cost-effective way of decoding this on client side,
 //      then that code be done here in the function, instead of uploading image
 //      to the server for decoding.
-const
-  RefreshInterval = 500;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> const
+//kt //codex original -->   RefreshInterval = 500;
+//kt //codex original -->   BlockSize = 512;
+//kt //codex original --> var
+//kt //codex original -->   ReadCount                     : Word;
+//kt //codex original -->   ParamIndex                    : LongWord;
+//kt //codex original -->   j                             : word;
+//kt //codex original -->   InFile                        : TFileStream;
+//kt //codex original -->   Buffer                        : array[0..1024] of byte;
+//kt //codex original -->   RefreshCountdown              : integer;
+//kt //codex original -->   OneLine                       : AnsiString; //kt //codex 7/30/26
+//kt //codex original -->   RPCResult                     : string;
+//kt //codex original -->   //SavedCursor                   : TCursor;
+//kt //codex original -->   totalReadCount                : integer;
+//kt //codex original -->   //Abort                         : Boolean;
+//kt //codex original --> begin
+//kt //codex original -->   result := '';  //default of failure
+//kt //codex original -->   if not FileExists(LocalFNamePath) then exit;
+//kt //codex original -->   RPCResult := '';
+//kt //codex original -->   InFile := TFileStream.Create(LocalFNamePath,fmOpenRead or fmShareCompat);
+//kt //codex original -->   try
+//kt //codex original -->     RPCBrokerV.ClearParameters := true;
+//kt //codex original -->     RPCBrokerV.Param.Clear;
+//kt //codex original -->     RPCBrokerV.Param[0].PType := list;
+//kt //codex original -->     ParamIndex := 0;
+//kt //codex original -->     RefreshCountdown := RefreshInterval;
+//kt //codex original -->     //Put image data into parameter 0 (ARRAY parameter of RPC on server side)
+//kt //codex original -->     repeat
+//kt //codex original -->       ReadCount := InFile.Read(Buffer,BlockSize);
+//kt //codex original -->       OneLine := '';
+//kt //codex original -->       totalReadCount := totalReadCount + ReadCount;
+//kt //codex original -->       if ReadCount > 0 then begin
+//kt //codex original -->         SetLength(OneLine,ReadCount);
+//kt //codex original -->         for j := 1 to ReadCount do OneLine[j] := AnsiChar(Buffer[j-1]); //kt //codex 7/30/26
+//kt //codex original -->         RPCBrokerV.Param[0].Mult[IntToStr(ParamIndex)] := Encode64(OneLine);
+//kt //codex original -->         Inc(ParamIndex);
+//kt //codex original -->       end;
+//kt //codex original -->     until (ReadCount < BlockSize);
+//kt //codex original -->     RPCBrokerV.Param[1].PType := literal;
+//kt //codex original -->     RPCBrokerV.Param[1].Value := ImageType;
+//kt //codex original -->     RPCBrokerV.remoteprocedure := 'TMG BARCODE DECODE';
+//kt //codex original -->     CallBroker;  //this is the slow step, pass to server and get response.
+//kt //codex original -->     //Get result: 1^DecodedMessage, or 0^Error Message
+//kt //codex original -->     if RPCBrokerV.Results.Count > 0 then RPCResult := RPCBrokerV.Results[0];
+//kt //codex original -->     if Piece(RPCResult,'^',1)='0' then begin
+//kt //codex original -->       MessageDlg(Piece(RPCResult,'^',2),mtError,[mbOK],0);
+//kt //codex original -->     end else begin
+//kt //codex original -->       result := Piece(RPCResult,'^',2);
+//kt //codex original -->     end;
+//kt //codex original -->   finally
+//kt //codex original -->     InFile.Free;
+//kt //codex original -->   end;
+const //kt //codex 11/28/26 -- begin mod --
   BlockSize = 512;
-
 var
-  ReadCount                     : Word;
-  ParamIndex                    : LongWord;
-  j                             : word;
-  InFile                        : TFileStream;
-  Buffer                        : array[0..1024] of byte;
-  RefreshCountdown              : integer;
-  OneLine                       : AnsiString; //kt //codex 7/30/26
-  RPCResult                     : string;
-  //SavedCursor                   : TCursor;
-  totalReadCount                : integer;
-  //Abort                         : Boolean;
+  ReadCount, j: Integer;
+  ParamIndex: LongWord;
+  InFile: TFileStream;
+  Buffer: array[0..BlockSize - 1] of Byte;
+  OneLine: AnsiString;
+  RPCResult: string;
+  ImageData, ImageTypeParam: TParamRecord;
 begin
-  result := '';  //default of failure
-  if not FileExists(LocalFNamePath) then exit;
-  RPCResult := '';
-  InFile := TFileStream.Create(LocalFNamePath,fmOpenRead or fmShareCompat);
+  Result := '';
+  if not FileExists(LocalFNamePath) then begin
+    Exit;
+  end;
+
+  ImageData := TParamRecord.Create(nil);
   try
-    RPCBrokerV.ClearParameters := true;
-    RPCBrokerV.Param.Clear;
-    RPCBrokerV.Param[0].PType := list;
-    ParamIndex := 0;
-    RefreshCountdown := RefreshInterval;
-    //Put image data into parameter 0 (ARRAY parameter of RPC on server side)
-    repeat
-      ReadCount := InFile.Read(Buffer,BlockSize);
-      OneLine := '';
-      totalReadCount := totalReadCount + ReadCount;
-      if ReadCount > 0 then begin
-        SetLength(OneLine,ReadCount);
-        for j := 1 to ReadCount do OneLine[j] := AnsiChar(Buffer[j-1]); //kt //codex 7/30/26
-        RPCBrokerV.Param[0].Mult[IntToStr(ParamIndex)] := Encode64(OneLine);
-        Inc(ParamIndex);
-      end;
-    until (ReadCount < BlockSize);
-    RPCBrokerV.Param[1].PType := literal;
-    RPCBrokerV.Param[1].Value := ImageType;
-    RPCBrokerV.remoteprocedure := 'TMG BARCODE DECODE';
-    CallBroker;  //this is the slow step, pass to server and get response.
-    //Get result: 1^DecodedMessage, or 0^Error Message
-    if RPCBrokerV.Results.Count > 0 then RPCResult := RPCBrokerV.Results[0];
-    if Piece(RPCResult,'^',1)='0' then begin
-      MessageDlg(Piece(RPCResult,'^',2),mtError,[mbOK],0);
+    ImageData.PType := list;
+    InFile := TFileStream.Create(LocalFNamePath, fmOpenRead or fmShareCompat);
+    try
+      ParamIndex := 0;
+      repeat
+        ReadCount := InFile.Read(Buffer, BlockSize);
+        if ReadCount > 0 then begin
+          SetLength(OneLine, ReadCount);
+          for j := 1 to ReadCount do begin
+            OneLine[j] := AnsiChar(Buffer[j - 1]);
+          end;
+          ImageData.Mult[IntToStr(ParamIndex)] := Encode64(OneLine);
+          Inc(ParamIndex);
+        end;
+      until ReadCount < BlockSize;
+    finally
+      InFile.Free;
+    end;
+
+    ImageTypeParam := TParamRecord.Create(nil);
+    try
+      ImageTypeParam.PType := literal;
+      ImageTypeParam.Value := ImageType;
+      RPCResult := sCallV('TMG BARCODE DECODE', [ImageData, ImageTypeParam]);
+    finally
+      ImageTypeParam.Free;
+    end;
+    if Piece(RPCResult, '^', 1) = '0' then begin
+      MessageDlg(Piece(RPCResult, '^', 2), mtError, [mbOK], 0);
     end else begin
-      result := Piece(RPCResult,'^',2);
+      Result := Piece(RPCResult, '^', 2);
     end;
   finally
-    InFile.Free;
-  end;
+    ImageData.Free;
+  end; //kt //codex 11/28/26 -- end mod --
 end;
 
 
@@ -829,39 +939,87 @@ var
   s                             : AnsiString; //kt //codex 7/30/26
   Buffer                        : array[0..1024] of byte;
   LocalSaveFNamePath            : string;
-  SavedResult                   : TStringList;
-
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original --> SavedResult                   : TStringList;
+  //kt //codex original --> begin
+  //kt //codex original --> LocalSaveFNamePath := UniqueFName;
+  //kt //codex original --> Result := LocalSaveFNamePath;  //default to success;
+  //kt //codex original --> RPCBrokerV.ClearParameters := true;
+  //kt //codex original --> RPCBrokerV.remoteprocedure := 'TMG BARCODE ENCODE';
+  //kt //codex original --> RPCBrokerV.param[0].Value := MsgStr;
+  //kt //codex original --> RPCBrokerV.param[0].PType := literal;
+  //kt //codex original --> RPCBrokerV.Param[1].Value := '.X';  //<-- is this needed or used?
+  //kt //codex original --> RPCBrokerV.Param[1].PType := list;
+  //kt //codex original --> RPCBrokerV.Param[1].Mult['"IMAGE TYPE"'] := ImageType;
+  //kt //codex original --> CallBroker;
+  //kt //codex original --> SavedResult := TStringList.Create;
+  //kt //codex original --> SavedResult.Assign(RPCBrokerV);
+  //kt //codex original --> //Note:SavedResult.Results[0]=1 if successful load, =0 if failure
+  //kt //codex original --> if (SavedResult.Count>0) and (SavedResult[0]='1') then begin
+  //kt //codex original -->   OutFile := TFileStream.Create(LocalSaveFNamePath,fmCreate);
+  //kt //codex original -->   for i:=1 to (SavedResult.Count-1) do begin
+  //kt //codex original -->     s := Decode64(AnsiString(SavedResult[i])); //kt //codex 8/30/26
+  //kt //codex original -->     count := Length(s);
+  //kt //codex original -->     if count>1024 then begin
+  //kt //codex original -->       Result := ''; //failure of load.
+  //kt //codex original -->       break;
+  //kt //codex original -->     end;
+  //kt //codex original -->     for j := 1 to count do Buffer[j-1] := ord(s[j]);
+  //kt //codex original -->     OutFile.Write(Buffer,count);
+  //kt //codex original -->   end;
+  //kt //codex original -->   OutFile.Free;
+  //kt //codex original --> end else begin
+  //kt //codex original -->   result := '';
+  //kt //codex original --> end;
+  //kt //codex original --> SavedResult.Free;
+  BrokerResults: TStringList; //kt //codex 11/28/26 -- begin mod --
+  MessageParam, OptionsParam: TParamRecord;
 begin
+  Result := '';
   LocalSaveFNamePath := UniqueFName;
-  Result := LocalSaveFNamePath;  //default to success;
-  RPCBrokerV.ClearParameters := true;
-  RPCBrokerV.remoteprocedure := 'TMG BARCODE ENCODE';
-  RPCBrokerV.param[0].Value := MsgStr;
-  RPCBrokerV.param[0].PType := literal;
-  RPCBrokerV.Param[1].Value := '.X';  //<-- is this needed or used?
-  RPCBrokerV.Param[1].PType := list;
-  RPCBrokerV.Param[1].Mult['"IMAGE TYPE"'] := ImageType;
-  CallBroker;
-  SavedResult := TStringList.Create;
-  SavedResult.Assign(RPCBrokerV);
-  //Note:SavedResult.Results[0]=1 if successful load, =0 if failure
-  if (SavedResult.Count>0) and (SavedResult[0]='1') then begin
-    OutFile := TFileStream.Create(LocalSaveFNamePath,fmCreate);
-    for i:=1 to (SavedResult.Count-1) do begin
-      s := Decode64(AnsiString(SavedResult[i])); //kt //codex 8/30/26
-      count := Length(s);
-      if count>1024 then begin
-        Result := ''; //failure of load.
-        break;
+  BrokerResults := TStringList.Create;
+  try
+    MessageParam := TParamRecord.Create(nil);
+    try
+      // Preserve literal text even if it begins with the reference marker.
+      MessageParam.PType := literal;
+      MessageParam.Value := MsgStr;
+      OptionsParam := TParamRecord.Create(nil);
+      try
+        OptionsParam.Value := '.X';
+        OptionsParam.PType := list;
+        OptionsParam.Mult['"IMAGE TYPE"'] := ImageType;
+        tCallV(BrokerResults, 'TMG BARCODE ENCODE', [MessageParam, OptionsParam]);
+      finally
+        OptionsParam.Free;
       end;
-      for j := 1 to count do Buffer[j-1] := ord(s[j]);
-      OutFile.Write(Buffer,count);
+    finally
+      MessageParam.Free;
     end;
-    OutFile.Free;
-  end else begin
-    result := '';
-  end;
-  SavedResult.Free;
+
+    if (BrokerResults.Count = 0) or (BrokerResults[0] <> '1') then begin
+      Exit;
+    end;
+    OutFile := TFileStream.Create(LocalSaveFNamePath, fmCreate);
+    try
+      for i := 1 to BrokerResults.Count - 1 do begin
+        s := Decode64(AnsiString(BrokerResults[i]));
+        count := Length(s);
+        if count > 1024 then begin
+          Exit;
+        end;
+        for j := 1 to count do begin
+          Buffer[j - 1] := Ord(s[j]);
+        end;
+        OutFile.WriteBuffer(Buffer, count);
+      end;
+      Result := LocalSaveFNamePath;
+    finally
+      OutFile.Free;
+    end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/28/26 -- end mod --
 end;
 
 function IndexOfIEN(AImageInfoList : TList; IEN : Int64) : integer;

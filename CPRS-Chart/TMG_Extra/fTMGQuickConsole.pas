@@ -469,7 +469,8 @@ const //kt //codex 9/8/26
   var i : integer;
   begin
     if not ProblemListDownloaded then begin
-      FastAssign(ProblemList(Patient.DFN, 'B',FMNow), SavedProblemList) ;
+      //kt //codex original --> FastAssign(ProblemList(Patient.DFN, 'B',FMNow), SavedProblemList) ;
+      ProblemList(SavedProblemList, Patient.DFN, 'B',FMNow); //kt //codex 11/27/26
       ProblemListDownloaded := true;
       for i := SavedProblemList.Count - 1 downto 0 do begin
         if piece(SavedProblemList.Strings[i], '^',2) <> 'A' then SavedProblemList.Delete(i); //only keep active problems.

@@ -12,7 +12,6 @@ inherited frmODCslt: TfrmODCslt
   Font.Charset = ANSI_CHARSET
   ExplicitWidth = 615
   ExplicitHeight = 479
-  PixelsPerInch = 96
   TextHeight = 13
   object pnlCombatVet: TPanel [0]
     Left = 0
@@ -38,9 +37,13 @@ inherited frmODCslt: TfrmODCslt
       Align = alClient
       Alignment = taCenter
       BevelOuter = bvNone
+      Caption = ''
       Enabled = False
       TabOrder = 0
       ShowAccelChar = True
+      WordWrap = False
+      LabelAlignment = taCenter
+      LabelLayout = tlTop
     end
   end
   inherited memOrder: TCaptionMemo
@@ -198,6 +201,7 @@ inherited frmODCslt: TfrmODCslt
       Sorted = False
       SynonymChars = '<>'
       TabOrder = 0
+      Text = ''
       OnChange = ControlChange
       OnClick = cboServiceSelect
       OnExit = cboServiceExit
@@ -228,6 +232,7 @@ inherited frmODCslt: TfrmODCslt
       SynonymChars = '<>'
       TabOrder = 4
       TabStop = True
+      Text = ''
       OnChange = ControlChange
       CharsNeedMatch = 1
     end
@@ -253,6 +258,7 @@ inherited frmODCslt: TfrmODCslt
       Sorted = False
       SynonymChars = '<>'
       TabOrder = 9
+      Text = ''
       OnChange = ControlChange
       CharsNeedMatch = 1
     end
@@ -292,6 +298,7 @@ inherited frmODCslt: TfrmODCslt
       Sorted = False
       SynonymChars = '<>'
       TabOrder = 5
+      Text = ''
       OnChange = ControlChange
       OnNeedData = txtAttnNeedData
       CharsNeedMatch = 1
@@ -330,6 +337,7 @@ inherited frmODCslt: TfrmODCslt
       Height = 21
       Style = orcsDropDown
       AutoSelect = True
+      Caption = ''
       Color = clWindow
       DropDownCount = 8
       ItemHeight = 13
@@ -342,6 +350,7 @@ inherited frmODCslt: TfrmODCslt
       Sorted = False
       SynonymChars = '<>'
       TabOrder = 18
+      Text = ''
       Visible = False
       CharsNeedMatch = 1
     end
@@ -475,6 +484,7 @@ inherited frmODCslt: TfrmODCslt
       OnChange = ControlChange
       DateOnly = True
       RequireTime = False
+      Caption = ''
     end
     object calLatest: TORDateBox
       Left = 463
@@ -487,6 +497,7 @@ inherited frmODCslt: TfrmODCslt
       OnChange = ControlChange
       DateOnly = True
       RequireTime = False
+      Caption = ''
     end
     object servicelbl508: TVA508StaticText
       Name = 'servicelbl508'
@@ -500,6 +511,9 @@ inherited frmODCslt: TfrmODCslt
       TabOrder = 1
       Visible = False
       ShowAccelChar = True
+      WordWrap = False
+      LabelAlignment = taLeftJustify
+      LabelLayout = tlTop
     end
   end
   inherited cmdAccept: TButton

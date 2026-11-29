@@ -1157,7 +1157,8 @@ implementation
   procedure GetRecordsInfoAndLoadIntoGrids(GridInfo : TGridInfo; GridList : TList; CmdName : string='');
   //Purpose: Get all fields from server for one record.
   //Data is an OUT parameter.
-  var RPCStringsResult : TStrings;
+  //kt //codex original --> var RPCStringsResult : TStrings;
+  var RPCStringsResult: TStringList; //kt //codex 11/27/26
       temp : boolean;
       i : integer;
       IENS : string;
@@ -1204,27 +1205,33 @@ implementation
       AGridInfo.ReadOnly := GridInfo.ReadOnly;
     end;
     if GridInfo.IENS <> '0,' then begin
-      temp := RPCGetRecordInfo(RPCStringsResult, GridInfo.FileNum, GridInfo.IENS, CmdName);
-      if temp = true then begin
-        //NOTE: must save RPCStringsResult to each GridInfo before any other server calls.
-        for i := 0 to GridList.Count - 1 do begin
-          if FilteringList and not (i in AllowedGridIndexes) then continue;
-          AGrid := TSortStringGrid(GridList.Items[i]);
-          AGridInfo := GetInfoObjectForGrid(AGrid);
-          if AGridInfo = nil then continue;
-          if AGridInfo.Data = nil then continue;
-          AGridInfo.Data.Assign(RPCStringsResult);
-        end;
-        for i := 0 to GridList.Count - 1 do begin
-          if FilteringList and not (i in AllowedGridIndexes) then continue;
-          AGrid := TSortStringGrid(GridList.Items[i]);
-          AGridInfo := GetInfoObjectForGrid(AGrid);
-          if AGridInfo = nil then continue;
-          LoadAnyGrid(AGrid,AGridInfo);
-          if Assigned(AGridInfo.ApplyBtn) then AGridInfo.ApplyBtn.Enabled := false;
-          if Assigned(AGridInfo.RevertBtn) then AGridInfo.RevertBtn.Enabled := false;
-        end;
-      end;
+      //kt //codex original --> temp := RPCGetRecordInfo(RPCStringsResult, GridInfo.FileNum, GridInfo.IENS, CmdName);
+      RPCStringsResult := TStringList.Create; //kt //codex 11/27/26
+      try //kt //codex 11/27/26
+        temp := RPCGetRecordInfo(RPCStringsResult, GridInfo.FileNum, GridInfo.IENS, CmdName); //kt //codex 11/27/26
+        if temp then begin //kt //codex 11/27/26
+          //kt //codex original --> //NOTE: must save RPCStringsResult to each GridInfo before any other server calls.
+          for i := 0 to GridList.Count - 1 do begin
+            if FilteringList and not (i in AllowedGridIndexes) then continue;
+            AGrid := TSortStringGrid(GridList.Items[i]);
+            AGridInfo := GetInfoObjectForGrid(AGrid);
+            if AGridInfo = nil then continue;
+            if AGridInfo.Data = nil then continue;
+            AGridInfo.Data.Assign(RPCStringsResult);
+          end;
+          for i := 0 to GridList.Count - 1 do begin
+            if FilteringList and not (i in AllowedGridIndexes) then continue;
+            AGrid := TSortStringGrid(GridList.Items[i]);
+            AGridInfo := GetInfoObjectForGrid(AGrid);
+            if AGridInfo = nil then continue;
+            LoadAnyGrid(AGrid,AGridInfo);
+            if Assigned(AGridInfo.ApplyBtn) then AGridInfo.ApplyBtn.Enabled := false;
+            if Assigned(AGridInfo.RevertBtn) then AGridInfo.RevertBtn.Enabled := false;
+          end;
+        end; //kt //codex 11/27/26
+      finally //kt //codex 11/27/26
+        RPCStringsResult.Free; //kt //codex 11/27/26
+      end; //kt //codex 11/27/26
     end;
     finally //kt //codex 8/30/26
       SetCursorImage(PriorCursor);

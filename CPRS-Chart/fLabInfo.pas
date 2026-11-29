@@ -64,14 +64,24 @@ end;
 
 procedure TfrmLabInfo.cboTestsNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboTests.ForDataUse(AllTests(StartFrom, Direction));
+  //kt //codex original --> cboTests.ForDataUse(AllTests(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    AllTests(BrokerResults, StartFrom, Direction);
+    cboTests.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmLabInfo.cboTestsClick(Sender: TObject);
 begin
   inherited;
-  FastAssign(TestInfo(cboTests.Items[cboTests.ItemIndex]), memInfo.Lines);
+  //kt //codex original --> FastAssign(TestInfo(cboTests.Items[cboTests.ItemIndex]), memInfo.Lines);
+  TestInfo(memInfo.Lines, cboTests.Items[cboTests.ItemIndex]); //kt //codex 11/27/26
 end;
 
 end.

@@ -32,7 +32,8 @@ type
 function  DfltSurgeryTitle(AClassName: string): integer;
 function  DfltSurgeryTitleName(AClassName: string): string;
 procedure ListSurgeryTitlesShort(Dest: TStrings; AClassName: string);
-function SubSetOfSurgeryTitles(const StartFrom: string; Direction: Integer; AClassName: string): TStrings;
+//kt //codex original --> function SubSetOfSurgeryTitles(const StartFrom: string; Direction: Integer; AClassName: string): TStrings;
+procedure SubSetOfSurgeryTitles(const StartFrom: string; Direction: Integer; AClassName: string; Dest: TStrings); //kt //codex 11/27/26
 function IsSurgeryTitle(TitleIEN: Integer): Boolean;
 procedure ResetSurgeryTitles;
 
@@ -77,6 +78,7 @@ procedure LoadSurgeryTitles(AClassName: string);
 var
   SurgeryClass: integer;
   x: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   if uSurgeryTitles <> nil then
   begin
@@ -86,14 +88,28 @@ begin
   end;
   // pass in class name to return OR/non-OR class, depending on selected case
   SurgeryClass := StrToInt(sCallV('TIU IDENTIFY SURGERY CLASS',[AClassName]))  ;
-  CallV('TIU PERSONAL TITLE LIST', [User.DUZ, SurgeryClass]);
-  RPCBrokerV.Results.Insert(0, '~SHORT LIST');  // insert so can call ExtractItems
-  uSurgeryTitles := TSurgeryTitles.Create;
-  ExtractItems(uSurgeryTitles.ShortList, RPCBrokerV.Results, 'SHORT LIST');
-  x := ExtractDefault(RPCBrokerV.Results, 'SHORT LIST');
-  uSurgeryTitles.ClassName := AClassName;
-  uSurgeryTitles.DfltTitle := StrToIntDef(Piece(x, U, 1), 0);
-  uSurgeryTitles.DfltTitleName := Piece(x, U, 2);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('TIU PERSONAL TITLE LIST', [User.DUZ, SurgeryClass]);
+  //kt //codex original -->   RPCBrokerV.Results.Insert(0, '~SHORT LIST');  // insert so can call ExtractItems
+  //kt //codex original -->   uSurgeryTitles := TSurgeryTitles.Create;
+  //kt //codex original -->   ExtractItems(uSurgeryTitles.ShortList, RPCBrokerV.Results, 'SHORT LIST');
+  //kt //codex original -->   x := ExtractDefault(RPCBrokerV.Results, 'SHORT LIST');
+  //kt //codex original -->   uSurgeryTitles.ClassName := AClassName;
+  //kt //codex original -->   uSurgeryTitles.DfltTitle := StrToIntDef(Piece(x, U, 1), 0);
+  //kt //codex original -->   uSurgeryTitles.DfltTitleName := Piece(x, U, 2);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'TIU PERSONAL TITLE LIST', [User.DUZ, SurgeryClass]);
+    BrokerResults.Insert(0, '~SHORT LIST');  // insert so can call ExtractItems
+    uSurgeryTitles := TSurgeryTitles.Create;
+    ExtractItems(uSurgeryTitles.ShortList, BrokerResults, 'SHORT LIST');
+    x := ExtractDefault(BrokerResults, 'SHORT LIST');
+    uSurgeryTitles.ClassName := AClassName;
+    uSurgeryTitles.DfltTitle := StrToIntDef(Piece(x, U, 1), 0);
+    uSurgeryTitles.DfltTitleName := Piece(x, U, 2);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ResetSurgeryTitles;
@@ -131,16 +147,22 @@ begin
   end;
 end;
 
-function SubSetOfSurgeryTitles(const StartFrom: string; Direction: Integer; AClassName: string): TStrings;
-{ returns a pointer to a list of Surgery progress note titles (for use in a long list box) -
-  The return value is a pointer to RPCBrokerV.Results, so the data must be used BEFORE
-  the next broker call! }
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function SubSetOfSurgeryTitles(const StartFrom: string; Direction: Integer; AClassName: string): TStrings;
+//kt //codex original --> { returns a pointer to a list of Surgery progress note titles (for use in a long list box) -
+//kt //codex original -->   The return value is a pointer to RPCBrokerV.Results, so the data must be used BEFORE
+//kt //codex original -->   the next broker call! }
+//kt //codex original --> begin
+//kt //codex original -->    // pass in class name based on OR/non-OR
+//kt //codex original -->    CallV('TIU LONG LIST SURGERY TITLES', [StartFrom, Direction, AClassName]);
+//kt //codex original -->   //MixedCaseList(RPCBrokerV.Results);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure SubSetOfSurgeryTitles(const StartFrom: string; Direction: Integer; AClassName: string; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-   // pass in class name based on OR/non-OR
-   CallV('TIU LONG LIST SURGERY TITLES', [StartFrom, Direction, AClassName]);
-  //MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
-end;
+  // Pass the class name based on OR/non-OR.
+  tCallV(Dest, 'TIU LONG LIST SURGERY TITLES', [StartFrom, Direction, AClassName]);
+end; //kt //codex 11/27/26 -- end mod --
 
 function IsSurgeryTitle(TitleIEN: Integer): Boolean;
 begin
@@ -158,61 +180,97 @@ procedure GetSurgCaseList(Dest: TStrings; Early, Late: double; Context, Max: int
 CASE #^Operative Procedure^Date/Time of Operation^Surgeon;Surgeon name^^^^^^^^^+^Context*)
 var
   date1, date2: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   if Early <= 0 then date1 := '' else date1 := FloatToStr(Early) ;
   if Late  <= 0 then date2 := '' else date2 := FloatToStr(Late)  ;
-  CallV('ORWSR LIST', [Patient.DFN, date1, date2, Context, Max]);
-  with RPCBrokerV do
-   begin
-    if Results.Count > 0 then
-      begin
-       SortByPiece(TStringList(Results), U, 2);
-       InvertStringList(TStringList(Results));
-       FastAssign(Results, Dest);
-     end
-    else
-     begin
-       Dest.Clear ;
-       Dest.Add('-1^No Matches') ;
-     end ;
-  end;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWSR LIST', [Patient.DFN, date1, date2, Context, Max]);
+  //kt //codex original -->   with RPCBrokerV do
+  //kt //codex original -->    begin
+  //kt //codex original -->     if Results.Count > 0 then
+  //kt //codex original -->       begin
+  //kt //codex original -->        SortByPiece(TStringList(Results), U, 2);
+  //kt //codex original -->        InvertStringList(TStringList(Results));
+  //kt //codex original -->        FastAssign(Results, Dest);
+  //kt //codex original -->      end
+  //kt //codex original -->     else
+  //kt //codex original -->      begin
+  //kt //codex original -->        Dest.Clear ;
+  //kt //codex original -->        Dest.Add('-1^No Matches') ;
+  //kt //codex original -->      end ;
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWSR LIST', [Patient.DFN, date1, date2, Context, Max]);
+    if BrokerResults.Count > 0 then begin
+      SortByPiece(BrokerResults, U, 2);
+      InvertStringList(BrokerResults);
+      FastAssign(BrokerResults, Dest);
+    end else begin
+      Dest.Clear;
+      Dest.Add('-1^No Matches');
+    end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ListSurgeryCases(Dest: TStrings);
 { returns a list of surgery cases for a patient, without documents, for fNoteProps case selection}
 //CASE #^Operative Procedure^Date/Time of Operation^Surgeon;Surgeon name)
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWSR CASELIST', [Patient.DFN]);
-  with RPCBrokerV do
-   begin
-    if Results.Count > 0 then
-      begin
-       SortByPiece(TStringList(Results), U, 3);
-       InvertStringList(TStringList(Results));
-       SetListFMDateTime('mmm dd,yy hh:nn', TStringList(Results), U, 3);
-       FastAssign(Results, Dest);
-     end
-    else
-     begin
-       Dest.Clear ;
-       Dest.Add('-1^No Cases Found') ;
-     end ;
-  end;
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWSR CASELIST', [Patient.DFN]);
+  //kt //codex original -->   with RPCBrokerV do
+  //kt //codex original -->    begin
+  //kt //codex original -->     if Results.Count > 0 then
+  //kt //codex original -->       begin
+  //kt //codex original -->        SortByPiece(TStringList(Results), U, 3);
+  //kt //codex original -->        InvertStringList(TStringList(Results));
+  //kt //codex original -->        SetListFMDateTime('mmm dd,yy hh:nn', TStringList(Results), U, 3);
+  //kt //codex original -->        FastAssign(Results, Dest);
+  //kt //codex original -->      end
+  //kt //codex original -->     else
+  //kt //codex original -->      begin
+  //kt //codex original -->        Dest.Clear ;
+  //kt //codex original -->        Dest.Add('-1^No Cases Found') ;
+  //kt //codex original -->      end ;
+  //kt //codex original -->   end;
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWSR CASELIST', [Patient.DFN]);
+    if BrokerResults.Count > 0 then begin
+      SortByPiece(BrokerResults, U, 3);
+      InvertStringList(BrokerResults);
+      SetListFMDateTime('mmm dd,yy hh:nn', BrokerResults, U, 3);
+      FastAssign(BrokerResults, Dest);
+    end else begin
+      Dest.Clear;
+      Dest.Add('-1^No Cases Found');
+    end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 
 procedure LoadSurgReportText(Dest: TStrings; IEN: integer) ;
 { returns the text of a surgery report }
 begin
-  CallV('TIU GET RECORD TEXT', [IEN]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('TIU GET RECORD TEXT', [IEN]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'TIU GET RECORD TEXT', [IEN]); //kt //codex 11/27/26
 end;
 
 procedure LoadSurgReportDetail(Dest: TStrings; IEN: integer) ;
 { returns the detail of a surgery report }
 begin
-  CallV('TIU DETAILED DISPLAY', [IEN]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('TIU DETAILED DISPLAY', [IEN]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'TIU DETAILED DISPLAY', [IEN]); //kt //codex 11/27/26
 end;
 
 (*procedure LoadOpTop(Dest: TStrings; ACaseIEN: integer; IsNonORProc, ShowReport: boolean) ;
@@ -279,14 +337,27 @@ end;
 
 procedure GetSingleCaseListItemWithDocs(Dest: TStrings; NoteIEN: integer);
 begin
-  CallV('ORWSR ONECASE', [NoteIEN]);
-  FastAssign(RPCBrokerV.Results, Dest);
+  //kt //codex original --> CallV('ORWSR ONECASE', [NoteIEN]);
+  //kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+  tCallV(Dest, 'ORWSR ONECASE', [NoteIEN]); //kt //codex 11/27/26
 end;
 
 function GetSingleCaseListItemWithoutDocs(NoteIEN: integer): string;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORWSR ONECASE', [NoteIEN]);
-  if RPCBrokerV.Results.Count > 0 then Result := RPCBrokerV.Results[0];
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORWSR ONECASE', [NoteIEN]);
+  //kt //codex original -->   if RPCBrokerV.Results.Count > 0 then Result := RPCBrokerV.Results[0];
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORWSR ONECASE', [NoteIEN]);
+    if BrokerResults.Count > 0 then begin
+      Result := BrokerResults[0];
+    end;
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 (*function  ShowOpTopOnSignature(ACaseIEN: integer): integer;

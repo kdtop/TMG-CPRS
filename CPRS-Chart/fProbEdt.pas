@@ -730,7 +730,8 @@ begin
     {get problem}
     if Reason <> 'A' then begin {edit,remove or display existing problem}
       problemIFN := Piece(subjProb, u, 1);
-      FastAssign(EditLoad(ProblemIFN, User.DUZ, PLPt.ptVAMC), AList) ;   //V17.5   RV
+      //kt //codex original --> FastAssign(EditLoad(ProblemIFN, User.DUZ, PLPt.ptVAMC), AList) ;   //V17.5   RV
+      EditLoad(AList, ProblemIFN, User.DUZ, PLPt.ptVAMC); //kt //codex 11/27/26   //V17.5   RV
     end else {new  problem}
       SetDefaultProb(Alist, subjProb);
     if Alist.count = 0 then begin
@@ -1079,18 +1080,22 @@ begin
         begin
           ut := '';
           if PLUser.usPrimeUser then ut := '1';
-          FastAssign(EditSave(ProblemIFN, User.DUZ, PLPt.ptVAMC, ut, ProbRec.FilerObject, FSearchString), AList) ;    //V17.5  RV
+          //kt //codex original --> FastAssign(EditSave(ProblemIFN, User.DUZ, PLPt.ptVAMC, ut, ProbRec.FilerObject, FSearchString), AList) ;    //V17.5  RV
+          EditSave(AList, ProblemIFN, User.DUZ, PLPt.ptVAMC, ut, ProbRec.FilerObject, FSearchString); //kt //codex 11/27/26    //V17.5  RV
         end;
       'A','a':  {new problem}
-         FastAssign(AddSave(PLPt.GetGMPDFN(Patient.DFN, Patient.Name),
-           pProviderID, PLPt.ptVAMC, ProbRec.FilerObject, FSearchString), AList) ;  //*DFN*
+         //kt //codex original --> FastAssign(AddSave(PLPt.GetGMPDFN(Patient.DFN, Patient.Name),
+         //kt //codex original --> pProviderID, PLPt.ptVAMC, ProbRec.FilerObject, FSearchString), AList) ;  //*DFN*
+         AddSave(AList, PLPt.GetGMPDFN(Patient.DFN, Patient.Name),
+           pProviderID, PLPt.ptVAMC, ProbRec.FilerObject, FSearchString); //kt //codex 11/27/26  //*DFN*
       'R','r': {remove problem}
          begin
            remcom := '';
            if Probrec.commentcount > 0 then
              if TComment(Probrec.comments[pred(probrec.commentcount)]).IsNew then
                remcom := TComment(Probrec.comments[pred(probrec.commentcount)]).Narrative;
-           FastAssign(ProblemDelete(ProbRec.PIFN, User.DUZ, PLPt.ptVAMC, remcom), AList) ;    //changed in v14
+           //kt //codex original --> FastAssign(ProblemDelete(ProbRec.PIFN, User.DUZ, PLPt.ptVAMC, remcom), AList) ;    //changed in v14
+           ProblemDelete(AList, ProbRec.PIFN, User.DUZ, PLPt.ptVAMC, remcom); //kt //codex 11/27/26    //changed in v14
          end
     else exit;
     end; {case}
@@ -1394,7 +1399,8 @@ begin
     begin
       alist := TstringList.create;
       try
-        FastAssign(ProviderList('', 25, V, V), AList) ;
+        //kt //codex original --> FastAssign(ProviderList('', 25, V, V), AList) ;
+        ProviderList(AList, '', 25, V, V); //kt //codex 11/27/26
         if alist.count > 0 then
           begin
             if cbProv.items.count + 25 > 100 then
@@ -1417,7 +1423,8 @@ begin
   v := uppercase(cbLoc.text);
   alist := TstringList.create;
   try
-    FastAssign(ClinicSearch(' '), AList) ;
+    //kt //codex original --> FastAssign(ClinicSearch(' '), AList) ;
+    ClinicSearch(AList, ' '); //kt //codex 11/27/26
     if alist.count > 0 then FastAssign(Alist, cbLoc.Items);
   finally
     alist.free;
@@ -1727,20 +1734,47 @@ end;
 
 procedure TfrmdlgProb.cbLocNeedData(Sender: TObject; const StartFrom: String;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cbLoc.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  //kt //codex original --> cbLoc.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfClinics(StartFrom, Direction, BrokerResults);
+    cbLoc.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmdlgProb.cbProvNeedData(Sender: TObject; const StartFrom: String;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cbProv.ForDataUse(SubSetOfProviders(StartFrom, Direction));
+  //kt //codex original --> cbProv.ForDataUse(SubSetOfProviders(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfProviders(StartFrom, Direction, BrokerResults);
+    cbProv.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmdlgProb.cbServNeedData(Sender: TObject; const StartFrom: String;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cbServ.ForDataUse(ServiceSearch(StartFrom, Direction));
+  //kt //codex original --> cbServ.ForDataUse(ServiceSearch(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    ServiceSearch(BrokerResults, StartFrom, Direction);
+    cbServ.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 initialization

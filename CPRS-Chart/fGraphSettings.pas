@@ -164,11 +164,13 @@ begin
     with frmGraphSettings do
     begin
       if displaysource.Count > 99999 then exit;
-      FastAssign(rpcGetGraphDateRange('OR_GRAPHS'), cboDateRangeOutpatient.Items);
+      //kt //codex original --> FastAssign(rpcGetGraphDateRange('OR_GRAPHS'), cboDateRangeOutpatient.Items);
+      rpcGetGraphDateRange('OR_GRAPHS', cboDateRangeOutpatient.Items); //kt //codex 11/27/26
       if cboDateRangeOutpatient.Items.Count > 0 then
         cboDateRangeOutpatient.Items.Delete(0);
       FastAssign(cboDateRangeOutpatient.Items, cboDateRangeInpatient.Items);
-      FastAssign(rpcGetGraphSettings, aList);
+      //kt //codex original --> FastAssign(rpcGetGraphSettings, aList);
+      rpcGetGraphSettings(aList); //kt //codex 11/27/26
       t1 := GetPersonalSetting; t2 := GetPublicSetting;   // t1 are personal, t2 public settings
       FPersonalSettings := t1;
       FPublicSettings := t2;

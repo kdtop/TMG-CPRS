@@ -292,8 +292,10 @@ begin
     if radSourcePat.Tag = 0 then
     begin
       dfn := lblClose.Hint;
-      FastAssign(rpcGetAllItems(dfn), lstTests.Items);  // items for patient
-      FastAssign(rpcGetItems('50.605', dfn), lstDrugClass.Items);
+      //kt //codex original --> FastAssign(rpcGetAllItems(dfn), lstTests.Items);  // items for patient
+      rpcGetAllItems(dfn, lstTests.Items); //kt //codex 11/27/26  // items for patient
+      //kt //codex original --> FastAssign(rpcGetItems('50.605', dfn), lstDrugClass.Items);
+      rpcGetItems('50.605', dfn, lstDrugClass.Items); //kt //codex 11/27/26
       radSourcePat.Tag := 1;
     end;
     cboAllItems.Visible := false;
@@ -444,8 +446,17 @@ end;
 
 procedure TfrmGraphProfiles.cboUserNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  cboUser.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> cboUser.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    cboUser.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmGraphProfiles.cboAllItemsChange(Sender: TObject);
@@ -500,10 +511,18 @@ procedure TfrmGraphProfiles.cboAllItemsNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
 var
   filetype: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   if lstSources.ItemIndex = -1 then exit;
   filetype := Piece(lstSources.Items[lstSources.ItemIndex], '^', 1);
-  cboAllItems.ForDataUse(rpcLookupItems(filetype, StartFrom, Direction));
+  //kt //codex original --> cboAllItems.ForDataUse(rpcLookupItems(filetype, StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    rpcLookupItems(filetype, StartFrom, Direction, BrokerResults);
+    cboAllItems.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmGraphProfiles.lstItemsDisplayedChange(Sender: TObject);
@@ -1373,19 +1392,22 @@ begin
   if Piece(aProfile, '^', 1) = VIEW_LABS then
   begin
     lstScratch.Items.Clear;
-    FastAssign(GetATestGroup(strtointdef(Piece(Piece(aProfile, '^', 2), ')', 1), -1), UserNum), aList);
+    //kt //codex original --> FastAssign(GetATestGroup(strtointdef(Piece(Piece(aProfile, '^', 2), ')', 1), -1), UserNum), aList);
+    GetATestGroup(strtointdef(Piece(Piece(aProfile, '^', 2), ')', 1), -1), UserNum, aList); //kt //codex 11/27/26
     for i  := 0 to aList.Count - 1 do
       aList[i] := '63^' + aList[i];
   end
   else
   if Piece(aProfile, '^', 1) = VIEW_PUBLIC then
   begin
-    FastAssign(GetGraphProfiles(UpperCase(Piece(aProfile, '^', 2)), '1', 0, 0), lstScratch.Items);
+    //kt //codex original --> FastAssign(GetGraphProfiles(UpperCase(Piece(aProfile, '^', 2)), '1', 0, 0), lstScratch.Items);
+    GetGraphProfiles(UpperCase(Piece(aProfile, '^', 2)), '1', 0, 0, lstScratch.Items); //kt //codex 11/27/26
     typedata := '0^-1^ ' + Piece(aProfile, '^', 2);
   end
   else
   begin
-    FastAssign(GetGraphProfiles(UpperCase(Piece(aProfile, '^', 2)), '0', 0, UserNum), lstScratch.Items);
+    //kt //codex original --> FastAssign(GetGraphProfiles(UpperCase(Piece(aProfile, '^', 2)), '0', 0, UserNum), lstScratch.Items);
+    GetGraphProfiles(UpperCase(Piece(aProfile, '^', 2)), '0', 0, UserNum, lstScratch.Items); //kt //codex 11/27/26
     typedata := '0^' + Piece(aProfile, '^', 1) + '^ ' + Piece(aProfile, '^', 2);
   end;
   if Piece(aProfile, '^', 1) = VIEW_LABS then
@@ -1403,18 +1425,22 @@ var
 begin
   if Piece(aProfile, '^', 1) = VIEW_LABS then
   begin
-    FastAssign(GetATestGroup(strtointdef(Piece(Piece(aProfile, '^', 2), ')', 1), -1), UserNum), aList);
+    //kt //codex original --> FastAssign(GetATestGroup(strtointdef(Piece(Piece(aProfile, '^', 2), ')', 1), -1), UserNum), aList);
+    GetATestGroup(strtointdef(Piece(Piece(aProfile, '^', 2), ')', 1), -1), UserNum, aList); //kt //codex 11/27/26
     for i  := 0 to aList.Count - 1 do
       aList[i] := '63^' + aList[i];
   end
   else
   if Piece(aProfile, '^', 1) = VIEW_PUBLIC then
-    FastAssign(GetGraphProfiles(UpperCase(Piece(aProfile, '^', 2)), '1', 1, 0), aList)
+    //kt //codex original --> FastAssign(GetGraphProfiles(UpperCase(Piece(aProfile, '^', 2)), '1', 1, 0), aList)
+    GetGraphProfiles(UpperCase(Piece(aProfile, '^', 2)), '1', 1, 0, aList) //kt //codex 11/27/26
   else
   if Piece(aProfile, '^', 1) = VIEW_PERSONAL then
-    FastAssign(GetGraphProfiles(UpperCase(Piece(aProfile, '^', 2)), '0', 1, UserNum), aList)
+    //kt //codex original --> FastAssign(GetGraphProfiles(UpperCase(Piece(aProfile, '^', 2)), '0', 1, UserNum), aList)
+    GetGraphProfiles(UpperCase(Piece(aProfile, '^', 2)), '0', 1, UserNum, aList) //kt //codex 11/27/26
   else
-    FastAssign(GetGraphProfiles(UpperCase(Piece(aProfile, '^', 2)), '0', 1, UserNum), aList);
+    //kt //codex original --> FastAssign(GetGraphProfiles(UpperCase(Piece(aProfile, '^', 2)), '0', 1, UserNum), aList);
+    GetGraphProfiles(UpperCase(Piece(aProfile, '^', 2)), '0', 1, UserNum, aList); //kt //codex 11/27/26
 end;
 
 procedure TfrmGraphProfiles.AssignProfilePost(aList: TStrings; var aProfile, typedata: string);
@@ -1493,7 +1519,8 @@ begin
     OnChange := nil;
     if aList = lstSources then                  // user
     begin
-      FastAssign(rpcGetTypes('0', true), Items);   //*** use GtslAllTypes ???
+      //kt //codex original --> FastAssign(rpcGetTypes('0', true), Items);   //*** use GtslAllTypes ???
+      rpcGetTypes('0', true, Items); //kt //codex 11/27/26   //*** use GtslAllTypes ???
       for i := 0 to Items.Count - 1 do
       begin
         listline := Items[i];
@@ -1522,7 +1549,8 @@ begin
       UserNum := cboUser.ItemIEN;
       Sorted := false;
     end;
-    FastAssign(GetGraphProfiles('1', '0', 0, UserNum), lstScratch.Items);
+    //kt //codex original --> FastAssign(GetGraphProfiles('1', '0', 0, UserNum), lstScratch.Items);
+    GetGraphProfiles('1', '0', 0, UserNum, lstScratch.Items); //kt //codex 11/27/26
     lstScratch.Sorted := true;
     if lstScratch.Items.Count > 0 then
     begin
@@ -1530,7 +1558,8 @@ begin
       for i := 0 to lstScratch.Items.Count - 1 do
         Items.Add(VIEW_PERSONAL + '^' + lstScratch.Items[i] + '^');
     end;
-    FastAssign(GetGraphProfiles('1', '1', 0, 0), lstScratch.Items);
+    //kt //codex original --> FastAssign(GetGraphProfiles('1', '1', 0, 0), lstScratch.Items);
+    GetGraphProfiles('1', '1', 0, 0, lstScratch.Items); //kt //codex 11/27/26
     lstScratch.Sorted := true;
     if (lstScratch.Items.Count > 0) and (aList = lstSources) then
     begin
@@ -1538,7 +1567,8 @@ begin
       for i := 0 to lstScratch.Items.Count - 1 do
         Items.Add(VIEW_PUBLIC + '^' + lstScratch.Items[i] + '^');
     end;
-    FastAssign(rpcTestGroups(UserNum), lstScratch.Items);
+    //kt //codex original --> FastAssign(rpcTestGroups(UserNum), lstScratch.Items);
+    rpcTestGroups(UserNum, lstScratch.Items); //kt //codex 11/27/26
     lstScratch.Sorted := true;
     if lstScratch.Items.Count > 0 then
     begin

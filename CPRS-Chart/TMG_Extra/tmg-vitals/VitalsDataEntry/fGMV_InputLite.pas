@@ -953,8 +953,14 @@ var
   aSL: TStringList;
 begin
   aSL := getLatestVitalsByDFN(aPatient,bSilent);
-  Result := FormatLV(aSL,'^');
-  aSL.Free;
+  //kt //codex 11/28/26 -- prior code below --
+  // Result := FormatLV(aSL,'^');
+  // aSL.Free;
+  try  //kt //codex 11/28/26 -- begin mod --
+    Result := FormatLV(aSL,'^');
+  finally
+    aSL.Free;
+  end;  //kt //codex 11/28/26 -- end mod --
 end;
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -1855,11 +1855,19 @@ begin
 end;
 
 procedure TfrmRemDlg.btnClinMaintClick(Sender: TObject);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   if (not assigned(FClinMainBox)) then
   begin
-    FClinMainBox := ModelessReportBox(DetailReminder(StrToIntDef(FReminder.IEN,0)),
-                    ClinMaintText + ': ' + FReminder.PrintName, TRUE);
+    //kt //codex original --> FClinMainBox := ModelessReportBox(DetailReminder(StrToIntDef(FReminder.IEN,0)), ClinMaintText + ': ' + FReminder.PrintName, TRUE);
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      DetailReminder(StrToIntDef(FReminder.IEN, 0), BrokerResults);
+      FClinMainBox := ModelessReportBox(BrokerResults, ClinMaintText + ': ' + FReminder.PrintName, TRUE);
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
     FOldClinMaintOnDestroy := FClinMainBox.OnDestroy;
     FClinMainBox.OnDestroy := ClinMaintDestroyed;
     UpdateButtons;

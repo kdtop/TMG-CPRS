@@ -2470,11 +2470,22 @@ begin
       Exit;
     end;  }
 
-  Exclusions := GetCurrentSigners(lstSumms.ItemIEN);
-  ARefDate := ExtractFloat(Piece(Piece(lstSumms.Items[lstSumms.ItemIndex], U, 9), ';', 2));
-  if ARefDate = 0 then        //no discharge date, so use note date
-    ARefDate := StrToFloat(Piece(lstSumms.Items[lstSumms.ItemIndex], U, 3));
-  SelectAdditionalSigners(Font.Size, lstSumms.ItemIEN, SigAction, Exclusions, SignerList, CT_DCSUMM, ARefDate);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   Exclusions := GetCurrentSigners(lstSumms.ItemIEN);
+  //kt //codex original -->   ARefDate := ExtractFloat(Piece(Piece(lstSumms.Items[lstSumms.ItemIndex], U, 9), ';', 2));
+  //kt //codex original -->   if ARefDate = 0 then        //no discharge date, so use note date
+  //kt //codex original -->     ARefDate := StrToFloat(Piece(lstSumms.Items[lstSumms.ItemIndex], U, 3));
+  //kt //codex original -->   SelectAdditionalSigners(Font.Size, lstSumms.ItemIEN, SigAction, Exclusions, SignerList, CT_DCSUMM, ARefDate);
+  Exclusions := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    GetCurrentSigners(lstSumms.ItemIEN, Exclusions);
+    ARefDate := ExtractFloat(Piece(Piece(lstSumms.Items[lstSumms.ItemIndex], U, 9), ';', 2));
+    if ARefDate = 0 then        //no discharge date, so use note date
+      ARefDate := StrToFloat(Piece(lstSumms.Items[lstSumms.ItemIndex], U, 3));
+    SelectAdditionalSigners(Font.Size, lstSumms.ItemIEN, SigAction, Exclusions, SignerList, CT_DCSUMM, ARefDate);
+  finally
+    Exclusions.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   with SignerList do
     begin
       case SigAction of

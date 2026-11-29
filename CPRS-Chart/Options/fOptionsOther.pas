@@ -167,11 +167,13 @@ begin
   cboTabColors.Items.Assign(frmFrame.tabPage.Tabs);  //kt 9/11
   //cboTabColors.Items.Assign(TabColorsList);        //kt 9/11
   cboTabColors.ItemIndex := 0;                       //kt 9/11
-  cboTab.Items.Assign(rpcGetOtherTabs);              //kt 9/11
+  //kt //codex original --> cboTab.Items.Assign(rpcGetOtherTabs);              //kt 9/11
+  rpcGetOtherTabs(cboTab.Items); //kt //codex 11/27/26
   cboTabColorsChange(nil);                           //kt 9/11
   cbEnableTabColors.Checked := TabColorsEnabled;     //kt 9/11
   OK2Closed := True;
-  FastAssign(rpcGetOtherTabs, cboTab.Items);
+  //kt //codex original --> FastAssign(rpcGetOtherTabs, cboTab.Items);
+  rpcGetOtherTabs(cboTab.Items); //kt //codex 11/27/26
   if (cboTab.Items.IndexOf('Surgery') > -1) and (not ShowSurgeryTab) then
     cboTab.Items.Delete(cboTab.Items.IndexOf('Surgery'));
   values := rpcGetOther;

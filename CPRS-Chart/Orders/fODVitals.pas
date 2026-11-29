@@ -64,6 +64,8 @@ const
   TX_STOPSTART     = 'The stop date must be after the start date.';
 
 procedure TfrmODVitals.FormCreate(Sender: TObject);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   frmFrame.pnlVisit.Enabled := false;
   inherited;
@@ -72,7 +74,14 @@ begin
   Responses.Dialog := 'GMRVOR';
   //Responses.Dialog := 'ORWD GENERIC VITALS';       // loads formatting info
   StatusText('Loading Default Values');            // there are no defaults for text only
-  CtrlInits.LoadDefaults(ODForVitals);
+  //kt //codex original --> CtrlInits.LoadDefaults(ODForVitals);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    ODForVitals(BrokerResults);
+    CtrlInits.LoadDefaults(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   InitDialog;
   StatusText('');
 end;

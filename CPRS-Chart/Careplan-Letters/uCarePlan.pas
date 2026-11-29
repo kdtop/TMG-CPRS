@@ -258,7 +258,8 @@ var   i: integer;
 begin
   ProbInfo := TStringList.Create;
   try
-     ProbInfo.Assign(GetProbListInfo(Patient.DFN,DataSL));
+     //kt //codex original --> ProbInfo.Assign(GetProbListInfo(Patient.DFN,DataSL));
+     GetProbListInfo(Patient.DFN, DataSL, ProbInfo); //kt //codex 11/27/26
      DataSL.Clear;
      for i := 0 to ProbInfo.Count-1 do begin
        DataStr := ProbInfo.Strings[i];

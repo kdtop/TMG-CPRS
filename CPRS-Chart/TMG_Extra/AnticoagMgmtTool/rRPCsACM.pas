@@ -58,6 +58,7 @@ implementation
 uses
   uUtility
   , fPCE_ACM
+  , rTIU //kt //codex 11/27/26
   ;
 
   {
@@ -89,63 +90,107 @@ begin
   Result := RPCBrokerV.strCall;
 end;         }
 
-procedure InitParams( NoteIEN: Int64; Suppress: Integer );
-//This is split out from SetText because it has to be called more than once.
-begin
-  with RPCBrokerV do
-  begin
-    ClearParameters := True;
-    RemoteProcedure := 'TIU SET DOCUMENT TEXT';
-    Param[0].PType := literal;
-    Param[0].Value := IntToStr(NoteIEN);
-    Param[1].PType := list;
-    Param[2].PType := literal;
-    Param[2].Value := IntToStr(Suppress);
-  end;
-end;
+//kt //codex original --> procedure InitParams( NoteIEN: Int64; Suppress: Integer );
+//kt //codex original --> //This is split out from SetText because it has to be called more than once.
+//kt //codex original --> begin
+//kt //codex original -->   with RPCBrokerV do
+//kt //codex original -->   begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'TIU SET DOCUMENT TEXT';
+//kt //codex original -->     Param[0].PType := literal;
+//kt //codex original -->     Param[0].Value := IntToStr(NoteIEN);
+//kt //codex original -->     Param[1].PType := list;
+//kt //codex original -->     Param[2].PType := literal;
+//kt //codex original -->     Param[2].Value := IntToStr(Suppress);
+//kt //codex original -->   end;
+//kt //codex original --> end;
 
-procedure SetText(var ErrMsg: string; NoteText: TStrings; NoteIEN: Int64; Suppress: Integer);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure SetText(var ErrMsg: string; NoteText: TStrings; NoteIEN: Int64; Suppress: Integer);
 //kt documentation.  If Suppress=1, then save is put into TEMP node on server, instead of TEXT node.
-const
-  DOCUMENT_PAGE_SIZE = 300;
-  TX_SERVER_ERROR = 'An error occurred on the server.' ;
-var
-  i, j, page, pages: Integer;
-begin
-  // Compute pages, initialize Params
-  pages := ( NoteText.Count div DOCUMENT_PAGE_SIZE );
-  if (NoteText.Count mod DOCUMENT_PAGE_SIZE) > 0 then pages := pages + 1;
-  page := 1;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> const
+//kt //codex original -->   DOCUMENT_PAGE_SIZE = 300;
+//kt //codex original -->   TX_SERVER_ERROR = 'An error occurred on the server.' ;
+//kt //codex original --> var
+//kt //codex original -->   i, j, page, pages: Integer;
+//kt //codex original --> begin
+//kt //codex original -->   // Compute pages, initialize Params
+//kt //codex original -->   pages := ( NoteText.Count div DOCUMENT_PAGE_SIZE );
+//kt //codex original -->   if (NoteText.Count mod DOCUMENT_PAGE_SIZE) > 0 then pages := pages + 1;
+//kt //codex original -->   page := 1;
+//
+//kt //codex original -->   InitParams( NoteIEN, Suppress );  //This is called again below if page > 1
+//kt //codex original -->   for i := 0 to NoteText.Count - 1 do begin   // Loop through NoteRec.Lines
+//kt //codex original -->     j := i + 1;   //Add each successive line to Param[1].Mult...
+//kt //codex original -->     RPCBrokerV.Param[1].Mult['"TEXT",' + IntToStr(j) + ',0'] := FilteredString(NoteText[i]);
+//kt //codex original -->     // When current page is filled, call broker, increment page, itialize params, and continue...
+//kt //codex original -->     if (j mod DOCUMENT_PAGE_SIZE) = 0 then begin
+//kt //codex original -->       RPCBrokerV.Param[1].Mult['"HDR"'] := IntToStr(page) + U + IntToStr(pages);
+//kt //codex original -->       CallBroker;
+//kt //codex original -->       if RPCBrokerV.Results.Count > 0 then begin
+//kt //codex original -->         ErrMsg := Piece(RPCBrokerV.Results[0], U, 4)
+//kt //codex original -->       end else begin
+//kt //codex original -->         ErrMsg := TX_SERVER_ERROR;
+//kt //codex original -->       end;
+//kt //codex original -->       if ErrMsg <> '' then Exit;
+//kt //codex original -->       page := page + 1;
+//kt //codex original -->       InitParams( NoteIEN, Suppress );
+//kt //codex original -->     end; // if
+//kt //codex original -->   end; // for
+//kt //codex original -->   // finally, file any remaining partial page
+//kt //codex original -->   if ( NoteText.Count mod DOCUMENT_PAGE_SIZE ) <> 0 then begin
+//kt //codex original -->     RPCBrokerV.Param[1].Mult['"HDR"'] := IntToStr(page) + U + IntToStr(pages);
+//kt //codex original -->     CallBroker;
+//kt //codex original -->     if RPCBrokerV.Results.Count > 0 then begin
+//kt //codex original -->       ErrMsg := Piece(RPCBrokerV.Results[0], U, 4)
+//kt //codex original -->     end else begin
+//kt //codex original -->       ErrMsg := TX_SERVER_ERROR;
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+//kt //codex original --> const //kt //codex 11/27/26 -- begin mod --
+//kt //codex original -->   DOCUMENT_PAGE_SIZE = 300;
+//kt //codex original -->   TX_SERVER_ERROR = 'An error occurred on the server.';
+//kt //codex original --> var
+//kt //codex original -->   LineIndex, LastLine, Page, Pages: Integer;
+//kt //codex original -->   PageParam: TParamRecord;
+//kt //codex original -->   BrokerResults: TStringList;
+//kt //codex original --> begin
+//kt //codex original -->   ErrMsg := '';
+//kt //codex original -->   if NoteText.Count = 0 then begin
+//kt //codex original -->     Exit;
+//kt //codex original -->   end;
+//kt //codex original -->   Pages := (NoteText.Count - 1) div DOCUMENT_PAGE_SIZE + 1;
+//kt //codex original -->   BrokerResults := TStringList.Create;
+//kt //codex original -->   try
+//kt //codex original -->     for Page := 1 to Pages do begin
+//kt //codex original -->       PageParam := TParamRecord.Create(nil);
+//kt //codex original -->       try
+//kt //codex original -->         PageParam.PType := list;
+//kt //codex original -->         PageParam.Mult['"HDR"'] := IntToStr(Page) + U + IntToStr(Pages);
+//kt //codex original -->         LastLine := Min(Page * DOCUMENT_PAGE_SIZE, NoteText.Count) - 1;
+//kt //codex original -->         for LineIndex := (Page - 1) * DOCUMENT_PAGE_SIZE to LastLine do begin
+//kt //codex original -->           PageParam.Mult['"TEXT",' + IntToStr(LineIndex + 1) + ',0'] := FilteredString(NoteText[LineIndex]);
+//kt //codex original -->         end;
+//kt //codex original -->         tCallV(BrokerResults, 'TIU SET DOCUMENT TEXT', [NoteIEN, PageParam, Suppress]);
+//kt //codex original -->       finally
+//kt //codex original -->         PageParam.Free;
+//kt //codex original -->       end;
+//kt //codex original -->       if BrokerResults.Count = 0 then begin
+//kt //codex original -->         ErrMsg := TX_SERVER_ERROR;
+//kt //codex original -->       end else begin
+//kt //codex original -->         ErrMsg := Piece(BrokerResults[0], U, 4);
+//kt //codex original -->       end;
+//kt //codex original -->       if ErrMsg <> '' then begin
+//kt //codex original -->         Exit;
+//kt //codex original -->       end;
+//kt //codex original -->     end;
+//kt //codex original -->   finally
+//kt //codex original -->     BrokerResults.Free;
+//kt //codex original -->   end;
+//kt //codex original --> end; //kt //codex 11/27/26 -- end mod --
 
-  InitParams( NoteIEN, Suppress );  //This is called again below if page > 1
-  for i := 0 to NoteText.Count - 1 do begin   // Loop through NoteRec.Lines
-    j := i + 1;   //Add each successive line to Param[1].Mult...
-    RPCBrokerV.Param[1].Mult['"TEXT",' + IntToStr(j) + ',0'] := FilteredString(NoteText[i]);
-    // When current page is filled, call broker, increment page, itialize params, and continue...
-    if (j mod DOCUMENT_PAGE_SIZE) = 0 then begin
-      RPCBrokerV.Param[1].Mult['"HDR"'] := IntToStr(page) + U + IntToStr(pages);
-      CallBroker;
-      if RPCBrokerV.Results.Count > 0 then begin
-        ErrMsg := Piece(RPCBrokerV.Results[0], U, 4)
-      end else begin
-        ErrMsg := TX_SERVER_ERROR;
-      end;
-      if ErrMsg <> '' then Exit;
-      page := page + 1;
-      InitParams( NoteIEN, Suppress );
-    end; // if
-  end; // for
-  // finally, file any remaining partial page
-  if ( NoteText.Count mod DOCUMENT_PAGE_SIZE ) <> 0 then begin
-    RPCBrokerV.Param[1].Mult['"HDR"'] := IntToStr(page) + U + IntToStr(pages);
-    CallBroker;
-    if RPCBrokerV.Results.Count > 0 then begin
-      ErrMsg := Piece(RPCBrokerV.Results[0], U, 4)
-    end else begin
-      ErrMsg := TX_SERVER_ERROR;
-    end;
-  end;
-end;
 
 function MakeNote(AppState : TAppState; TitleIEN : String; Lines : TStrings) : string;
 
@@ -169,41 +214,62 @@ Elapsed Time: 1 ms
 
 }
 
-var
-  ErrMsg: string;
-  NewNoteIEN : int64;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original -->   ErrMsg: string;
+//kt //codex original -->   NewNoteIEN : int64;
+//kt //codex original --> begin
+//kt //codex original -->   //kt AppState.EClinic := '17';   //elh this is temp but value should probably already be filled
+//kt //codex original -->   with RPCBrokerV do begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'TIU CREATE RECORD';
+//kt //codex original -->     Param[0].PType := literal;
+//kt //codex original -->     Param[0].Value := AppState.Patient.DFN;  //*DFN*
+//kt //codex original -->     Param[1].PType := literal;
+//kt //codex original -->     Param[1].Value := TitleIEN;
+//kt //codex original -->     Param[2].PType := literal;
+//kt //codex original -->     Param[2].Value := AppState.Patient.VisitDate; //FloatToStr(Encounter.DateTime);
+//kt //codex original -->     Param[3].PType := literal;
+//kt //codex original -->     Param[3].Value := AppState.EClinic; //IntToStr(Encounter.Location);
+//kt //codex original -->     Param[4].PType := literal;
+//kt //codex original -->     Param[4].Value := '';
+//kt //codex original -->     Param[5].PType := list;
+//kt //codex original -->     with Param[5] do begin
+//kt //codex original -->       Mult['1202'] := AppState.Provider.DUZ;  //IntToStr(NoteRec.Author);
+//kt //codex original -->       Mult['1301'] := AppState.Patient.VisitDate;
+//kt //codex original -->       Mult['1205'] := AppState.EClinic;
+//kt //codex original -->     end;
+//kt //codex original -->     Param[6].PType := literal;
+//kt //codex original -->     Param[6].Value := AppState.EClinic + ';' + AppState.Patient.VisitDate + ';' + AppState.SvcCat;
+//kt //codex original -->     Param[7].PType := literal;
+//kt //codex original -->     Param[7].Value := '1';  // suppress commit logic
+//kt //codex original -->     Param[8].PType := literal;
+//kt //codex original -->     Param[8].Value := '1';   //NOASF
+//kt //codex original -->     CallBroker;
+//kt //codex original -->     NewNoteIEN := StrToIntDef(Piece(Results[0], U, 1), 0);
+//kt //codex original -->   end;
+var //kt //codex 11/27/26 -- begin mod --
+  ErrMsg, Reply, VisitString: string;
+  NewNoteIEN: Int64;
+  NoteFields: TParamRecord;
 begin
-  //kt AppState.EClinic := '17';   //elh this is temp but value should probably already be filled
-  with RPCBrokerV do begin
-    ClearParameters := True;
-    RemoteProcedure := 'TIU CREATE RECORD';
-    Param[0].PType := literal;
-    Param[0].Value := AppState.Patient.DFN;  //*DFN*
-    Param[1].PType := literal;
-    Param[1].Value := TitleIEN;
-    Param[2].PType := literal;
-    Param[2].Value := AppState.Patient.VisitDate; //FloatToStr(Encounter.DateTime);
-    Param[3].PType := literal;
-    Param[3].Value := AppState.EClinic; //IntToStr(Encounter.Location);
-    Param[4].PType := literal;
-    Param[4].Value := '';
-    Param[5].PType := list;
-    with Param[5] do begin
-      Mult['1202'] := AppState.Provider.DUZ;  //IntToStr(NoteRec.Author);
-      Mult['1301'] := AppState.Patient.VisitDate;
-      Mult['1205'] := AppState.EClinic;
-    end;
-    Param[6].PType := literal;
-    Param[6].Value := AppState.EClinic + ';' + AppState.Patient.VisitDate + ';' + AppState.SvcCat;
-    Param[7].PType := literal;
-    Param[7].Value := '1';  // suppress commit logic
-    Param[8].PType := literal;
-    Param[8].Value := '1';   //NOASF
-    CallBroker;
-    NewNoteIEN := StrToIntDef(Piece(Results[0], U, 1), 0);
-  end;
+  NoteFields := TParamRecord.Create(nil);
+  try
+    NoteFields.PType := list;
+    NoteFields.Mult['1202'] := AppState.Provider.DUZ;
+    NoteFields.Mult['1301'] := AppState.Patient.VisitDate;
+    NoteFields.Mult['1205'] := AppState.EClinic;
+    VisitString := AppState.EClinic + ';' + AppState.Patient.VisitDate + ';' + AppState.SvcCat;
+    // Suppress commit logic and autosave while creating the record.
+    Reply := sCallV('TIU CREATE RECORD', [AppState.Patient.DFN, TitleIEN, AppState.Patient.VisitDate,
+      AppState.EClinic, '', NoteFields, VisitString, '1', '1']);
+    NewNoteIEN := StrToIntDef(Piece(Reply, U, 1), 0);
+  finally
+    NoteFields.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   if NewNoteIEN <> 0 then begin
-    SetText(ErrMsg, Lines, NewNoteIEN, 1);
+    //kt //codex original --> SetText(ErrMsg, Lines, NewNoteIEN, 1);
+    rTIU.SetText(ErrMsg, Lines, NewNoteIEN, 1, AppState.Patient.Name, AppState.Patient.DFN); //kt //codex 11/27/26
     if ErrMsg <> '' then begin
       NewNoteIEN := 0;
     end;
@@ -213,19 +279,32 @@ end;
 
 
 function AddTIUCosigner(TIUIEN, CosignerDUZ : string) : string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   with RPCBrokerV do begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'TIU UPDATE ADDITIONAL SIGNERS';
+//kt //codex original -->     Param[0].PType := literal;
+//kt //codex original -->     Param[0].Value := TIUIEN;
+//kt //codex original -->     Param[1].PType := list;
+//kt //codex original -->     with Param[1] do begin
+//kt //codex original -->       Mult['(1)'] := CosignerDUZ;
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original -->   Result := RPCBrokerV.strCall;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  Signers: TParamRecord;
 begin
-  with RPCBrokerV do begin
-    ClearParameters := True;
-    RemoteProcedure := 'TIU UPDATE ADDITIONAL SIGNERS';
-    Param[0].PType := literal;
-    Param[0].Value := TIUIEN;
-    Param[1].PType := list;
-    with Param[1] do begin
-      Mult['(1)'] := CosignerDUZ;
-    end;
+  Signers := TParamRecord.Create(nil);
+  try
+    Signers.PType := list;
+    Signers.Mult['(1)'] := CosignerDUZ;
+    Result := sCallV('TIU UPDATE ADDITIONAL SIGNERS', [TIUIEN, Signers]);
+  finally
+    Signers.Free;
   end;
-  Result := RPCBrokerV.strCall;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function DeleteTIUNote(TIUIEN : string) : string;
 begin
@@ -234,51 +313,73 @@ begin
 end;
 
 function CompleteConsultRPC(ConsultNumber, NoteNumber, DUZ : string) : string;
-begin
-  RPCBrokerV.Results.Clear;
-  RPCBrokerV.ClearParameters := true;
-  RPCBrokerV.ClearResults := true;
-  RPCBrokerV.RemoteProcedure := 'ORAM CONCOMP';
-  RPCBrokerV.Param[0].Value := ConsultNumber;
-  RPCBrokerV.Param[0].PType := literal;
-  RPCBrokerV.Param[1].Value := NoteNumber;
-  RPCBrokerV.Param[1].PType := literal;
-  RPCBrokerV.Param[2].Value := DUZ;
-  RPCBrokerV.Param[2].PType := literal;
-  Result := RPCBrokerV.strCall;
-end;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   RPCBrokerV.Results.Clear;
+//kt //codex original -->   RPCBrokerV.ClearParameters := true;
+//kt //codex original -->   RPCBrokerV.ClearResults := true;
+//kt //codex original -->   RPCBrokerV.RemoteProcedure := 'ORAM CONCOMP';
+//kt //codex original -->   RPCBrokerV.Param[0].Value := ConsultNumber;
+//kt //codex original -->   RPCBrokerV.Param[0].PType := literal;
+//kt //codex original -->   RPCBrokerV.Param[1].Value := NoteNumber;
+//kt //codex original -->   RPCBrokerV.Param[1].PType := literal;
+//kt //codex original -->   RPCBrokerV.Param[2].Value := DUZ;
+//kt //codex original -->   RPCBrokerV.Param[2].PType := literal;
+//kt //codex original -->   Result := RPCBrokerV.strCall;
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  Result := sCallV('ORAM CONCOMP', [ConsultNumber, NoteNumber, DUZ]);
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure GetConsultList(DFN, ConsultService : string; OutSL : TStrings);
 begin
-  OutSL.Clear;
-  CallV('ORAMX CONSULT',[DFN, ConsultService]);
-  OutSL.Assign(RPCBrokerV.Results);
+  //kt //codex original --> OutSL.Clear;
+  //kt //codex original --> CallV('ORAMX CONSULT',[DFN, ConsultService]);
+  //kt //codex original --> OutSL.Assign(RPCBrokerV.Results);
+  tCallV(OutSL, 'ORAMX CONSULT',[DFN, ConsultService]); //kt //codex 11/27/26
 end;
 
 
 function SignNote(NoteNumber, Clinic, UnencryptedSig : string) : boolean;
 //kt moved from global scope into class and removed frmAnticoagulate
 //Returns TRUE for success
-var
-    EncSig :string;
-    RPCResult,RPCMessage : string; //kt mod 12/17
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original -->     EncSig :string;
+//kt //codex original -->     RPCResult,RPCMessage : string; //kt mod 12/17
+//kt //codex original --> begin
+//kt //codex original -->   Result := true; //default
+//kt //codex original -->   with RPCBrokerV do begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'TIU UPDATE RECORD';
+//kt //codex original -->     Param[0].PType := literal;
+//kt //codex original -->     Param[0].Value := NoteNumber;
+//kt //codex original -->     Param[1].PType := list;
+//kt //codex original -->     with Param[1] do begin
+//kt //codex original -->       Mult['(1205)'] := Clinic;
+//kt //codex original -->       Mult['(1211)'] := Clinic;
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original -->   RPCResult := RPCBrokerV.strCall;
+//kt //codex original -->   RPCResult := piece(RPCResult,'^',1);
+//kt //codex original -->   RPCMessage := piece(RPCResult,'^',2);
+//kt //codex original -->   if StrToInt(RPCResult) < 1 then begin//kt
+var //kt //codex 11/27/26 -- begin mod --
+  EncSig, RPCResult, RPCMessage: string;
+  NoteFields: TParamRecord;
 begin
-  Result := true; //default
-  with RPCBrokerV do begin
-    ClearParameters := True;
-    RemoteProcedure := 'TIU UPDATE RECORD';
-    Param[0].PType := literal;
-    Param[0].Value := NoteNumber;
-    Param[1].PType := list;
-    with Param[1] do begin
-      Mult['(1205)'] := Clinic;
-      Mult['(1211)'] := Clinic;
-    end;
+  Result := True;
+  NoteFields := TParamRecord.Create(nil);
+  try
+    NoteFields.PType := list;
+    NoteFields.Mult['(1205)'] := Clinic;
+    NoteFields.Mult['(1211)'] := Clinic;
+    RPCResult := sCallV('TIU UPDATE RECORD', [NoteNumber, NoteFields]);
+  finally
+    NoteFields.Free;
   end;
-  RPCResult := RPCBrokerV.strCall;
-  RPCResult := piece(RPCResult,'^',1);
-  RPCMessage := piece(RPCResult,'^',2);
-  if StrToInt(RPCResult) < 1 then begin//kt
+  RPCMessage := Piece(RPCResult, U, 2);
+  if StrToIntDef(Piece(RPCResult, U, 1), 0) < 1 then begin //kt //codex 11/27/26 -- end mod --
     InfoBox('Problem encountered saving note. Server replied:' + CRLF +
             '"'+RPCMessage+'"',
             'Problem saving note.', MB_OK or MB_ICONEXCLAMATION);
@@ -361,6 +462,7 @@ function GetPatientInfo(DFN : string; var Patient : TPatient) : boolean;
 
 var PtStr, TempS : string;
     s0, s1, s2, s3, s4, s5 : string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   Patient.Clear;
   Result := true;
@@ -427,13 +529,38 @@ begin
   //======================================================================
 
   if not Patient.NewPatient then begin
-    CallV('ORAM1 ACDATA', [Patient.DFN]);
-    if RPCBrokerV.Results.Count > 0 then s0 := RPCBrokerV.Results[0] else s0 := '';
-    if RPCBrokerV.Results.Count > 1 then s1 := RPCBrokerV.Results[1] else s1 := '';
-    if RPCBrokerV.Results.Count > 2 then s2 := RPCBrokerV.Results[2] else s2 := '';
-    if RPCBrokerV.Results.Count > 3 then s3 := RPCBrokerV.Results[3] else s3 := '';
-    if RPCBrokerV.Results.Count > 4 then s4 := RPCBrokerV.Results[4] else s4 := '';
-    if RPCBrokerV.Results.Count > 5 then s5 := RPCBrokerV.Results[5] else s5 := '';
+    //kt //codex 11/27/26 -- prior code below --
+    //kt //codex original -->     CallV('ORAM1 ACDATA', [Patient.DFN]);
+    //kt //codex original -->     if RPCBrokerV.Results.Count > 0 then s0 := RPCBrokerV.Results[0] else s0 := '';
+    //kt //codex original -->     if RPCBrokerV.Results.Count > 1 then s1 := RPCBrokerV.Results[1] else s1 := '';
+    //kt //codex original -->     if RPCBrokerV.Results.Count > 2 then s2 := RPCBrokerV.Results[2] else s2 := '';
+    //kt //codex original -->     if RPCBrokerV.Results.Count > 3 then s3 := RPCBrokerV.Results[3] else s3 := '';
+    //kt //codex original -->     if RPCBrokerV.Results.Count > 4 then s4 := RPCBrokerV.Results[4] else s4 := '';
+    //kt //codex original -->     if RPCBrokerV.Results.Count > 5 then s5 := RPCBrokerV.Results[5] else s5 := '';
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      tCallV(BrokerResults, 'ORAM1 ACDATA', [Patient.DFN]);
+      if BrokerResults.Count > 0 then begin
+        s0 := BrokerResults[0];
+      end;
+      if BrokerResults.Count > 1 then begin
+        s1 := BrokerResults[1];
+      end;
+      if BrokerResults.Count > 2 then begin
+        s2 := BrokerResults[2];
+      end;
+      if BrokerResults.Count > 3 then begin
+        s3 := BrokerResults[3];
+      end;
+      if BrokerResults.Count > 4 then begin
+        s4 := BrokerResults[4];
+      end;
+      if BrokerResults.Count > 5 then begin
+        s5 := BrokerResults[5];
+      end;
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
 
     //RESULT(0) = 0 <-- if new patient
     //            line1^line2^line3^...  <-- SPECIAL INSTRUCTIONS text
@@ -527,7 +654,8 @@ end;
 function GetParametersByRPC(DUZ, ClinicLoc: string; Parameters: TParameters) : boolean;
 //Result: true if OK, or false if problem.
 //Input: ClinicLoc  e.g. '17;SC('
-var   ClinicParams: TStrings;
+//kt //codex original --> var   ClinicParams: TStrings;
+var   ClinicParams: TStringList; //kt //codex 11/27/26
       s0,s1,s2  : string;
       TMG       : string;
       ResultStr : string;
@@ -536,7 +664,7 @@ begin
   Result := false; //default to failure
   Parameters.Clear;
 
-  CallV('ORAMSET GET',[ClinicLoc]);
+  //kt //codex original --> CallV('ORAMSET GET',[ClinicLoc]);
   {  //BELOW IS LISTING OF THE PXRM PARAMETER NAMES USED TO RETURN EACH DATA POINT.
 
 	S0    piece  1      from param "ORAM CLINIC NAME"
@@ -587,16 +715,40 @@ begin
   }
 
 
-  if RPCBrokerV.Results[0] = '0' then begin
-    InfoBox('Anticoagulation Management Parameters must be set prior to using this program.',
-            'Configuration Required', MB_OK or MB_ICONSTOP);
-    exit;
-  end else with Parameters do begin
-    ClinicParams := RPCBrokerV.Results;
-    if ClinicParams.count > 0 then s0 := ClinicParams[0]; //kt converted to shorter string
-    if ClinicParams.count > 1 then s1 := ClinicParams[1]; //kt converted to shorter string
-    if ClinicParams.count > 2 then s2 := ClinicParams[2]; //kt converted to shorter string
-    if ClinicParams.count > 4 then TMG:= ClinicParams[4]; //kt added. Left [3] for possible future VA expansion
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   if RPCBrokerV.Results[0] = '0' then begin
+  //kt //codex original -->     InfoBox('Anticoagulation Management Parameters must be set prior to using this program.',
+  //kt //codex original -->             'Configuration Required', MB_OK or MB_ICONSTOP);
+  //kt //codex original -->     exit;
+  //kt //codex original -->   end else with Parameters do begin
+  //kt //codex original -->     ClinicParams := RPCBrokerV.Results;
+  //kt //codex original -->     if ClinicParams.count > 0 then s0 := ClinicParams[0]; //kt converted to shorter string
+  //kt //codex original -->     if ClinicParams.count > 1 then s1 := ClinicParams[1]; //kt converted to shorter string
+  //kt //codex original -->     if ClinicParams.count > 2 then s2 := ClinicParams[2]; //kt converted to shorter string
+  //kt //codex original -->     if ClinicParams.count > 4 then TMG:= ClinicParams[4]; //kt added. Left [3] for possible future VA expansion
+  ClinicParams := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(ClinicParams, 'ORAMSET GET', [ClinicLoc]);
+    if (ClinicParams.Count = 0) or (ClinicParams[0] = '0') then begin
+      InfoBox('Anticoagulation Management Parameters must be set prior to using this program.',
+              'Configuration Required', MB_OK or MB_ICONSTOP);
+      Exit;
+    end;
+    s0 := ClinicParams[0];
+    if ClinicParams.Count > 1 then begin
+      s1 := ClinicParams[1];
+    end;
+    if ClinicParams.Count > 2 then begin
+      s2 := ClinicParams[2];
+    end;
+    if ClinicParams.Count > 4 then begin
+      TMG := ClinicParams[4];
+    end;
+  finally
+    ClinicParams.Free;
+  end;
+
+  with Parameters do begin //kt //codex 11/27/26 -- end mod --
     RawData0                            := s0;
     RawData1                            := s1;
     RawData2                            := s2;
@@ -672,7 +824,8 @@ begin
   //kt added part below.
   with Parameters do begin
     ResultStr := '-1^Unknown Error';
-    CallV('TMG ORAM GET TEMPL ENTRIES',[DUZ]);
+    //kt //codex original --> CallV('TMG ORAM GET TEMPL ENTRIES',[DUZ]);
+    Temp := sCallV('TMG ORAM GET TEMPL ENTRIES', [DUZ]); //kt //codex 11/27/26
     //Result:  1^OK^<IEN>;<TemplateName>^<IEN>;<TemplateName>^<IEN>;<TemplateName>^<IEN>;<TemplateName>^<IEN>;<TemplateName>
     //         or -1^Error message
     //   piece#:    3 -- IEN for Intake Note Template (TIU TEMPLATE #8927);<TemplateName>
@@ -682,7 +835,11 @@ begin
     //              7 -- IEN for Note for Patient Template (TIU TEMPLATE #8927);<TemplateName>
 
 
-    if RPCBrokerV.Results.Count >= 1 then ResultStr := RPCBrokerV.Results[0];
+    //kt //codex 11/27/26 -- prior code below --
+    //kt //codex original -->     if RPCBrokerV.Results.Count >= 1 then ResultStr := RPCBrokerV.Results[0];
+    if Temp <> '' then begin //kt //codex 11/27/26 -- begin mod --
+      ResultStr := Temp;
+    end; //kt //codex 11/27/26 -- end mod --
     if piece(ResultStr,'^',1) <> '1' then begin
       InfoBox('Error getting note templates.' + CRLF +
               'Message:' + piece(ResultStr,'^',2) + CRLF +
@@ -713,30 +870,61 @@ end;
 //procedure SetIndicatorsRPC(Parameters : TParameters; OutStrings : TStrings);
 function FillIndicationsFromRPC(Parameters : TParameters; cbo : TComboBox) : boolean;
 //Result : True = success, False = problem.
-var i: Integer;
-    SL : TStringList;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var i: Integer;
+//kt //codex original -->     SL : TStringList;
+//kt //codex original --> begin
+//kt //codex original -->   Result := true;
+//kt //codex original -->   //Populate Indicators Combo Box
+//kt //codex original -->   CallV('ORAMSET INDICS', []);
+//kt //codex original -->   if RPCBrokerV.Results[0] <> '0' then begin
+//kt //codex original -->     SL := TStringList(cbo.Tag); if not Assigned(SL) then exit;
+//kt //codex original -->     SL.Clear;
+//
+//kt //codex original -->     for i := 0 to RPCBrokerV.Results.Count - 1 do begin
+//kt //codex original -->       if (Parameters.AutoPrimaryIndicationCode = '') or
+//kt //codex original -->          (Parameters.AutoPrimaryIndicationCode <> Piece(RPCBrokerV.Results[i], '^', 2)) then begin
+//kt //codex original -->         SL.Add(RPCBrokerV.Results[i]);
+//kt //codex original -->       end;
+//kt //codex original -->     end;
+//kt //codex original -->     SL.Add('Other');
+//kt //codex original -->     cboLoadFromTagItems(cbo,[1]);
+//kt //codex original -->   end else if RPCBrokerV.Results[0] = '0' then begin
+//kt //codex original -->     InfoBox('ORAM INDICATIONS FOR CARE Parameter is corrupt.' + CRLF + 'Contact IRM.', 'Configuration Required', MB_OK or MB_ICONSTOP);
+//kt //codex original -->     Result := false;
+//kt //codex original -->     exit;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  i: Integer;
+  SL, BrokerResults: TStringList;
 begin
-  Result := true;
-  //Populate Indicators Combo Box
-  CallV('ORAMSET INDICS', []);
-  if RPCBrokerV.Results[0] <> '0' then begin
-    SL := TStringList(cbo.Tag); if not Assigned(SL) then exit;
+  Result := True;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORAMSET INDICS', []);
+    if (BrokerResults.Count = 0) or (BrokerResults[0] = '0') then begin
+      InfoBox('ORAM INDICATIONS FOR CARE Parameter is corrupt.' + CRLF + 'Contact IRM.',
+              'Configuration Required', MB_OK or MB_ICONSTOP);
+      Exit(False);
+    end;
+    SL := TStringList(cbo.Tag);
+    if not Assigned(SL) then begin
+      Exit;
+    end;
     SL.Clear;
-
-    for i := 0 to RPCBrokerV.Results.Count - 1 do begin
+    for i := 0 to BrokerResults.Count - 1 do begin
       if (Parameters.AutoPrimaryIndicationCode = '') or
-         (Parameters.AutoPrimaryIndicationCode <> Piece(RPCBrokerV.Results[i], '^', 2)) then begin
-        SL.Add(RPCBrokerV.Results[i]);
+         (Parameters.AutoPrimaryIndicationCode <> Piece(BrokerResults[i], U, 2)) then begin
+        SL.Add(BrokerResults[i]);
       end;
     end;
     SL.Add('Other');
-    cboLoadFromTagItems(cbo,[1]);
-  end else if RPCBrokerV.Results[0] = '0' then begin
-    InfoBox('ORAM INDICATIONS FOR CARE Parameter is corrupt.' + CRLF + 'Contact IRM.', 'Configuration Required', MB_OK or MB_ICONSTOP);
-    Result := false;
-    exit;
+    cboLoadFromTagItems(cbo, [1]);
+  finally
+    BrokerResults.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure GetProviderInfo(var Provider : TProvider);
 var y : string;
@@ -760,27 +948,50 @@ end;
 
 function GetClinicsList(cbo : TComboBox; Patient : TPatient) : boolean;
 //Result: true if OK, or false if parameters need to be set up.
-var RPCResult : string;
-    SL : TStringList;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var RPCResult : string;
+//kt //codex original -->     SL : TStringList;
+//kt //codex original --> begin
+//kt //codex original -->   Result := false;    //default to failure
+//kt //codex original -->   SL := TStringList(cbo.Tag); if not Assigned(SL) then exit;
+//kt //codex original -->   SL.Clear;
+//kt //codex original -->   //get list of established AC Clinics
+//kt //codex original -->   CallV('ORAMSET GETCLINS',[]);
+//kt //codex original -->   //Resulting format:
+//kt //codex original -->   //  OUT(0)=1     <--- list count
+//kt //codex original -->   //  OUT(1)="Family Physicians^17;SC("
+//kt //codex original -->   //  ...
+//kt //codex original -->   RPCResult := '0';  //default to RPC error state
+//kt //codex original -->   Result := true;    //default to success
+//kt //codex original -->   if RPCBrokerV.Results.count > 0 then begin
+//kt //codex original -->     RPCResult := RPCBrokerV.Results[0];
+//kt //codex original -->     RPCBrokerV.Results.Delete(0);
+//kt //codex original -->   end;
+//kt //codex original -->   if RPCResult = '0' then exit;
+//
+//kt //codex original -->   SL.Assign(RPCBrokerV.Results);
+var //kt //codex 11/27/26 -- begin mod --
+  RPCResult: string;
+  SL: TStringList;
 begin
-  Result := false;    //default to failure
-  SL := TStringList(cbo.Tag); if not Assigned(SL) then exit;
-  SL.Clear;
-  //get list of established AC Clinics
-  CallV('ORAMSET GETCLINS',[]);
-  //Resulting format:
-  //  OUT(0)=1     <--- list count
-  //  OUT(1)="Family Physicians^17;SC("
-  //  ...
-  RPCResult := '0';  //default to RPC error state
-  Result := true;    //default to success
-  if RPCBrokerV.Results.count > 0 then begin
-    RPCResult := RPCBrokerV.Results[0];
-    RPCBrokerV.Results.Delete(0);
+  Result := False;
+  SL := TStringList(cbo.Tag);
+  if not Assigned(SL) then begin
+    Exit;
   end;
-  if RPCResult = '0' then exit;
-
-  SL.Assign(RPCBrokerV.Results);
+  SL.Clear;
+  tCallV(SL, 'ORAMSET GETCLINS', []);
+  // The first row is a count; subsequent rows contain the clinic names and IENs.
+  Result := True;
+  if SL.Count = 0 then begin
+    Exit;
+  end;
+  RPCResult := SL[0];
+  SL.Delete(0);
+  if RPCResult = '0' then begin
+    SL.Clear;
+    Exit;
+  end; //kt //codex 11/27/26 -- end mod --
   cboLoadFromTagItems(cbo, [1]);
   if SL.Count > 0 then begin
     Patient.ClinicLoc := Piece(SL[0], '^', 2);
@@ -796,8 +1007,9 @@ end;
 
 procedure GetEligibleCosignersList(FromName : string; OutSL : TStrings);
 begin
-  CallV('ORWTPP GETCOS',[UpperCase(FromName),1,'']);
-  OutSL.Assign(RPCBrokerV.Results);
+  //kt //codex original --> CallV('ORWTPP GETCOS',[UpperCase(FromName),1,'']);
+  //kt //codex original --> OutSL.Assign(RPCBrokerV.Results);
+  tCallV(OutSL, 'ORWTPP GETCOS',[UpperCase(FromName),1,'']); //kt //codex 11/27/26
 end;
 
 
@@ -814,48 +1026,98 @@ end;
 procedure GetPastINRValues(DFN : string; AppState : TAppState);
 //NOTE: I think this gets INR values from LAB package, not from prior
 //  INR entries from flow sheets.
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORAM INR', [DFN]);
-	//   RESULT(0)=<INR VALUE>^^<external date>^<$H date>
-	//   RESULT(1)=<INR VALUE>^^<external date>^<$H date>
-	//   RESULT(#) ...
-  AppState.PastINRValues.ParseFromRPCData(RPCBrokerV.Results);
-  AppState.PastINRValues.Sort();
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORAM INR', [DFN]);
+  //kt //codex original --> 	//   RESULT(0)=<INR VALUE>^^<external date>^<$H date>
+  //kt //codex original --> 	//   RESULT(1)=<INR VALUE>^^<external date>^<$H date>
+  //kt //codex original --> 	//   RESULT(#) ...
+  //kt //codex original -->   AppState.PastINRValues.ParseFromRPCData(RPCBrokerV.Results);
+  //kt //codex original -->   AppState.PastINRValues.Sort();
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORAM INR', [DFN]);
+    //   RESULT(0)=<INR VALUE>^^<external date>^<$H date>
+    //   RESULT(1)=<INR VALUE>^^<external date>^<$H date>
+    //   RESULT(#) ...
+    AppState.PastINRValues.ParseFromRPCData(BrokerResults);
+    AppState.PastINRValues.Sort();
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 
 procedure FormatINRValues(InputStr : string; OutSL : TStringList);
 //Expected format of InputStr: '<INR VALUE>^<DATE>^<INR VALUE>^<DATE>' (may repeat as many times as needed)
-var s : string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> var s : string;
+//kt //codex original -->     i : integer;
+//kt //codex original -->     INR : string;
+//kt //codex original -->     //tempDate: string;
+//kt //codex original -->     //DTH : string; //$H format date
+//kt //codex original --> begin
+//kt //codex original -->   //INRARR := TStringList.Create;
+//kt //codex original -->   CallV('ORAM1 OUTINR',[InputStr]);
+//kt //codex original -->   //   RESULT(#)= <INR VALUE>^<$H DATE>^<EXTERNAL DATE>
+//kt //codex original -->   //   RESULT(#)= <INR VALUE>^<$H DATE>^<EXTERNAL DATE>
+//kt //codex original -->   try
+//kt //codex original -->     OutSL.Clear;
+//kt //codex original -->     for i := 0 to RPCBrokerV.Results.Count - 1 do begin
+//kt //codex original -->       s := RPCBrokerV.Results[i];
+//kt //codex original -->       INR := Piece(s, '^', 1);
+//kt //codex original -->       //DTH := Piece(s, '^', 2);
+//kt //codex original -->       //TempDate := Piece(s, '^', 3);
+//kt //codex original -->       if Pos('>', INR) > 0 then INR := Piece(INR, '>', 2);
+//kt //codex original -->       if Pos('<', INR) > 0 then INR := Piece(INR, '<', 2);
+//kt //codex original -->       if StrToFloatDef(INR, -1) = -1 then INR := '-1';
+//kt //codex original -->       SetPiece(s, '^', 1, INR);
+//kt //codex original -->       OutSL.Add(s);
+//kt //codex original -->     end;// end i for
+//kt //codex original -->   except
+//kt //codex original -->     on EBrokerError do begin
+//kt //codex original -->       InfoBox('A problem was encountered communicating with the servers.',
+//kt //codex original -->               'Connection Error', MB_OK or MB_ICONERROR);
+//kt //codex original -->     end;
+//kt //codex original -->   end; {try}
+//kt //codex original --> end;
+var s : string; //kt //codex 11/27/26 -- begin mod --
     i : integer;
     INR : string;
+    BrokerResults: TStringList;
     //tempDate: string;
     //DTH : string; //$H format date
 begin
-  //INRARR := TStringList.Create;
-  CallV('ORAM1 OUTINR',[InputStr]);
-  //   RESULT(#)= <INR VALUE>^<$H DATE>^<EXTERNAL DATE>
-  //   RESULT(#)= <INR VALUE>^<$H DATE>^<EXTERNAL DATE>
+  BrokerResults := TStringList.Create;
   try
-    OutSL.Clear;
-    for i := 0 to RPCBrokerV.Results.Count - 1 do begin
-      s := RPCBrokerV.Results[i];
-      INR := Piece(s, '^', 1);
-      //DTH := Piece(s, '^', 2);
-      //TempDate := Piece(s, '^', 3);
-      if Pos('>', INR) > 0 then INR := Piece(INR, '>', 2);
-      if Pos('<', INR) > 0 then INR := Piece(INR, '<', 2);
-      if StrToFloatDef(INR, -1) = -1 then INR := '-1';
-      SetPiece(s, '^', 1, INR);
-      OutSL.Add(s);
-    end;// end i for
-  except
-    on EBrokerError do begin
-      InfoBox('A problem was encountered communicating with the servers.',
-              'Connection Error', MB_OK or MB_ICONERROR);
-    end;
-  end; {try}
-end;
+    tCallV(BrokerResults, 'ORAM1 OUTINR', [InputStr]);
+    //   RESULT(#)= <INR VALUE>^<$H DATE>^<EXTERNAL DATE>
+    //   RESULT(#)= <INR VALUE>^<$H DATE>^<EXTERNAL DATE>
+    try
+      OutSL.Clear;
+      for i := 0 to BrokerResults.Count - 1 do begin
+        s := BrokerResults[i];
+        INR := Piece(s, '^', 1);
+        //DTH := Piece(s, '^', 2);
+        //TempDate := Piece(s, '^', 3);
+        if Pos('>', INR) > 0 then INR := Piece(INR, '>', 2);
+        if Pos('<', INR) > 0 then INR := Piece(INR, '<', 2);
+        if StrToFloatDef(INR, -1) = -1 then INR := '-1';
+        SetPiece(s, '^', 1, INR);
+        OutSL.Add(s);
+      end;// end i for
+    except
+      on EBrokerError do begin
+        InfoBox('A problem was encountered communicating with the servers.',
+                'Connection Error', MB_OK or MB_ICONERROR);
+      end;
+    end; {try}
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function NoteTitleRequiresCoSignature(ATitle : string; Provider : TProvider): boolean;
 begin
@@ -879,12 +1141,25 @@ begin
 end;
 
 procedure GetTemplateText(TemplateIEN, DFN, VSTR: string; SL : TStringList);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   //GetUnprocessedTemplateText(TemplateIEN, SL);
   //ProcessTemplateText(SL);
-  CallV('TMG ORAM GET TEMPLATE TEXT', [TemplateIEN, DFN, VSTR]);
-  if RPCBrokerV.Results.Count > 0 then RPCBrokerV.Results.Delete(0);
-  SL.Assign(RPCBrokerV.Results);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('TMG ORAM GET TEMPLATE TEXT', [TemplateIEN, DFN, VSTR]);
+  //kt //codex original -->   if RPCBrokerV.Results.Count > 0 then RPCBrokerV.Results.Delete(0);
+  //kt //codex original -->   SL.Assign(RPCBrokerV.Results);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'TMG ORAM GET TEMPLATE TEXT', [TemplateIEN, DFN, VSTR]);
+    if BrokerResults.Count > 0 then begin
+      BrokerResults.Delete(0);
+    end;
+    SL.Assign(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 function GetDefaultCosignerForCurrentUser : string;
@@ -894,30 +1169,46 @@ begin
 end;
 
 function OrderIt(AppState : TAppState; code: string): string;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   with RPCBrokerV do begin
+//kt //codex original -->     ClearParameters := True;
+//kt //codex original -->     RemoteProcedure := 'ORAM ORDER';
+//kt //codex original -->     Param[0].PType := literal;
+//kt //codex original -->     Param[0].Value := AppState.Patient.DFN;
+//kt //codex original -->     Param[1].PType := literal;
+//kt //codex original -->     Param[1].Value := AppState.Provider.DUZ;        //Provider ID
+//kt //codex original -->     Param[2].PType := literal;
+//kt //codex original -->     Param[2].Value := AppState.EClinic;   //Location Anticoag clinic
+//kt //codex original -->     Param[3].PType := literal;
+//kt //codex original -->     //Quick Order Dialog
+//kt //codex original -->     if code = 'INR' then
+//kt //codex original -->       Param[3].Value := AppState.Parameters.INRQuickOrder
+//kt //codex original -->     else if code = 'CBC' then
+//kt //codex original -->       Param[3].Value := AppState.Parameters.CBCQuickOrder;
+//kt //codex original -->     Param[4].PType := literal;
+//kt //codex original -->     Param[4].Value := AppState.Patient.NextScheduledINRCheckDateTimeStr; //Collection Date/time
+//kt //codex original -->     Call;
+//kt //codex original -->     if Piece(Result, '^', 1) = '0' then begin
+//kt //codex original -->       InfoBox(Piece(Result, '^', 2), 'Order Failed!', MB_OKCANCEL or MB_ICONERROR);
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  QuickOrder: string;
 begin
-  with RPCBrokerV do begin
-    ClearParameters := True;
-    RemoteProcedure := 'ORAM ORDER';
-    Param[0].PType := literal;
-    Param[0].Value := AppState.Patient.DFN;
-    Param[1].PType := literal;
-    Param[1].Value := AppState.Provider.DUZ;        //Provider ID
-    Param[2].PType := literal;
-    Param[2].Value := AppState.EClinic;   //Location Anticoag clinic
-    Param[3].PType := literal;
-    //Quick Order Dialog
-    if code = 'INR' then
-      Param[3].Value := AppState.Parameters.INRQuickOrder
-    else if code = 'CBC' then
-      Param[3].Value := AppState.Parameters.CBCQuickOrder;
-    Param[4].PType := literal;
-    Param[4].Value := AppState.Patient.NextScheduledINRCheckDateTimeStr; //Collection Date/time
-    Call;
-    if Piece(Result, '^', 1) = '0' then begin
-      InfoBox(Piece(Result, '^', 2), 'Order Failed!', MB_OKCANCEL or MB_ICONERROR);
-    end;
+  QuickOrder := '';
+  if code = 'INR' then begin
+    QuickOrder := AppState.Parameters.INRQuickOrder;
+  end else if code = 'CBC' then begin
+    QuickOrder := AppState.Parameters.CBCQuickOrder;
   end;
-end;
+  Result := sCallV('ORAM ORDER', [AppState.Patient.DFN, AppState.Provider.DUZ, AppState.EClinic,
+    QuickOrder, AppState.Patient.NextScheduledINRCheckDateTimeStr]);
+  if Piece(Result, U, 1) = '0' then begin
+    InfoBox(Piece(Result, U, 2), 'Order Failed!', MB_OKCANCEL or MB_ICONERROR);
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 
 procedure SetPatientCareEncounterInfo(AppState : TAppState; CosignerDUZ : string);
@@ -945,35 +1236,72 @@ end;
 
 
 function GetClinicPercentActivity(OutSL : TStrings; NumDays, ClinicIEN : string) : string;
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   Result := '0'; //default to none
-  CallV('ORAM2 ALLGOAL',[NumDays, ClinicIEN]);
-  if RPCBrokerV.Results.Count < 1 then exit;
-  Result := RPCBrokerV.Results[0];
-  RPCBrokerV.Results.Delete(0);
-  OutSL.Assign(RPCBrokerV.Results);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORAM2 ALLGOAL',[NumDays, ClinicIEN]);
+  //kt //codex original -->   if RPCBrokerV.Results.Count < 1 then exit;
+  //kt //codex original -->   Result := RPCBrokerV.Results[0];
+  //kt //codex original -->   RPCBrokerV.Results.Delete(0);
+  //kt //codex original -->   OutSL.Assign(RPCBrokerV.Results);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORAM2 ALLGOAL',[NumDays, ClinicIEN]);
+    if BrokerResults.Count < 1 then begin
+      exit;
+    end;
+    Result := BrokerResults[0];
+    BrokerResults.Delete(0);
+    OutSL.Assign(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure GetClinicLoad(OutSL : TStrings; ClinicP : string);
 //gets 45 days of info
 begin
-  CallV('ORAM2 PTAPPT',[ClinicP]);
-  OutSL.Assign(RPCBrokerV.Results);
+  //kt //codex original --> CallV('ORAM2 PTAPPT',[ClinicP]);
+  //kt //codex original --> OutSL.Assign(RPCBrokerV.Results);
+  tCallV(OutSL, 'ORAM2 PTAPPT',[ClinicP]); //kt //codex 11/27/26
 end;
 
 procedure GetLockedPatients(OutSL : TStrings);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORAM1 GETPT',['1']);  //'1' means only return locked records
-  OutSL.Assign(RPCBrokerV.Results);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORAM1 GETPT',['1']);  //'1' means only return locked records
+  //kt //codex original -->   OutSL.Assign(RPCBrokerV.Results);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORAM1 GETPT',['1']);  //'1' means only return locked records
+    OutSL.Assign(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 
 function GetClinicNoActivity(OutSL : TStrings; NumDays, ClinicP : string) : boolean;
 //Result: true if some found, false if none.
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  CallV('ORAM2 NOACT',[NumDays, ClinicP]);
-  Result := (RPCBrokerV.Results.Count > 0);
-  OutSL.Assign(RPCBrokerV.Results);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   CallV('ORAM2 NOACT',[NumDays, ClinicP]);
+  //kt //codex original -->   Result := (RPCBrokerV.Results.Count > 0);
+  //kt //codex original -->   OutSL.Assign(RPCBrokerV.Results);
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    tCallV(BrokerResults, 'ORAM2 NOACT',[NumDays, ClinicP]);
+    Result := (BrokerResults.Count > 0);
+    OutSL.Assign(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 
@@ -1006,7 +1334,9 @@ var
   ReturnDate : string;
   LabExp: string;
   i: Integer;
+  //kt //codex original --> StandArr: TStrings;
   StandArr: TStrings;
+  PatientParam: TParamRecord; //kt //codex 11/27/26
 
 begin
   //SpInNew := ''; RiskNew := ''; PeepNew := ''; RemindDate := '';
@@ -1059,14 +1389,25 @@ begin
       StandArr.Add(Bridging);     // 0 or 1
       StandArr.Add(BridgeComment);//only send if it has been changed (avoid database churn), else send ''
       StandArr.Add(Patient.ClinicIEN); //a pointer.  Only filed if > 0
-      with RPCBrokerV do begin
-        ClearParameters := True;
-        RemoteProcedure := 'ORAM1 ADDTOP';
-        for i := 0 to StandArr.Count - 1 do
-          Param[0].Mult[IntToStr(i)] := StandArr[i];
-        Param[0].PType := list;
-      end;
-      RPCBrokerV.Call;     //no result returned
+      //kt //codex 11/27/26 -- prior code below --
+      //kt //codex original -->       with RPCBrokerV do begin
+      //kt //codex original -->         ClearParameters := True;
+      //kt //codex original -->         RemoteProcedure := 'ORAM1 ADDTOP';
+      //kt //codex original -->         for i := 0 to StandArr.Count - 1 do
+      //kt //codex original -->           Param[0].Mult[IntToStr(i)] := StandArr[i];
+      //kt //codex original -->         Param[0].PType := list;
+      //kt //codex original -->       end;
+      //kt //codex original -->       RPCBrokerV.Call;     //no result returned
+      PatientParam := TParamRecord.Create(nil); //kt //codex 11/27/26 -- begin mod --
+      try
+        PatientParam.PType := list;
+        for i := 0 to StandArr.Count - 1 do begin
+          PatientParam.Mult[IntToStr(i)] := StandArr[i];
+        end;
+        CallV('ORAM1 ADDTOP', [PatientParam]);
+      finally
+        PatientParam.Free;
+      end; //kt //codex 11/27/26 -- end mod --
     finally
       StandArr.Free;
     end;
@@ -1104,7 +1445,9 @@ procedure SaveExistingFlowsheetEntry(SL : TStrings; ComplicationCode : tComplica
 var j : integer;
     //Count : integer;
     CompCodeStr : string;
-    Result : string;
+    //kt //codex original --> Result : string;
+    Reply: string;
+    FlowsheetParam: TParamRecord; //kt //codex 11/27/26
 //Expected input:
 //  SL[0] = DFN
 //  SL[1] = IEN
@@ -1122,31 +1465,50 @@ var j : integer;
 //                     2  <- CLOT
 //                     3  <- MINOR BLEED
 
-begin
-  RPCBrokerV.Results.Clear;
-  RPCBrokerV.ClearParameters := TRUE;
-  RPCBrokerV.ClearResults := True;
-  RPCBrokerV.RemoteProcedure := 'ORAM1 LOG';
-  RPCBrokerV.Param[0].PType := list;
-  for j := 0 to SL.Count-1 do RPCBrokerV.Param[0].Mult[IntToStr(j)] := SL[j];
-  RPCBrokerV.Param[1].PType := literal;
-  CompCodeStr := IfThenStr(ComplicationCode<>tcmpUndefined, IntToStr(Ord(ComplicationCode)), '');
-  RPCBrokerV.Param[1].Value := CompCodeStr;
-  RPCBrokerV.Call;
-  if RPCBrokerV.Results.Count > 0 then begin
-    Result := RPCBrokerV.Results[0];
-    if piece(Result,'^',1) = '-1' then begin
-      InfoBox(Piece(Result, '^', 2), 'Save Failed!', MB_OKCANCEL or MB_ICONERROR);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   RPCBrokerV.Results.Clear;
+//kt //codex original -->   RPCBrokerV.ClearParameters := TRUE;
+//kt //codex original -->   RPCBrokerV.ClearResults := True;
+//kt //codex original -->   RPCBrokerV.RemoteProcedure := 'ORAM1 LOG';
+//kt //codex original -->   RPCBrokerV.Param[0].PType := list;
+//kt //codex original -->   for j := 0 to SL.Count-1 do RPCBrokerV.Param[0].Mult[IntToStr(j)] := SL[j];
+//kt //codex original -->   RPCBrokerV.Param[1].PType := literal;
+//kt //codex original -->   CompCodeStr := IfThenStr(ComplicationCode<>tcmpUndefined, IntToStr(Ord(ComplicationCode)), '');
+//kt //codex original -->   RPCBrokerV.Param[1].Value := CompCodeStr;
+//kt //codex original -->   RPCBrokerV.Call;
+//kt //codex original -->   if RPCBrokerV.Results.Count > 0 then begin
+//kt //codex original -->     Result := RPCBrokerV.Results[0];
+//kt //codex original -->     if piece(Result,'^',1) = '-1' then begin
+//kt //codex original -->       InfoBox(Piece(Result, '^', 2), 'Save Failed!', MB_OKCANCEL or MB_ICONERROR);
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  FlowsheetParam := TParamRecord.Create(nil);
+  try
+    FlowsheetParam.PType := list;
+    for j := 0 to SL.Count - 1 do begin
+      FlowsheetParam.Mult[IntToStr(j)] := SL[j];
     end;
+    CompCodeStr := IfThenStr(ComplicationCode <> tcmpUndefined, IntToStr(Ord(ComplicationCode)), '');
+    Reply := sCallV('ORAM1 LOG', [FlowsheetParam, CompCodeStr]);
+    if Piece(Reply, U, 1) = '-1' then begin
+      InfoBox(Piece(Reply, U, 2), 'Save Failed!', MB_OKCANCEL or MB_ICONERROR);
+    end;
+  finally
+    FlowsheetParam.Free;
   end;
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 
 function SaveFlowsheetToServer(Flowsheet : TOneFlowsheet; AppState :TAppState; var ErrStr : string) : boolean;
 var
   ZeroNode, TempLabDrawLoc, SixNode, TMGNode: String;
   Patient : TPatient;
-  i,j : Integer;
+  //kt //codex original --> i,j : Integer;
+  i, j: Integer;
+  FlowsheetParam: TParamRecord; //kt //codex 11/27/26
 
 begin
   Result := true; //default to success
@@ -1212,37 +1574,71 @@ begin
 
   end;
 
-  RPCBrokerV.Results.Clear;
-  RPCBrokerV.ClearParameters := TRUE;
-  RPCBrokerV.ClearResults := True;
-  RPCBrokerV.ClearParameters := True;
-  RPCBrokerV.RemoteProcedure := 'ORAM1 COMPTEST';
-
-  //-- 1st parameter ---------------
-  i := -1;
-  inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := Patient.DFN;
-  inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := ZeroNode;
-  inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := SAVE_MODE[PATIENT.SaveMode];
-  inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := SixNode;
-  inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := Flowsheet.ComplicationsEncodedStr;
-  inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := IntToStr(Flowsheet.Comments.Count);
-  for j := 0 to (Flowsheet.Comments.Count - 1) do begin
-    inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := Flowsheet.Comments[j];
-  end;
-  inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := IntToStr(Flowsheet.PatientInstructions.Count);
-  for j := 0 to Flowsheet.PatientInstructions.Count - 1 do begin
-    inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := Flowsheet.PatientInstructions[j];
-  end;
-  inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := TMGNode;
-
-  RPCBrokerV.Param[0].PType := list;
-
-  //-- 2nd parameter ---------------
-  RPCBrokerV.Param[1].PType := literal;
-  RPCBrokerV.Param[1].Value := Flowsheet.subIEN;
-
-  //-- Now call ---------------
-  RPCBrokerV.Call;  //result is always 1 and doesn't reflect any possible error state
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   RPCBrokerV.Results.Clear;
+  //kt //codex original -->   RPCBrokerV.ClearParameters := TRUE;
+  //kt //codex original -->   RPCBrokerV.ClearResults := True;
+  //kt //codex original -->   RPCBrokerV.ClearParameters := True;
+  //kt //codex original -->   RPCBrokerV.RemoteProcedure := 'ORAM1 COMPTEST';
+  //
+  //kt //codex original -->   //-- 1st parameter ---------------
+  //kt //codex original -->   i := -1;
+  //kt //codex original -->   inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := Patient.DFN;
+  //kt //codex original -->   inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := ZeroNode;
+  //kt //codex original -->   inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := SAVE_MODE[PATIENT.SaveMode];
+  //kt //codex original -->   inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := SixNode;
+  //kt //codex original -->   inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := Flowsheet.ComplicationsEncodedStr;
+  //kt //codex original -->   inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := IntToStr(Flowsheet.Comments.Count);
+  //kt //codex original -->   for j := 0 to (Flowsheet.Comments.Count - 1) do begin
+  //kt //codex original -->     inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := Flowsheet.Comments[j];
+  //kt //codex original -->   end;
+  //kt //codex original -->   inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := IntToStr(Flowsheet.PatientInstructions.Count);
+  //kt //codex original -->   for j := 0 to Flowsheet.PatientInstructions.Count - 1 do begin
+  //kt //codex original -->     inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := Flowsheet.PatientInstructions[j];
+  //kt //codex original -->   end;
+  //kt //codex original -->   inc(i); RPCBrokerV.Param[0].Mult[IntToStr(i)] := TMGNode;
+  //
+  //kt //codex original -->   RPCBrokerV.Param[0].PType := list;
+  //
+  //kt //codex original -->   //-- 2nd parameter ---------------
+  //kt //codex original -->   RPCBrokerV.Param[1].PType := literal;
+  //kt //codex original -->   RPCBrokerV.Param[1].Value := Flowsheet.subIEN;
+  //
+  //kt //codex original -->   //-- Now call ---------------
+  //kt //codex original -->   RPCBrokerV.Call;  //result is always 1 and doesn't reflect any possible error state
+  FlowsheetParam := TParamRecord.Create(nil); //kt //codex 11/27/26 -- begin mod --
+  try
+    FlowsheetParam.PType := list;
+    i := -1;
+    Inc(i);
+    FlowsheetParam.Mult[IntToStr(i)] := Patient.DFN;
+    Inc(i);
+    FlowsheetParam.Mult[IntToStr(i)] := ZeroNode;
+    Inc(i);
+    FlowsheetParam.Mult[IntToStr(i)] := SAVE_MODE[PATIENT.SaveMode];
+    Inc(i);
+    FlowsheetParam.Mult[IntToStr(i)] := SixNode;
+    Inc(i);
+    FlowsheetParam.Mult[IntToStr(i)] := Flowsheet.ComplicationsEncodedStr;
+    Inc(i);
+    FlowsheetParam.Mult[IntToStr(i)] := IntToStr(Flowsheet.Comments.Count);
+    for j := 0 to (Flowsheet.Comments.Count - 1) do begin
+      Inc(i);
+      FlowsheetParam.Mult[IntToStr(i)] := Flowsheet.Comments[j];
+    end;
+    Inc(i);
+    FlowsheetParam.Mult[IntToStr(i)] := IntToStr(Flowsheet.PatientInstructions.Count);
+    for j := 0 to Flowsheet.PatientInstructions.Count - 1 do begin
+      Inc(i);
+      FlowsheetParam.Mult[IntToStr(i)] := Flowsheet.PatientInstructions[j];
+    end;
+    Inc(i);
+    FlowsheetParam.Mult[IntToStr(i)] := TMGNode;
+    // The server always returns 1 for this RPC.
+    CallV('ORAM1 COMPTEST', [FlowsheetParam, Flowsheet.subIEN]);
+  finally
+    FlowsheetParam.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 
   //next,
   Result := SaveINRToLabPackage(Flowsheet, AppState, ErrStr);
@@ -1309,49 +1705,83 @@ begin
   Patient := AppState.Patient;
   Provider := AppState.Provider;
 
-  RPCBrokerV.Results.Clear;
-  RPCBrokerV.ClearParameters := TRUE;
-  RPCBrokerV.ClearResults := True;
-  RPCBrokerV.ClearParameters := True;
-  RPCBrokerV.RemoteProcedure := 'TMG CPRS POST LAB VALUES';
-
-  //-- 1st parameter ---------------
-  i := -1;
-  CurParam := RPCBrokerV.Param[0];
-  CurParam.PType := list;
-
-  AddParamLine('<METADATA>');
-  AddParamLine('PATIENT='+Patient.DFN);
-  AddParamLine('PROVIDER='+Provider.DUZ);
-  AddParamLine('LOCATION='+Patient.ClinicIEN);
-  AddParamLine('SPECIMEN='+IEN61);
-  AddParamLine('<VALUES>');
-  if INRValue <> '' then begin
-    AddParamLine(INR_IEN60+'^'+INRValue+'^'+Flag+'^'+INR_Lo+'^'+INR_Hi+'^'+LabDT);    //IEN60^LabValue^Flag^RefLo^RefHi^[LabDate]^[SpecimenName]^[SpecimenIEN61]^
-  end;
-  if HgbValue <> '' then begin
-    AddParamLine(Hgb_IEN60+'^'+HgbValue+'^^^^'+LabDT);    //IEN60^LabValue^Flag^RefLo^RefHi^[LabDate]^[SpecimenName]^[SpecimenIEN61]^
-  end;
-  if HctValue <> '' then begin
-    AddParamLine(Hct_IEN60+'^'+HctValue+'^^^^'+LabDT);    //IEN60^LabValue^Flag^RefLo^RefHi^[LabDate]^[SpecimenName]^[SpecimenIEN61]^
-  end;
-  AddParamLine('<COMMENTS>');
-  AddParamLine('Labs performed at: ' + IfThen(Patient.ClinicName <> '', Patient.ClinicName, 'Anticoagulation Clinic')+'.');
-  AddParamLine('Lab values entered manually; human error may have occurred.');
-  //AddParamLine('Given INR normal range relates to target INR goal set for patient. ');
-
-  //-- Now call ---------------
-  RPCBrokerV.Call;
-
-  if RPCBrokerV.Results.Count > 0 then begin
-    Temp := RPCBrokerV.Results[0];
-    if piece(Temp,'^',1) = '-1' then begin
-      Result := false;
-      ErrStr := Piece(Temp, '^', 2);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   RPCBrokerV.Results.Clear;
+  //kt //codex original -->   RPCBrokerV.ClearParameters := TRUE;
+  //kt //codex original -->   RPCBrokerV.ClearResults := True;
+  //kt //codex original -->   RPCBrokerV.ClearParameters := True;
+  //kt //codex original -->   RPCBrokerV.RemoteProcedure := 'TMG CPRS POST LAB VALUES';
+  //
+  //kt //codex original -->   //-- 1st parameter ---------------
+  //kt //codex original -->   i := -1;
+  //kt //codex original -->   CurParam := RPCBrokerV.Param[0];
+  //kt //codex original -->   CurParam.PType := list;
+  //
+  //kt //codex original -->   AddParamLine('<METADATA>');
+  //kt //codex original -->   AddParamLine('PATIENT='+Patient.DFN);
+  //kt //codex original -->   AddParamLine('PROVIDER='+Provider.DUZ);
+  //kt //codex original -->   AddParamLine('LOCATION='+Patient.ClinicIEN);
+  //kt //codex original -->   AddParamLine('SPECIMEN='+IEN61);
+  //kt //codex original -->   AddParamLine('<VALUES>');
+  //kt //codex original -->   if INRValue <> '' then begin
+  //kt //codex original -->     AddParamLine(INR_IEN60+'^'+INRValue+'^'+Flag+'^'+INR_Lo+'^'+INR_Hi+'^'+LabDT);    //IEN60^LabValue^Flag^RefLo^RefHi^[LabDate]^[SpecimenName]^[SpecimenIEN61]^
+  //kt //codex original -->   end;
+  //kt //codex original -->   if HgbValue <> '' then begin
+  //kt //codex original -->     AddParamLine(Hgb_IEN60+'^'+HgbValue+'^^^^'+LabDT);    //IEN60^LabValue^Flag^RefLo^RefHi^[LabDate]^[SpecimenName]^[SpecimenIEN61]^
+  //kt //codex original -->   end;
+  //kt //codex original -->   if HctValue <> '' then begin
+  //kt //codex original -->     AddParamLine(Hct_IEN60+'^'+HctValue+'^^^^'+LabDT);    //IEN60^LabValue^Flag^RefLo^RefHi^[LabDate]^[SpecimenName]^[SpecimenIEN61]^
+  //kt //codex original -->   end;
+  //kt //codex original -->   AddParamLine('<COMMENTS>');
+  //kt //codex original -->   AddParamLine('Labs performed at: ' + IfThen(Patient.ClinicName <> '', Patient.ClinicName, 'Anticoagulation Clinic')+'.');
+  //kt //codex original -->   AddParamLine('Lab values entered manually; human error may have occurred.');
+  //kt //codex original -->   //AddParamLine('Given INR normal range relates to target INR goal set for patient. ');
+  //
+  //kt //codex original -->   //-- Now call ---------------
+  //kt //codex original -->   RPCBrokerV.Call;
+  //
+  //kt //codex original -->   if RPCBrokerV.Results.Count > 0 then begin
+  //kt //codex original -->     Temp := RPCBrokerV.Results[0];
+  //kt //codex original -->     if piece(Temp,'^',1) = '-1' then begin
+  //kt //codex original -->       Result := false;
+  //kt //codex original -->       ErrStr := Piece(Temp, '^', 2);
+  //kt //codex original -->     end;
+  //kt //codex original -->   end;
+  //
+  //kt //codex original --> end;
+  CurParam := TParamRecord.Create(nil); //kt //codex 11/27/26 -- begin mod --
+  try
+    CurParam.PType := list;
+    i := -1;
+    AddParamLine('<METADATA>');
+    AddParamLine('PATIENT='+Patient.DFN);
+    AddParamLine('PROVIDER='+Provider.DUZ);
+    AddParamLine('LOCATION='+Patient.ClinicIEN);
+    AddParamLine('SPECIMEN='+IEN61);
+    AddParamLine('<VALUES>');
+    if INRValue <> '' then begin
+      AddParamLine(INR_IEN60+'^'+INRValue+'^'+Flag+'^'+INR_Lo+'^'+INR_Hi+'^'+LabDT);    //IEN60^LabValue^Flag^RefLo^RefHi^[LabDate]^[SpecimenName]^[SpecimenIEN61]^
     end;
-  end;
+    if HgbValue <> '' then begin
+      AddParamLine(Hgb_IEN60+'^'+HgbValue+'^^^^'+LabDT);    //IEN60^LabValue^Flag^RefLo^RefHi^[LabDate]^[SpecimenName]^[SpecimenIEN61]^
+    end;
+    if HctValue <> '' then begin
+      AddParamLine(Hct_IEN60+'^'+HctValue+'^^^^'+LabDT);    //IEN60^LabValue^Flag^RefLo^RefHi^[LabDate]^[SpecimenName]^[SpecimenIEN61]^
+    end;
+    AddParamLine('<COMMENTS>');
+    AddParamLine('Labs performed at: ' + IfThen(Patient.ClinicName <> '', Patient.ClinicName, 'Anticoagulation Clinic')+'.');
+    AddParamLine('Lab values entered manually; human error may have occurred.');
+    //AddParamLine('Given INR normal range relates to target INR goal set for patient. ');
 
-end;
+    Temp := sCallV('TMG CPRS POST LAB VALUES', [CurParam]);
+    if Piece(Temp, U, 1) = '-1' then begin
+      Result := False;
+      ErrStr := Piece(Temp, U, 2);
+    end;
+  finally
+    CurParam.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure RPCGetFlowsheetRawData(DFN : string; OutSL : TStringList);
   //Each patient has 1 ORAM FLOWSHEET record with common data, then
@@ -1397,14 +1827,19 @@ procedure RPCGetFlowsheetRawData(DFN : string; OutSL : TStringList);
   //                   'MB:', 'C:', 'Minor bleed', 'Thrombotic Event'
   //  ...
   //  <repeat of above pattern for each flowsheet entry.
-begin
-  RPCBrokerV.Results.Clear;
-  RPCBrokerV.ClearParameters := true;
-  RPCBrokerV.ClearResults := true;
-  CallV('ORAM1 FLOWTT', [DFN]);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   RPCBrokerV.Results.Clear;
+//kt //codex original -->   RPCBrokerV.ClearParameters := true;
+//kt //codex original -->   RPCBrokerV.ClearResults := true;
+//kt //codex original -->   CallV('ORAM1 FLOWTT', [DFN]);
+//kt //codex original -->   //To Do -- change server code so that patient instructions and TMG node are also returned.
+//kt //codex original -->   OutSL.Assign(RPCBrokerV.Results);
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
   //To Do -- change server code so that patient instructions and TMG node are also returned.
-  OutSL.Assign(RPCBrokerV.Results);
-end;
+  tCallV(OutSL, 'ORAM1 FLOWTT', [DFN]);
+end; //kt //codex 11/27/26 -- end mod --
 
 
 end.

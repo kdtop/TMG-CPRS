@@ -457,7 +457,9 @@ uses
   fRxHistory in 'TMG_Extra\fRxHistory.pas' {frmRxHistory},
   fMessageDemo in 'TMG_Extra\fMessageDemo.pas' {frmMessageDemo},
   MSHTMLEvents in 'TMG_Extra\HTMLEdit\MSHTMLEvents.pas',
-  fSnapshotTab in 'TMG_Extra\fSnapshotTab.pas' {frmSnapshotTab};
+  fSnapshotTab in 'TMG_Extra\fSnapshotTab.pas' {frmSnapshotTab},
+  rRPCsACM in 'TMG_Extra\AnticoagMgmtTool\rRPCsACM.pas',
+  SubfilesU in 'TMG_Extra\SubfilesU.pas' {SubfileForm};
 
 {$R *.TLB}
 

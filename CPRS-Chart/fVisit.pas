@@ -182,9 +182,18 @@ end;
 procedure TfrmVisit.cboLocationNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
 { callback for location combobox to list active locations }
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   //cboLocation.ForDataUse(SubSetOfLocations(StartFrom, Direction));
-  cboLocation.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  //kt //codex original --> cboLocation.ForDataUse(SubSetOfClinics(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfClinics(StartFrom, Direction, BrokerResults);
+    cboLocation.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmVisit.cmdOKClick(Sender: TObject);

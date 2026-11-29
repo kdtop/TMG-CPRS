@@ -49,7 +49,8 @@ begin
       ClientWidth  := W; pnlBase.Width  := W;
       ClientHeight := H; pnlBase.Height := H;
       FChanged := False;
-      FastAssign(SubsetOfImagingTypes, cboImType.Items);
+      //kt //codex original --> FastAssign(SubsetOfImagingTypes, cboImType.Items);
+      SubsetOfImagingTypes(cboImType.Items); //kt //codex 11/27/26
       if cboImType.Items.Count > 1 then
          ShowModal
       else

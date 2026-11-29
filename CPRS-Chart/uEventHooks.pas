@@ -145,7 +145,7 @@ end; //kt //codex 7/24/26
 procedure TCPRSBroker.CallRPC(const RPCName: WideString);
 var
   err: boolean;
-  tmpRPCVersion: string;
+  tmpRPCVersion, tmpRemoteProcedure: string;  //kt //codex 11/28/26
   tmpClearParameters: boolean;
   tmpClearResults: boolean;
   tmpResults: string;
@@ -166,11 +166,18 @@ begin
     begin
       if RPCName <> '' then
       begin
+        tmpRemoteProcedure := RPCBrokerV.RemoteProcedure;  //kt //codex 11/28/26
         tmpRPCVersion := RPCBrokerV.RpcVersion;
         tmpClearParameters := RPCBrokerV.ClearParameters;
         tmpClearResults := RPCBrokerV.ClearResults;
         tmpResults := RPCBrokerV.Results.Text;
         tmpParam := TParams.Create(nil);
+        try  //kt //codex 11/28/26
+          tmpParam.Assign(RPCBrokerV.Param);  //kt //codex 11/28/26
+        except  //kt //codex 11/28/26
+          tmpParam.Free;  //kt //codex 11/28/26
+          raise;  //kt //codex 11/28/26
+        end;  //kt //codex 11/28/26
         try
           RPCBrokerV.RemoteProcedure := RPCName;
           RPCBrokerV.RpcVersion := FRPCVersion;
@@ -181,12 +188,23 @@ begin
           FParam.Assign(RPCBrokerV.Param);
           FResults := RPCBrokerV.Results.Text;
         finally
-          RPCBrokerV.RpcVersion := tmpRPCVersion;
-          RPCBrokerV.ClearParameters := tmpClearParameters;
-          RPCBrokerV.ClearResults := tmpClearResults;
-          RPCBrokerV.Results.Text := tmpResults;
-          RPCBrokerV.Param.Assign(tmpParam);
-          tmpParam.Free;
+          //kt //codex 11/28/26 -- prior code below --
+          // RPCBrokerV.RpcVersion := tmpRPCVersion;
+          // RPCBrokerV.ClearParameters := tmpClearParameters;
+          // RPCBrokerV.ClearResults := tmpClearResults;
+          // RPCBrokerV.Results.Text := tmpResults;
+          // RPCBrokerV.Param.Assign(tmpParam);
+          // tmpParam.Free;
+          try  //kt //codex 11/28/26 -- begin mod --
+            RPCBrokerV.RemoteProcedure := tmpRemoteProcedure;
+            RPCBrokerV.RpcVersion := tmpRPCVersion;
+            RPCBrokerV.ClearParameters := tmpClearParameters;
+            RPCBrokerV.ClearResults := tmpClearResults;
+            RPCBrokerV.Results.Text := tmpResults;
+            RPCBrokerV.Param.Assign(tmpParam);
+          finally
+            tmpParam.Free;
+          end;  //kt //codex 11/28/26 -- end mod --
         end;
       end
       else

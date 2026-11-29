@@ -143,6 +143,8 @@ end;
 
 procedure TfrmOptionsCombinations.lstAddByNeedData(Sender: TObject;
   const StartFrom: String; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   with lstAddBy do
   begin
@@ -152,11 +154,25 @@ begin
          end;
       1: begin
            Pieces := '2';
-           ForDataUse(SubSetOfClinics(StartFrom, Direction));
+           //kt //codex original --> ForDataUse(SubSetOfClinics(StartFrom, Direction));
+           BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+           try
+             SubSetOfClinics(StartFrom, Direction, BrokerResults);
+             ForDataUse(BrokerResults);
+           finally
+             BrokerResults.Free;
+           end; //kt //codex 11/27/26 -- end mod --
          end;
       2: begin
            Pieces := '2,3';
-           ForDataUse(SubSetOfProviders(StartFrom, Direction));
+           //kt //codex original --> ForDataUse(SubSetOfProviders(StartFrom, Direction));
+           BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+           try
+             SubSetOfProviders(StartFrom, Direction, BrokerResults);
+             ForDataUse(BrokerResults);
+           finally
+             BrokerResults.Free;
+           end; //kt //codex 11/27/26 -- end mod --
          end;
       3: begin
            Pieces := '2';
@@ -361,8 +377,20 @@ begin
 end;
 
 procedure TfrmOptionsCombinations.FormShow(Sender: TObject);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original -->   LoadCombinations(rpcGetCombo);
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  LoadCombinations(rpcGetCombo);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    rpcGetCombo(BrokerResults);
+    LoadCombinations(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 end.

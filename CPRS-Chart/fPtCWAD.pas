@@ -68,6 +68,8 @@ begin
 end;
 
 procedure TfrmPtCWAD.lstAllergiesClick(Sender: TObject);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
   with lstAllergies do
@@ -77,18 +79,34 @@ begin
 (*      if ARTPatchInstalled then
         AllergyBox(DetailAllergy(ItemIEN), DisplayText[ItemIndex], True, ItemIEN)
       else*)
-        ReportBox(DetailAllergy(ItemIEN), DisplayText[ItemIndex], True);
+        //kt //codex original --> ReportBox(DetailAllergy(ItemIEN), DisplayText[ItemIndex], True);
+        BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+        try
+          DetailAllergy(ItemIEN, BrokerResults);
+          ReportBox(BrokerResults, DisplayText[ItemIndex], True);
+        finally
+          BrokerResults.Free;
+        end; //kt //codex 11/27/26 -- end mod --
     end;
 end;
 
 procedure TfrmPtCWAD.lstNotesClick(Sender: TObject);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
   with lstNotes do
     if ItemID <> '' then
       begin
         NotifyOtherApps(NAE_REPORT, 'TIU^' + lstNotes.ItemID);
-        ReportBox(DetailPosting(ItemID), DisplayText[ItemIndex], True);
+        //kt //codex original --> ReportBox(DetailPosting(ItemID), DisplayText[ItemIndex], True);
+        BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+        try
+          DetailPosting(ItemID, BrokerResults);
+          ReportBox(BrokerResults, DisplayText[ItemIndex], True);
+        finally
+          BrokerResults.Free;
+        end; //kt //codex 11/27/26 -- end mod --
       end;
 end;
 

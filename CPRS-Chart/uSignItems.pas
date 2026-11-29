@@ -99,7 +99,8 @@ var
 implementation
 
 uses
-  ORFn, ORNet, uConst, TRPCB, rOrders, rPCE, fOrdersSign, fReview,UBAGlobals,
+  //kt //codex original --> ORFn, ORNet, uConst, TRPCB, rOrders, rPCE, fOrdersSign, fReview,UBAGlobals,
+  ORFn, ORNet, uConst, rOrders, rPCE, fOrdersSign, fReview,UBAGlobals, //kt //codex 11/28/26
   uCore , VAUtils;
 
 type
@@ -386,6 +387,7 @@ var
 
   itemText: string;
   thisTagInfo: TSigItemTagInfo;
+  OrderIDs, BrokerResults: TStringList; //kt //codex 11/28/26
 
   function CreateCB(AParent: TWinControl): TORCheckBox;
   begin
@@ -432,36 +434,57 @@ begin
 try
 
   try
-    idx := 0;
-    RPCBrokerV.ClearParameters := True;
-
-    for i := 0 to FItems.Count-1 do
-    begin
-       if notRightOne(i) then continue;
-       
-       s := FItems[i];
-       thisOrderID := Piece(s,U,1);
-       if BILLING_AWARE then
-         if NOT UBACore.IsOrderBillable(thisOrderID) then
-             RemoveOrderFromDxList(thisOrderID);
-       if (piece(s, U, 2) <> '-1') and (piece(s, U, 3) <> '1') then
-       begin
-          with RPCBrokerV do
-              begin
-              if idx = 0 then
-                Param[1].PType := list;
-              inc(idx);
-              Param[1].Mult[IntToStr(idx)] := piece(s, U, 1);
-              end;
+    //kt //codex 11/28/26 -- prior code below --
+    //kt //codex original --> idx := 0;
+    //kt //codex original --> RPCBrokerV.ClearParameters := True;
+    //kt //codex original --> for i := 0 to FItems.Count-1 do
+    //kt //codex original --> begin
+    //kt //codex original -->    if notRightOne(i) then continue;
+    //kt //codex original -->    s := FItems[i];
+    //kt //codex original -->    thisOrderID := Piece(s,U,1);
+    //kt //codex original -->    if BILLING_AWARE then
+    //kt //codex original -->      if NOT UBACore.IsOrderBillable(thisOrderID) then
+    //kt //codex original -->          RemoveOrderFromDxList(thisOrderID);
+    //kt //codex original -->    if (piece(s, U, 2) <> '-1') and (piece(s, U, 3) <> '1') then
+    //kt //codex original -->    begin
+    //kt //codex original -->       with RPCBrokerV do
+    //kt //codex original -->           begin
+    //kt //codex original -->           if idx = 0 then
+    //kt //codex original -->             Param[1].PType := list;
+    //kt //codex original -->           inc(idx);
+    //kt //codex original -->           Param[1].Mult[IntToStr(idx)] := piece(s, U, 1);
+    //kt //codex original -->           end;
+    //kt //codex original -->       end;
+    //kt //codex original -->    end; //for
+    //kt //codex original -->    if idx > 0 then
+    //kt //codex original -->       begin
+    //kt //codex original -->         rpcGetSC4Orders;
+    //kt //codex original -->         for i := 0 to RPCBrokerV.Results.Count-1 do
+    //kt //codex original -->            begin
+    //kt //codex original -->               s := RPCBrokerV.Results[i];
+    OrderIDs := TStringList.Create; //kt //codex 11/28/26 -- begin mod --
+    BrokerResults := nil;
+    try
+      for i := 0 to FItems.Count - 1 do begin
+        if notRightOne(i) then begin
+          Continue;
+        end;
+        s := FItems[i];
+        thisOrderID := Piece(s, U, 1);
+        if BILLING_AWARE then begin
+          if not UBACore.IsOrderBillable(thisOrderID) then begin
+            RemoveOrderFromDxList(thisOrderID);
           end;
-       end; //for
-
-       if idx > 0 then
-          begin
-            rpcGetSC4Orders;
-            for i := 0 to RPCBrokerV.Results.Count-1 do
-               begin
-                  s := RPCBrokerV.Results[i];
+        end;
+        if (Piece(s, U, 2) <> '-1') and (Piece(s, U, 3) <> '1') then begin
+          OrderIDs.Add(thisOrderID);
+        end;
+      end;
+      if OrderIDs.Count > 0 then begin
+        BrokerResults := TStringList.Create;
+        rpcGetSC4Orders(OrderIDs, BrokerResults);
+        for i := 0 to BrokerResults.Count - 1 do begin
+                s := BrokerResults[i]; //kt //codex 11/28/26 -- end mod --
                 {Begin BillingAware}
                 if  BILLING_AWARE then
                 begin
@@ -545,8 +568,15 @@ try
 
                        end; //if idx >= 0
 
-                  end; //for i := 0 to RPCBrokerV.Results.Count-1
-             end; //if idx > 0
+                  //kt //codex 11/28/26 -- prior code below --
+                  //kt //codex original --> end; //for i := 0 to RPCBrokerV.Results.Count-1
+                  //kt //codex original --> end; //if idx > 0
+        end; //kt //codex 11/28/26 -- begin mod --
+      end;
+    finally
+      BrokerResults.Free;
+      OrderIDs.Free;
+    end; //kt //codex 11/28/26 -- end mod --
 
     FStsCount := 0;
     AllBtnLeft := 0;

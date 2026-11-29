@@ -92,8 +92,18 @@ end;
 
 procedure TfrmSpecimenEdit.cboSpecimenNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-  (Sender as TORComboBox).ForDataUse(SubSetOfSpecimens(StartFrom, Direction));
+  //kt //codex original --> (Sender as TORComboBox).ForDataUse(SubSetOfSpecimens(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    //kt //codex original --> SubsetOfSpecimens(StartFrom, Direction, BrokerResults);
+    fLabEntryDetails.SubSetOfSpecimens(StartFrom, Direction, BrokerResults); //kt //codex 11/27/26
+    (Sender as TORComboBox).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmSpecimenEdit.FormShow(Sender: TObject);

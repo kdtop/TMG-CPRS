@@ -415,25 +415,51 @@ implementation
 
 
   procedure TfrmCarePlanPicker.mnuBPErrorCheckClick(Sender: TObject);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original --> begin
+  //kt //codex original --> FBPOK := FALSE;
+  //kt //codex original --> if(reBoil.Lines.Count > 0) then
+  //kt //codex original --> begin
+  //kt //codex original --> if(dmodShared.TemplateOK(FCurTree.Selected.Data,'OK')) then
+  //kt //codex original --> begin
+  //kt //codex original --> TestBoilerplate(reBoil.Lines);
+  //kt //codex original --> if(RPCBrokerV.Results.Count > 0) then
+  //kt //codex original --> InfoBox('Boilerplate Contains Errors:'+CRLF+CRLF+
+  //kt //codex original --> RPCBrokerV.Results.Text, 'Error', MB_OK or MB_ICONERROR)
+  //kt //codex original --> else
+  //kt //codex original --> begin
+  //kt //codex original --> FBPOK := TRUE;
+  //kt //codex original --> if(assigned(Sender)) then
+  //kt //codex original --> InfoBox('No Errors Found in Boilerplate.', 'Information', MB_OK or MB_ICONINFORMATION);
+  //kt //codex original --> end;
+  //kt //codex original --> end;
+  //kt //codex original --> end;
+  //kt //codex original --> end;
+  var //kt //codex 11/27/26 -- begin mod --
+    BrokerResults: TStringList;
   begin
-    FBPOK := FALSE;
-    if(reBoil.Lines.Count > 0) then
-    begin
-      if(dmodShared.TemplateOK(FCurTree.Selected.Data,'OK')) then
-      begin
-        TestBoilerplate(reBoil.Lines);
-        if(RPCBrokerV.Results.Count > 0) then
-          InfoBox('Boilerplate Contains Errors:'+CRLF+CRLF+
-            RPCBrokerV.Results.Text, 'Error', MB_OK or MB_ICONERROR)
-        else
-        begin
-          FBPOK := TRUE;
-          if(assigned(Sender)) then
-            InfoBox('No Errors Found in Boilerplate.', 'Information', MB_OK or MB_ICONINFORMATION);
+    FBPOK := False;
+    if reBoil.Lines.Count > 0 then begin
+      if dmodShared.TemplateOK(FCurTree.Selected.Data, 'OK') then begin
+        BrokerResults := TStringList.Create;
+        try
+          TestBoilerplate(reBoil.Lines, BrokerResults);
+          if BrokerResults.Count > 0 then begin
+            InfoBox('Boilerplate Contains Errors:' + CRLF + CRLF +
+              BrokerResults.Text, 'Error', MB_OK or MB_ICONERROR);
+          end else begin
+            FBPOK := True;
+            if Assigned(Sender) then begin
+              InfoBox('No Errors Found in Boilerplate.', 'Information', MB_OK or MB_ICONINFORMATION);
+            end;
+          end;
+        finally
+          BrokerResults.Free;
         end;
       end;
     end;
-  end;
+  end; //kt //codex 11/27/26 -- end mod --
+
 
   procedure TfrmCarePlanPicker.mnuTryClick(Sender: TObject);
   var

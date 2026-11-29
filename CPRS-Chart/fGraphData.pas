@@ -86,9 +86,11 @@ var
   procedure GraphDataOnUser;
   procedure GraphDataOnPatient(var allitems, alldata: boolean);
 
-  function GetATestGroup(testgroup: Integer; userx: int64): TStrings;
+  //kt //codex original --> function GetATestGroup(testgroup: Integer; userx: int64): TStrings;
+  procedure GetATestGroup(testgroup: Integer; userx: int64; Dest: TStrings); //kt //codex 11/27/26
   function GetCurrentSetting: string;
-  function GetGraphProfiles(profiles, permission: string; ext: integer; userx: int64): TStrings;
+  //kt //codex original --> function GetGraphProfiles(profiles, permission: string; ext: integer; userx: int64): TStrings;
+  procedure GetGraphProfiles(profiles, permission: string; ext: integer; userx: int64; Dest: TStrings); //kt //codex 11/27/26
   function GetGraphStatus: string;
   function GetOldDFN: string;
   function GetPersonalSetting: string;
@@ -161,7 +163,8 @@ var
   aList: TStrings;
 begin
   aList := TStringList.Create;
-  FastAssign(rpcGetGraphSettings, aList);
+  //kt //codex original --> FastAssign(rpcGetGraphSettings, aList);
+  rpcGetGraphSettings(aList); //kt //codex 11/27/26
   if aList.Count > 0 then
   begin
     setting := aList[0];
@@ -195,7 +198,8 @@ var                                        // called from fFrame after this form
 begin
   if GtslData = nil then
     exit;                                  // do not setup if graphing is off
-  FastAssign(rpcGetTypes('0', false), GtslAllTypes);
+  //kt //codex original --> FastAssign(rpcGetTypes('0', false), GtslAllTypes);
+  rpcGetTypes('0', false, GtslAllTypes); //kt //codex 11/27/26
   for i := 0 to GtslAllTypes.Count - 1 do  // uppercase all filetypes
   begin
     listline := GtslAllTypes[i];
@@ -203,10 +207,14 @@ begin
     SetPiece(listline, '^', 1, dfntype);
     GtslAllTypes[i] := listline;
   end;
-  FastAssign(rpcGetTestSpec, GtslTestSpec);
-  FastAssign(rpcGetViews(VIEW_PUBLIC, 0), GtslAllViews);
-  FastAddStrings(rpcGetViews(VIEW_PERSONAL, User.DUZ), GtslAllViews);
-  FastAddStrings(rpcGetViews(VIEW_LABS, User.DUZ), GtslAllViews);
+  //kt //codex original --> FastAssign(rpcGetTestSpec, GtslTestSpec);
+  rpcGetTestSpec(GtslTestSpec); //kt //codex 11/27/26
+  //kt //codex original --> FastAssign(rpcGetViews(VIEW_PUBLIC, 0), GtslAllViews);
+  rpcGetViews(VIEW_PUBLIC, 0, GtslAllViews); //kt //codex 11/27/26
+  //kt //codex original --> FastAddStrings(rpcGetViews(VIEW_PERSONAL, User.DUZ), GtslAllViews);
+  rpcGetViews(VIEW_PERSONAL, User.DUZ, GtslAllViews, True); //kt //codex 11/27/26
+  //kt //codex original --> FastAddStrings(rpcGetViews(VIEW_LABS, User.DUZ), GtslAllViews);
+  rpcGetViews(VIEW_LABS, User.DUZ, GtslAllViews, True); //kt //codex 11/27/26
 end;
 
 //kt //codex original --> procedure TfrmGraphData.ClearPtData;
@@ -239,7 +247,8 @@ begin
     Exit;
   end;
   oldDFN := FGraphActivity.OldDFN;
-  FastAssign(rpcGetTypes(Patient.DFN, false), GtslTypes);
+  //kt //codex original --> FastAssign(rpcGetTypes(Patient.DFN, false), GtslTypes);
+  rpcGetTypes(Patient.DFN, false, GtslTypes); //kt //codex 11/27/26
   faststatus := rpcFastTask(Patient.DFN, oldDFN);
   FGraphActivity.Cache := (faststatus = '1');
   FGraphActivity.OldDFN := Patient.DFN;
@@ -467,7 +476,8 @@ end;
 
 procedure TfrmGraphData.btnTestingClick(Sender: TObject);
 begin
-  FastAssign(rpcTesting, memTesting.Lines);
+  //kt //codex original --> FastAssign(rpcTesting, memTesting.Lines);
+  rpcTesting(memTesting.Lines); //kt //codex 11/27/26
 end;
 
 procedure TfrmGraphData.MakeMemos(aName: string; aList: TStrings; aTag, left, top, width, height: integer);
@@ -559,17 +569,21 @@ begin
   Result := FGraphActivity.CurrentSetting;
 end;
 
-function GetGraphProfiles(profiles, permission: string; ext: integer; userx: int64): TStrings;
+//kt //codex original --> function GetGraphProfiles(profiles, permission: string; ext: integer; userx: int64): TStrings;
+procedure GetGraphProfiles(profiles, permission: string; ext: integer; userx: int64; Dest: TStrings); //kt //codex 11/27/26
 var      // temporary fix - converting definitions in GtslAllViews to rpc format
   allviews, fulltext: boolean;
   i: integer;
   aitem, aline, aname, atype, avc, avnum, avtype, bigline, partsnum, vtype: string;
   //auser: string;
 begin
-  if (userx > 0) and (userx <> User.DUZ) then
-    Result := rpcGetGraphProfiles(profiles, permission, ext, userx)
-  else
-  begin
+  //kt //codex original --> if (userx > 0) and (userx <> User.DUZ) then
+    //kt //codex original --> Result := rpcGetGraphProfiles(profiles, permission, ext, userx)
+  //kt //codex original --> else
+  //kt //codex original --> begin
+  if (userx > 0) and (userx <> User.DUZ) then begin //kt //codex 11/27/26
+    rpcGetGraphProfiles(profiles, permission, ext, userx, Dest); //kt //codex 11/27/26
+  end else begin //kt //codex 11/27/26
     profiles := UpperCase(profiles);
     if permission = '1' then vtype := '-2'
     else vtype := '-1';
@@ -625,20 +639,25 @@ begin
     end;
     if allviews or fulltext then
       MixedCaseList(GtslScratchTemp);
-    Result := GtslScratchTemp;
+    //kt //codex original --> Result := GtslScratchTemp;
+    FastAssign(GtslScratchTemp, Dest); //kt //codex 11/27/26
   end;
 end;
 
-function GetATestGroup(testgroup: Integer; userx: int64): TStrings;
+//kt //codex original --> function GetATestGroup(testgroup: Integer; userx: int64): TStrings;
+procedure GetATestGroup(testgroup: Integer; userx: int64; Dest: TStrings); //kt //codex 11/27/26
 var      // temporary fix - converting definitions in GtslAllViews to rpc format
   i: integer;
   aitem, aline, aname, avc, avnum, avtype, partsnum: string;
   //atype, auser: string;
 begin
-  if (userx > 0) and (userx <> User.DUZ) then
-    Result := rpcATestGroup(testgroup, userx)
-  else
-  begin
+  //kt //codex original --> if (userx > 0) and (userx <> User.DUZ) then
+    //kt //codex original --> Result := rpcATestGroup(testgroup, userx)
+  //kt //codex original --> else
+  //kt //codex original --> begin
+  if (userx > 0) and (userx <> User.DUZ) then begin //kt //codex 11/27/26
+    rpcATestGroup(testgroup, userx, Dest); //kt //codex 11/27/26
+  end else begin //kt //codex 11/27/26
     partsnum := '0';
     GtslScratchTemp.Clear;
     for i := 0 to GtslAllViews.Count - 1 do
@@ -663,7 +682,8 @@ begin
       end;
     end;
     //MixedCaseList(GtslScratchTemp);
-    Result := GtslScratchTemp;
+    //kt //codex original --> Result := GtslScratchTemp;
+    FastAssign(GtslScratchTemp, Dest); //kt //codex 11/27/26
   end;
 end;
 

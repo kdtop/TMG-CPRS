@@ -669,7 +669,8 @@ begin
       AnID := Piece(Strings[i], U, 1);
       if AnID <> '' then
         begin
-          FastAssign(DetailMedLM(AnID), tmpList);
+          //kt //codex original --> FastAssign(DetailMedLM(AnID), tmpList);
+          DetailMedLM(AnID, tmpList); //kt //codex 11/27/26
         end;
       AnOrder := Piece(Strings[i], U, 2);
       if AnOrder <> '' then
@@ -677,7 +678,8 @@ begin
           tmpList.Add('');
           tmpList.Add(StringOfChar('=', 74));
           tmpList.Add('');
-          FastAddStrings(MedAdminHistory(AnOrder), tmpList);
+          //kt //codex original --> FastAddStrings(MedAdminHistory(AnOrder), tmpList);
+          MedAdminHistory(AnOrder, tmpList, True); //kt //codex 11/27/26
         end;
       if CheckOrderGroup(AnOrder)=1 then  // if it's UD group
       begin
@@ -709,6 +711,7 @@ var
   ATitle, AnOrder: string;
   AListBox: TListBox;
   i: Integer;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
   AListBox := ListSelected(TX_NOSEL);
@@ -720,8 +723,16 @@ begin
   with GetPharmacyOrders(AListBox) do for i := 0 to Count - 1 do if AListBox.Selected[i] then
   begin
     AnOrder := Piece(Strings[i], U, 2);
-    if AnOrder <> '' then
-      ReportBox(MedAdminHistory(AnOrder), ATitle, True);
+    if AnOrder <> '' then begin //kt //codex 11/27/26
+      //kt //codex original --> ReportBox(MedAdminHistory(AnOrder), ATitle, True);
+      BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+      try
+        MedAdminHistory(AnOrder, BrokerResults);
+        ReportBox(BrokerResults, ATitle, True);
+      finally
+        BrokerResults.Free;
+      end; //kt //codex 11/27/26 -- end mod --
+    end; //kt //codex 11/27/26
   end;
   FIterating := False;
   ResetSelectedForList(AListBox);

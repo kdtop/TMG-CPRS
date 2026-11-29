@@ -64,25 +64,46 @@ end;
 procedure TEPrescribeForm.FormClose(Sender: TObject;
   var Action: TCloseAction);
 var
-  s: String;
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original --> s: String;
+  //kt //codex original --> begin
+  //kt //codex original --> if (self = ePrescribing) then
+  //kt //codex original --> begin
+  //kt //codex original -->   ePrescribing := nil;
+  //kt //codex original -->   if not frmFrame.ContextChanging then
+  //kt //codex original -->   begin
+  //kt //codex original -->       CallV('C0P ERX PULLBACK', [User.DUZ, Patient.DFN]);
+  //kt //codex original -->       s := Trim(RPCBrokerV.Results.Text);
+  //kt //codex original -->       if (s = 'OK') then
+  //kt //codex original -->         frmFrame.mnuFileRefreshClick(Self)
+  //kt //codex original -->       else
+  //kt //codex original -->         MessageDlg(s, mtWarning, [mbOK], 0);
+  //kt //codex original -->   end;
+  //kt //codex original --> end;
+  //kt //codex original --> Action := caFree;
+  s: String; //kt //codex 11/28/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  if (self = ePrescribing) then
-  begin
+  if Self = ePrescribing then begin
     ePrescribing := nil;
+    if not frmFrame.ContextChanging then begin
+      BrokerResults := TStringList.Create;
+      try
+        tCallV(BrokerResults, 'C0P ERX PULLBACK', [User.DUZ, Patient.DFN]);
+        s := Trim(BrokerResults.Text);
+      finally
+        BrokerResults.Free;
+      end;
 
-    if not frmFrame.ContextChanging then
-    begin
-        CallV('C0P ERX PULLBACK', [User.DUZ, Patient.DFN]);
-        s := Trim(RPCBrokerV.Results.Text);
-
-        if (s = 'OK') then
-          frmFrame.mnuFileRefreshClick(Self)
-        else
-          MessageDlg(s, mtWarning, [mbOK], 0);
+      if s = 'OK' then begin
+        frmFrame.mnuFileRefreshClick(Self);
+      end else begin
+        MessageDlg(s, mtWarning, [mbOK], 0);
+      end;
     end;
   end;
 
-  Action := caFree;
+  Action := caFree; //kt //codex 11/28/26 -- end mod --
 end;
 
 procedure TEPrescribeForm.btnCloseClick(Sender: TObject);

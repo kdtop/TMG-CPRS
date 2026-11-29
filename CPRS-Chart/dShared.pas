@@ -586,15 +586,26 @@ procedure TdmodShared.LoadTIUObjects;
 var
   i: integer;
 
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   if(not assigned(FTIUObjects)) or (FRefreshObject = true)  then
   begin
     if(not assigned(FTIUObjects)) then
       FTIUObjects := TStringList.Create;
     FTIUObjects.Clear;
-    GetObjectList;
-    for i := 0 to RPCBrokerV.Results.Count-1 do
-      FTIUObjects.Add(MixedCase(Piece(RPCBrokerV.Results[i],U,2))+U+RPCBrokerV.Results[i]);
+    //kt //codex 11/27/26 -- prior code below --
+    //kt //codex original -->     GetObjectList;
+    //kt //codex original -->     for i := 0 to RPCBrokerV.Results.Count-1 do
+    //kt //codex original -->       FTIUObjects.Add(MixedCase(Piece(RPCBrokerV.Results[i],U,2))+U+RPCBrokerV.Results[i]);
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      GetObjectList(BrokerResults);
+      for i := 0 to BrokerResults.Count - 1 do begin
+        FTIUObjects.Add(MixedCase(Piece(BrokerResults[i], U, 2)) + U + BrokerResults[i]);
+      end;
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
     FTIUObjects.Sort;
     FRefreshObject := False;
    end;

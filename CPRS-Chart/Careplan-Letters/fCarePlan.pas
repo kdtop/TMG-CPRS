@@ -507,8 +507,10 @@ procedure TfrmCarePlan.UpdateResultGrid(CP : TCarePlan);
     CarePlanResults := TStringList.Create;
     try
       GetDateRanges(StartDateS,EndDateS);
-      GetCarePlanResults(Patient.DFN, CP.IEN8927, StartDateS, EndDateS);  //Temp solution for false UNSIGNED message on third response
-      CarePlanResults.Assign(GetCarePlanResults(Patient.DFN, CP.IEN8927, StartDateS, EndDateS));
+      //kt //codex original --> GetCarePlanResults(Patient.DFN, CP.IEN8927, StartDateS, EndDateS);  //Temp solution for false UNSIGNED message on third response
+      //kt //codex original --> CarePlanResults.Assign(GetCarePlanResults(Patient.DFN, CP.IEN8927, StartDateS, EndDateS));
+      GetCarePlanResults(CarePlanResults, Patient.DFN, CP.IEN8927, StartDateS, EndDateS); //kt //codex 11/27/26  Preserve unsigned-message workaround.
+      GetCarePlanResults(CarePlanResults, Patient.DFN, CP.IEN8927, StartDateS, EndDateS); //kt //codex 11/27/26
       if CarePlanResults.Count=0 then exit;
       Result := CarePlanResults.Strings[0];
       if piece(Result,'^',1)='-1' then begin

@@ -2139,9 +2139,18 @@ begin
       Exit;
     end;
 
-  Exclusions := GetCurrentSigners(lstNotes.ItemIEN);
-  ARefDate := StrToFloat(Piece(lstNotes.Items[lstNotes.ItemIndex], U, 3));
-  SelectAdditionalSigners(Font.Size, lstNotes.ItemIEN, SigAction, Exclusions, SignerList, CT_NOTES, ARefDate);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   Exclusions := GetCurrentSigners(lstNotes.ItemIEN);
+  //kt //codex original -->   ARefDate := StrToFloat(Piece(lstNotes.Items[lstNotes.ItemIndex], U, 3));
+  //kt //codex original -->   SelectAdditionalSigners(Font.Size, lstNotes.ItemIEN, SigAction, Exclusions, SignerList, CT_NOTES, ARefDate);
+  Exclusions := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    GetCurrentSigners(lstNotes.ItemIEN, Exclusions);
+    ARefDate := StrToFloat(Piece(lstNotes.Items[lstNotes.ItemIndex], U, 3));
+    SelectAdditionalSigners(Font.Size, lstNotes.ItemIEN, SigAction, Exclusions, SignerList, CT_NOTES, ARefDate);
+  finally
+    Exclusions.Free;
+  end; //kt //codex 11/27/26 -- end mod --
   with SignerList do
     begin
       case SigAction of

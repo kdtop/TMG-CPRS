@@ -4,8 +4,10 @@ interface
 
 uses SysUtils, Classes, ORNet, ORFn, uCore, rCore, rTIU, rConsults;
 
-function rpcGetNotifications: TStrings;
-function rpcGetOrderChecks: TStrings;
+//kt //codex original --> function rpcGetNotifications: TStrings;
+procedure rpcGetNotifications(Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function rpcGetOrderChecks: TStrings;
+procedure rpcGetOrderChecks(Dest: TStrings); //kt //codex 11/27/26
 function rpcGetNotificationDefaults: String;
 function rpcGetSurrogateInfo: String;
 procedure rpcCheckSurrogate(surrogate: Int64; var ok: boolean; var msg: string);
@@ -16,17 +18,22 @@ procedure rpcSetNotifications(aList: TStringList);
 procedure rpcSetOrderChecks(aList: TStringList);
 procedure rpcSetOtherStuff(aString: String);
 
-function rpcGetOtherTabs: TStrings;
+//kt //codex original --> function rpcGetOtherTabs: TStrings;
+procedure rpcGetOtherTabs(Dest: TStrings); //kt //codex 11/27/26
 function rpcGetOther: String;
 procedure rpcSetOther(info: String);
-function rpcGetCosigners(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> function rpcGetCosigners(const StartFrom: string; Direction: Integer): TStrings;
+procedure rpcGetCosigners(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
 function rpcGetDefaultCosigner: String;
 procedure rpcSetDefaultCosigner(value: Int64);
 function rpcGetSubject: boolean;
 procedure rpcSetSubject(value: boolean);
-function rpcGetClasses: TStrings;
-function rpcGetTitlesForClass(value: integer; const StartFrom: string; Direction: Integer): TStrings;
-function rpcGetTitlesForUser(value: integer): TStrings;
+//kt //codex original --> function rpcGetClasses: TStrings;
+procedure rpcGetClasses(Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function rpcGetTitlesForClass(value: integer; const StartFrom: string; Direction: Integer): TStrings;
+procedure rpcGetTitlesForClass(value: integer; const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function rpcGetTitlesForUser(value: integer): TStrings;
+procedure rpcGetTitlesForUser(value: integer; Dest: TStrings); //kt //codex 11/27/26
 function rpcGetTitleDefault(value: integer): integer;
 procedure rpcSaveDocumentDefaults(classvalue, titledefault: integer; aList: TStrings);
 
@@ -60,7 +67,8 @@ procedure rpcListUsersByTeam(Dest: TStrings; teamid: integer);
 procedure rpcRemoveList(aListIEN: integer);
 procedure rpcAddList(aListIEN: integer);
 
-function rpcGetCombo: TStrings;
+//kt //codex original --> function rpcGetCombo: TStrings;
+procedure rpcGetCombo(Dest: TStrings); //kt //codex 11/27/26
 procedure rpcSetCombo(aList: TStrings);
 
 procedure rpcGetDefaultReportsSetting(var int1: integer; var int2: integer; var int3: integer);
@@ -80,19 +88,31 @@ implementation
 
 //..............................................................................
 
-function rpcGetNotifications: TStrings;
-begin
-  CallV('ORWTPP GETNOT', [nil]);
-  MixedCaseList(RPCBrokerV.Results);
-  result :=RPCBrokerV.Results;
-end;
+//kt //codex original --> function rpcGetNotifications: TStrings;
+procedure rpcGetNotifications(Dest: TStrings); //kt //codex 11/27/26
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORWTPP GETNOT', [nil]);
+//kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+//kt //codex original --> result :=RPCBrokerV.Results;
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  tCallV(Dest, 'ORWTPP GETNOT', [nil]);
+  MixedCaseList(Dest);
+end; //kt //codex 11/27/26 -- end mod --
 
-function rpcGetOrderChecks: TStrings;
-begin
-  CallV('ORWTPP GETOC', [nil]);
-  MixedCaseList(RPCBrokerV.Results);
-  result :=RPCBrokerV.Results;
-end;
+//kt //codex original --> function rpcGetOrderChecks: TStrings;
+procedure rpcGetOrderChecks(Dest: TStrings); //kt //codex 11/27/26
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORWTPP GETOC', [nil]);
+//kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+//kt //codex original --> result :=RPCBrokerV.Results;
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  tCallV(Dest, 'ORWTPP GETOC', [nil]);
+  MixedCaseList(Dest);
+end; //kt //codex 11/27/26 -- end mod --
 
 function rpcGetNotificationDefaults: String;
 begin
@@ -150,12 +170,26 @@ end;
 
 //..............................................................................
 
-function rpcGetOtherTabs: TStrings;
+//kt //codex original --> function rpcGetOtherTabs: TStrings;
+procedure rpcGetOtherTabs(Dest: TStrings); //kt //codex 11/27/26
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORWTPO GETTABS', [nil]);
+//kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+//kt //codex original --> result :=RPCBrokerV.Results;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  CallV('ORWTPO GETTABS', [nil]);
-  MixedCaseList(RPCBrokerV.Results);
-  result :=RPCBrokerV.Results;
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWTPO GETTABS', [nil]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function rpcGetOther: String;
 begin
@@ -167,11 +201,14 @@ begin
   CallV('ORWTPP SETOTHER', [info]);
 end;
 
-function rpcGetCosigners(const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> function rpcGetCosigners(const StartFrom: string; Direction: Integer): TStrings;
+procedure rpcGetCosigners(const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
 begin
-  CallV('ORWTPP GETCOS', [StartFrom, Direction]);
-  MixedCaseList(RPCBrokerV.Results);
-  Result := RPCBrokerV.Results;
+  //kt //codex original --> CallV('ORWTPP GETCOS', [StartFrom, Direction]);
+  tCallV(Dest, 'ORWTPP GETCOS', [StartFrom, Direction]); //kt //codex 11/27/26
+  //kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+  MixedCaseList(Dest); //kt //codex 11/27/26
+  //kt //codex original --> Result := RPCBrokerV.Results;
 end;
 
 function rpcGetDefaultCosigner: String;
@@ -198,31 +235,60 @@ begin
   CallV('ORWTPP SETSUB', [value])
 end;
 
-function rpcGetClasses: TStrings;
+//kt //codex original --> function rpcGetClasses: TStrings;
+procedure rpcGetClasses(Dest: TStrings); //kt //codex 11/27/26
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORWTPN GETCLASS', [nil]);
+//kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+//kt //codex original --> result :=RPCBrokerV.Results;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  CallV('ORWTPN GETCLASS', [nil]);
-  MixedCaseList(RPCBrokerV.Results);
-  result :=RPCBrokerV.Results;
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWTPN GETCLASS', [nil]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
-function rpcGetTitlesForClass(value: integer; const StartFrom: string; Direction: Integer): TStrings;
+//kt //codex original --> function rpcGetTitlesForClass(value: integer; const StartFrom: string; Direction: Integer): TStrings;
+procedure rpcGetTitlesForClass(value: integer; const StartFrom: string; Direction: Integer; Dest: TStrings); //kt //codex 11/27/26
 begin
 (*  case value of
     CLS_PROGRESS_NOTES: CallV('TIU LONG LIST OF TITLES', [value, StartFrom, Direction]);
   else
     CallV('ORWTPN GETTC', [value, StartFrom, Direction]);   //****** original
   end;*)
-  CallV('TIU LONG LIST OF TITLES', [value, StartFrom, Direction]);
+  //kt //codex original --> CallV('TIU LONG LIST OF TITLES', [value, StartFrom, Direction]);
+  tCallV(Dest, 'TIU LONG LIST OF TITLES', [value, StartFrom, Direction]); //kt //codex 11/27/26
   //MixedCaseList(RPCBrokerV.Results);
-  result :=RPCBrokerV.Results;
+  //kt //codex original --> result :=RPCBrokerV.Results;
 end;
 
-function rpcGetTitlesForUser(value: integer): TStrings;
+//kt //codex original --> function rpcGetTitlesForUser(value: integer): TStrings;
+procedure rpcGetTitlesForUser(value: integer; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORWTPP GETTU', [value]);
+//kt //codex original --> //MixedCaseList(RPCBrokerV.Results);
+//kt //codex original --> result :=RPCBrokerV.Results;
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  CallV('ORWTPP GETTU', [value]);
-  //MixedCaseList(RPCBrokerV.Results);
-  result :=RPCBrokerV.Results;
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWTPP GETTU', [value]);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function rpcGetTitleDefault(value: integer): integer;
 begin
@@ -324,11 +390,24 @@ end;
 //..............................................................................
 
 procedure rpcGetReminders(Dest: TStrings);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORWTPP GETREM', [nil]);
+//kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+//kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  CallV('ORWTPP GETREM', [nil]);
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWTPP GETREM', [nil]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure rpcSetReminders(aList: TStringList);
 begin
@@ -412,32 +491,84 @@ end;
 //..............................................................................
 
 procedure rpcGetPersonalLists(Dest: TStrings);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORWTPP PLISTS', [nil]);
+//kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+//kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  CallV('ORWTPP PLISTS', [nil]);
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWTPP PLISTS', [nil]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure rpcGetAllTeams(Dest: TStrings);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORWTPP PLTEAMS', [nil]);
+//kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+//kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  CallV('ORWTPP PLTEAMS', [nil]);
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWTPP PLTEAMS', [nil]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure rpcGetTeams(Dest: TStrings);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORWTPP TEAMS', [nil]);
+//kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+//kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  CallV('ORWTPP TEAMS', [nil]);
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWTPP TEAMS', [nil]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure rpcGetATeams(Dest: TStrings);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORWTPT ATEAMS', [nil]);
+//kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+//kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  CallV('ORWTPT ATEAMS', [nil]);
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWTPT ATEAMS', [nil]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure rpcDeleteList(aString: String);
 begin
@@ -456,11 +587,24 @@ begin
 end;
 
 procedure rpcListUsersByTeam(Dest: TStrings; teamid: integer);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORWTPT GETTEAM', [teamid]);
+//kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+//kt //codex original --> FastAssign(RPCBrokerV.Results, Dest);
+//kt //codex original --> end;
+var //kt //codex 11/27/26 -- begin mod --
+  BrokerResults: TStringList;
 begin
-  CallV('ORWTPT GETTEAM', [teamid]);
-  MixedCaseList(RPCBrokerV.Results);
-  FastAssign(RPCBrokerV.Results, Dest);
-end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWTPT GETTEAM', [teamid]);
+    MixedCaseList(BrokerResults);
+    FastAssign(BrokerResults, Dest);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure rpcRemoveList(aListIEN: integer);
 begin
@@ -474,12 +618,18 @@ end;
 
 //..............................................................................
 
-function rpcGetCombo: TStrings;
-begin
-  CallV('ORWTPP GETCOMBO', [nil]);
-  MixedCaseList(RPCBrokerV.Results);
-  result := RPCBrokerV.Results;
-end;
+//kt //codex original --> function rpcGetCombo: TStrings;
+procedure rpcGetCombo(Dest: TStrings); //kt //codex 11/27/26
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> begin
+//kt //codex original --> CallV('ORWTPP GETCOMBO', [nil]);
+//kt //codex original --> MixedCaseList(RPCBrokerV.Results);
+//kt //codex original --> result := RPCBrokerV.Results;
+//kt //codex original --> end;
+begin //kt //codex 11/27/26 -- begin mod --
+  tCallV(Dest, 'ORWTPP GETCOMBO', [nil]);
+  MixedCaseList(Dest);
+end; //kt //codex 11/27/26 -- end mod --
 
 procedure rpcSetCombo(aList: TStrings);
 begin

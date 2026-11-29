@@ -298,8 +298,17 @@ end;
 
 procedure TfrmTIUView.cboAuthorNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
-    cboAuthor.ForDataUse(SubSetOfActiveAndInactivePersons(StartFrom, Direction));
+    //kt //codex original --> cboAuthor.ForDataUse(SubSetOfActiveAndInactivePersons(StartFrom, Direction));
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      SubSetOfActiveAndInactivePersons(StartFrom, Direction, BrokerResults);
+      cboAuthor.ForDataUse(BrokerResults);
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmTIUView.cmdClearClick(Sender: TObject);

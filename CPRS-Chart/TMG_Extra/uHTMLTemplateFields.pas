@@ -1681,14 +1681,29 @@ begin
     end;
   end;
   if(idx < 0) then begin
-    if(ByIEN) then
-      AData := LoadTemplateFieldByIEN(ATemplateField)
-    else
-      AData := LoadTemplateField(ATemplateField);
-    if(AData.Count > 1) then begin
-      Result := THTMLTemplateFieldType.Create(Self, AData);
-      FListOfTemplateFieldTypes.Add(Result);
-    end;
+    //kt //codex 11/27/26 -- prior code below --
+    //kt //codex original -->     if(ByIEN) then
+    //kt //codex original -->       AData := LoadTemplateFieldByIEN(ATemplateField)
+    //kt //codex original -->     else
+    //kt //codex original -->       AData := LoadTemplateField(ATemplateField);
+    //kt //codex original -->     if(AData.Count > 1) then begin
+    //kt //codex original -->       Result := THTMLTemplateFieldType.Create(Self, AData);
+    //kt //codex original -->       FListOfTemplateFieldTypes.Add(Result);
+    //kt //codex original -->     end;
+    AData := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      if ByIEN then begin
+        LoadTemplateFieldByIEN(ATemplateField, AData);
+      end else begin
+        LoadTemplateField(ATemplateField, AData);
+      end;
+      if AData.Count > 1 then begin
+        Result := THTMLTemplateFieldType.Create(Self, AData);
+        FListOfTemplateFieldTypes.Add(Result);
+      end;
+    finally
+      AData.Free;
+    end; //kt //codex 11/27/26 -- end mod --
   end else begin
     Result := THTMLTemplateFieldType(FListOfTemplateFieldTypes[idx]);
   end;  

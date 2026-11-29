@@ -32,15 +32,15 @@ uses
       Queued_Timer : TTimer;
       FFrameHandle : THandle;  //handle of frmFrame
       InCallbackTimer : boolean;
-      TempSavedRPCBrokerResult : TStringList;
+      //kt //codex original --> TempSavedRPCBrokerResult : TStringList;
       procedure ReplyToMessage(StringToSend: string; DestinationHandle: THandle);
       procedure HandleTimerCallback(Sender: TObject);
       procedure HandleCommand(Command, DataStr : string; SendToHandle : THandle);
       procedure ScheduleCallbackForHandleCommand(Command, DataStr : string; DestHandle : THandle);
       procedure AddHandler(Name : string; Fn : TWMAPIHandler);
       procedure RegisterHandlers();
-      procedure PushPriorRPCBrokerVResults();
-      procedure PopPriorRPCBrokerVResults();
+      //kt //codex original --> procedure PushPriorRPCBrokerVResults();
+      //kt //codex original --> procedure PopPriorRPCBrokerVResults();
       //-- handlers below -------
       function Handle_Enq(Command, DataStr: string; DestHandle : THandle) : string;  //MUST follow format of TWMAPIHandler
       function Handle_RPC(Command, DataStr: string; DestHandle : THandle) : string;  //MUST follow format of TWMAPIHandler
@@ -77,7 +77,7 @@ implementation
     Queued_Timer.Interval := CALLBACK_INTERVAL;
     Queued_Timer.Enabled := false;
     Queued_Timer.OnTimer := HandleTimerCallback;
-    TempSavedRPCBrokerResult := TStringList.Create;
+    //kt //codex original --> TempSavedRPCBrokerResult := TStringList.Create;
     MessageHandlers := TStringList.Create;
     RegisterHandlers();
   end;
@@ -95,7 +95,7 @@ implementation
     Queued_Messages.Free;
     //Queued_Timer.Free;
     Queued_Timer.Enabled := false;
-    TempSavedRPCBrokerResult.Free;
+    //kt //codex original --> TempSavedRPCBrokerResult.Free;
     inherited Destroy;
   end;
 
@@ -257,15 +257,15 @@ implementation
     msg.Result := 2006; //Found on web.  ?? meaning ??
   end;       }
 
-  procedure TTMGWMAPI.PushPriorRPCBrokerVResults();
-  begin
-    TempSavedRPCBrokerResult.Assign(RPCBrokerV.Results);
-  end;
+  //kt //codex original --> procedure TTMGWMAPI.PushPriorRPCBrokerVResults();
+  //kt //codex original --> begin
+    //kt //codex original --> TempSavedRPCBrokerResult.Assign(RPCBrokerV.Results);
+  //kt //codex original --> end;
 
-  procedure TTMGWMAPI.PopPriorRPCBrokerVResults();
-  begin
-    RPCBrokerV.Results.Assign(TempSavedRPCBrokerResult);
-  end;
+  //kt //codex original --> procedure TTMGWMAPI.PopPriorRPCBrokerVResults();
+  //kt //codex original --> begin
+    //kt //codex original --> RPCBrokerV.Results.Assign(TempSavedRPCBrokerResult);
+  //kt //codex original --> end;
 
   //-------- Message Handlers below --------------
 
@@ -286,7 +286,7 @@ implementation
       Result := NO_REPLY;
       exit;
     end;
-    PushPriorRPCBrokerVResults();
+    //kt //codex original --> PushPriorRPCBrokerVResults();
     //---------------------------------
 
     //Put RPC code below....
@@ -296,7 +296,7 @@ implementation
 
 
     //---------------------------------
-    PopPriorRPCBrokerVResults(); //<--- Copy and use this block if handler depends on RPCBroker.
+    //kt //codex original --> PopPriorRPCBrokerVResults(); //<--- Copy and use this block if handler depends on RPCBroker.
     //---------------------------------
   end;
 

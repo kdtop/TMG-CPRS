@@ -45,7 +45,9 @@ uses
   OleCtrls, SHDocVw, ShellAPI,Variants,
   VAUtils,  TMGHTML2, ActiveX,
   fImageTransferProgress, fUploadImages, rFileTransferU, uImages,
-  ORNet, TRPCB, fHSplit, Buttons, ExtDlgs, VA508AccessibilityManager,
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original --> ORNet, TRPCB, fHSplit, Buttons, ExtDlgs, VA508AccessibilityManager,
+  ORNet, fHSplit, Buttons, ExtDlgs, VA508AccessibilityManager, //kt //codex 11/28/26
   System.ImageList;
 
 
@@ -505,39 +507,74 @@ procedure TfrmImages.DisplayMediaInBrowser(MediaName : string);
       end;
     end;
 
-var  HTMLWrapper, MyRPCResults : TStringList;
-     Result, P1Result : string;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> var  HTMLWrapper, MyRPCResults : TStringList;
+//kt //codex original -->      Result, P1Result : string;
+//kt //codex original --> begin
+//kt //codex original -->   HTMLWrapper := TStringList.Create;
+//kt //codex original -->   MyRPCResults := TStringList.Create;
+//kt //codex original -->   if MediaName = NullImageName then begin
+//kt //codex original -->     WebBrowser.Navigate(NullImageName);
+//kt //codex original -->   end else begin
+//kt //codex original -->     with RPCBrokerV do begin
+//kt //codex original -->       ClearParameters := True;
+//kt //codex original -->       RemoteProcedure := 'TMG CPRS IMAGES TAB HTML';
+//kt //codex original -->       Param[0].PType := list;
+//kt //codex original -->       with Param[0] do begin
+//kt //codex original -->         Mult['1'] := MediaName; //add loop when ready for multiple images
+//kt //codex original -->       end;
+//kt //codex original -->       CallBroker;
+//kt //codex original -->     end;
+//kt //codex original -->     MyRPCResults.Assign(RPCBrokerV.Results);
+//kt //codex original -->     if MyRPCResults.Count = 0 then MyRPCResults.Add('0');
+//kt //codex original -->     Result := MyRPCResults[0];
+//kt //codex original -->     P1Result := piece(Result,'^',1);
+//kt //codex original -->     if P1Result ='0' then begin
+//kt //codex original -->       //WebBrowser.Navigate(MediaName);
+//kt //codex original -->       LoadMedia(MediaName);
+//kt //codex original -->     end else if P1Result='1' then begin
+//kt //codex original -->       MyRPCResults.Delete(0);
+//kt //codex original -->       WBLoadHTML(WebBrowser,GetHTMLText(MyRPCResults));
+//kt //codex original -->     end else begin
+//kt //codex original -->       ShowMessage(Piece(Result,'^',2));
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original -->   HTMLWrapper.free;
+//kt //codex original -->   MyRPCResults.Free;
+var //kt //codex 11/28/26 -- begin mod --
+  MediaPaths, BrokerResults: TStringList;
+  RPCResult, P1Result: string;
 begin
-  HTMLWrapper := TStringList.Create;
-  MyRPCResults := TStringList.Create;
   if MediaName = NullImageName then begin
     WebBrowser.Navigate(NullImageName);
-  end else begin
-    with RPCBrokerV do begin
-      ClearParameters := True;
-      RemoteProcedure := 'TMG CPRS IMAGES TAB HTML';
-      Param[0].PType := list;
-      with Param[0] do begin
-        Mult['1'] := MediaName; //add loop when ready for multiple images
-      end;
-      CallBroker;
-    end;
-    MyRPCResults.Assign(RPCBrokerV.Results);
-    if MyRPCResults.Count = 0 then MyRPCResults.Add('0');
-    Result := MyRPCResults[0];
-    P1Result := piece(Result,'^',1);
-    if P1Result ='0' then begin
-      //WebBrowser.Navigate(MediaName);
-      LoadMedia(MediaName);
-    end else if P1Result='1' then begin
-      MyRPCResults.Delete(0);
-      WBLoadHTML(WebBrowser,GetHTMLText(MyRPCResults));
-    end else begin
-      ShowMessage(Piece(Result,'^',2));
-    end;
+    Exit;
   end;
-  HTMLWrapper.free;
-  MyRPCResults.Free;
+
+  MediaPaths := TStringList.Create;
+  try
+    MediaPaths.Add(MediaName);
+    BrokerResults := TStringList.Create;
+    try
+      tCallV(BrokerResults, 'TMG CPRS IMAGES TAB HTML', [MediaPaths]);
+      if BrokerResults.Count = 0 then begin
+        BrokerResults.Add('0');
+      end;
+      RPCResult := BrokerResults[0];
+      P1Result := Piece(RPCResult, '^', 1);
+      if P1Result = '0' then begin
+        LoadMedia(MediaName);
+      end else if P1Result = '1' then begin
+        BrokerResults.Delete(0);
+        WBLoadHTML(WebBrowser, GetHTMLText(BrokerResults));
+      end else begin
+        ShowMessage(Piece(RPCResult, '^', 2));
+      end;
+    finally
+      BrokerResults.Free;
+    end;
+  finally
+    MediaPaths.Free;
+  end; //kt //codex 11/28/26 -- end mod --
 end;
 
 

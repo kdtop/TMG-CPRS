@@ -442,6 +442,7 @@ var
   ContextString, FilterString: string;
   FilterChanged: boolean;
   AllProblemsIndex: integer;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   if PLPt = nil then
   begin
@@ -598,9 +599,19 @@ begin
         if ItemIndex < 0 then
           InfoBox('Select a problem from the grid for Detail Display',
             'Information', MB_OK or MB_ICONINFORMATION)
-        else if StrToIntDef(Piece(MString(ItemIndex), U, 1),0)>0 then
-          ReportBox(DetailProblem(StrToInt(Piece(MString(ItemIndex), U, 1))),
-            Piece(Piece(MString(ItemIndex), U, 3), #13, 1), True);
+        //kt //codex 11/27/26 -- prior code below --
+        //kt //codex original -->         else if StrToIntDef(Piece(MString(ItemIndex), U, 1),0)>0 then
+        //kt //codex original -->           ReportBox(DetailProblem(StrToInt(Piece(MString(ItemIndex), U, 1))),
+        //kt //codex original -->             Piece(Piece(MString(ItemIndex), U, 3), #13, 1), True);
+        else if StrToIntDef(Piece(MString(ItemIndex), U, 1), 0) > 0 then begin //kt //codex 11/27/26 -- begin mod --
+          BrokerResults := TStringList.Create;
+          try
+            DetailProblem(StrToInt(Piece(MString(ItemIndex), U, 1)), BrokerResults);
+            ReportBox(BrokerResults, Piece(Piece(MString(ItemIndex), U, 3), #13, 1), True);
+          finally
+            BrokerResults.Free;
+          end;
+        end; //kt //codex 11/27/26 -- end mod --
       end;
     400: {edit}
       begin
@@ -666,7 +677,8 @@ begin
           pProviderName := Encounter.ProviderName ;
           AList := TStringList.Create;
           ProblemIFN := Piece(MString(wgProbData.ItemIndex), U, 1);
-          FastAssign(EditLoad(ProblemIFN, pProviderID, PLPt.ptVAMC), AList) ;
+          //kt //codex original --> FastAssign(EditLoad(ProblemIFN, pProviderID, PLPt.ptVAMC), AList) ;
+          EditLoad(AList, ProblemIFN, pProviderID, PLPt.ptVAMC); //kt //codex 11/27/26
           if Alist.count = 0 then begin
             InfoBox('No Data on Host for problem ' + ProblemIFN, 'Information', MB_OK or MB_ICONINFORMATION);
             close;
@@ -684,7 +696,8 @@ begin
               ProbRec.AddNewComment(Piece(cmt, U, 3));
               ut := '';
               If PLUser.usPrimeUser then ut := '1';
-              FastAssign(EditSave(ProblemIFN, pProviderID, PLPt.ptVAMC, ut, ProbRec.FilerObject, ''), AList);
+              //kt //codex original --> FastAssign(EditSave(ProblemIFN, pProviderID, PLPt.ptVAMC, ut, ProbRec.FilerObject, ''), AList);
+              EditSave(AList, ProblemIFN, pProviderID, PLPt.ptVAMC, ut, ProbRec.FilerObject, ''); //kt //codex 11/27/26
               LoadPatientProblems(AList, PlUser.usViewAct[1], True);
             end ;
           finally
@@ -1067,7 +1080,8 @@ procedure TfrmProblems.LoadUserParams(Alist:TstringList);
 var
   i: integer;
 begin
-  FastAssign(InitUser(User.DUZ), AList) ;
+  //kt //codex original --> FastAssign(InitUser(User.DUZ), AList) ;
+  InitUser(AList, User.DUZ); //kt //codex 11/27/26
   //FastAssign(InitUser(Encounter.Provider), AList) ;
   PLUser := TPLUserParams.create(Alist);
   FContextString := PLUser.usDefaultContext;
@@ -1091,7 +1105,8 @@ end;
 
 procedure TfrmProblems.LoadPatientParams(AList:TstringList);
 begin
-  FastAssign(InitPt(Patient.DFN), AList) ;
+  //kt //codex original --> FastAssign(InitPt(Patient.DFN), AList) ;
+  InitPt(AList, Patient.DFN); //kt //codex 11/27/26
   PLPt := TPLPt.create(Alist);
 end;
 
@@ -1158,7 +1173,8 @@ begin  //LoadPatientProblems
         DateOfInterest := FMNow
       else
         DateOfInterest := Encounter.DateTime;
-      FastAssign(ProblemList(Patient.DFN, st, DateOfInterest), AList);
+      //kt //codex original --> FastAssign(ProblemList(Patient.DFN, st, DateOfInterest), AList);
+      ProblemList(AList, Patient.DFN, st, DateOfInterest); //kt //codex 11/27/26
     end;
     if Status = 'R' then
       SetGridPieces('3,4,5,7,8,9')
@@ -1204,7 +1220,8 @@ begin  //LoadPatientProblems
       Line := '';
       SetPiece(Line, U, 2, Piece(x, U, 2) + prio + ver);
       if Piece(x, U, 15) = '1' then begin  //problem has comments
-        FastAssign(GetProblemComments(Piece(x, U, 1)), CmtList);
+        //kt //codex original --> FastAssign(GetProblemComments(Piece(x, U, 1)), CmtList);
+        GetProblemComments(CmtList, Piece(x, U, 1)); //kt //codex 11/27/26
         if FAllProblems.Objects[i] = nil then FAllProblems.Objects[i]:= TStringList.Create;
         FastAssign(CmtList, TStringList(FAllProblems.Objects[i]));
       end;
@@ -1306,7 +1323,8 @@ procedure TfrmProblems.LoadUserCats(AList:TStringList);
 begin
   if not PLUser.usUseLexicon then exit; {Bail out if not to use lexicon}
   Alist.clear;
-  FastAssign(UserProblemCategories(Encounter.Provider,Encounter.Location), AList) ;
+  //kt //codex original --> FastAssign(UserProblemCategories(Encounter.Provider,Encounter.Location), AList) ;
+  UserProblemCategories(AList, Encounter.Provider,Encounter.Location); //kt //codex 11/27/26
   if Alist.count = 0 then
     begin
       lstCatPick.Items.Add('-1^None defined - use OTHER') ;
@@ -1327,7 +1345,8 @@ begin
   if lstCatPick.itemindex < 0 then exit; {bail out}
   Alist.clear;
   catien := IntToStr(lstCatPick.itemIEN);
-  FastAssign(UserProblemList(catien), AList) ;
+  //kt //codex original --> FastAssign(UserProblemList(catien), AList) ;
+  UserProblemList(AList, catien); //kt //codex 11/27/26
   {File 125.12, Each line contains: PROBLEM^DISPLAY TEXT^CODE^CODE IFN }
   {code ifn is derived}
   FastAssign(Alist, lstProbPick.Items);
@@ -1724,7 +1743,8 @@ begin
   try
     problemIFN := Piece(Line, U, 1);
     {get the basic info - could shortcut, but try this for now}
-    FastAssign(EditLoad(ProblemIFN, pProviderID, PLPt.ptVAMC), AList) ;
+    //kt //codex original --> FastAssign(EditLoad(ProblemIFN, pProviderID, PLPt.ptVAMC), AList) ;
+    EditLoad(AList, ProblemIFN, pProviderID, PLPt.ptVAMC); //kt //codex 11/27/26
     probRec := TProbrec.create(Alist);
     probRec.PIFN := problemIFN;
     ProbRec.RespProvider.DHCPtoKeyVal(inttostr(Encounter.Provider) + u + Encounter.ProviderName);   {REV - V13}
@@ -1740,7 +1760,8 @@ begin
              {assume resolution date now with this option. user should do full edit otherwise}
              ProbRec.DateResStr := 'T';
              Probrec.DateModStr := 'T';
-             FastAssign(ProblemUpdate(ProbRec.AltFilerObject), AList) ;
+             //kt //codex original --> FastAssign(ProblemUpdate(ProbRec.AltFilerObject), AList) ;
+             ProblemUpdate(AList, ProbRec.AltFilerObject); //kt //codex 11/27/26
            end;
       'V': begin
             if not IsActiveICDCode(ProbRec.Diagnosis.extern, DateOfInterest) then
@@ -1755,7 +1776,8 @@ begin
               end;
              Probrec.condition := 'P';
              Probrec.DateModStr := 'T';
-             FastAssign(ProblemVerify(ProbRec.PIFN), AList) ;
+             //kt //codex original --> FastAssign(ProblemVerify(ProbRec.PIFN), AList) ;
+             ProblemVerify(AList, ProbRec.PIFN); //kt //codex 11/27/26
            end;
     end;
 
@@ -1807,7 +1829,8 @@ var
 begin
   Alist := TStringList.create;
   ProblemIFN := Piece(MString(wgProbData.ItemIndex), U, 1);
-  FastAssign(EditLoad(ProblemIFN, pProviderID, PLPt.ptVAMC), AList) ;
+  //kt //codex original --> FastAssign(EditLoad(ProblemIFN, pProviderID, PLPt.ptVAMC), AList) ;
+  EditLoad(AList, ProblemIFN, pProviderID, PLPt.ptVAMC); //kt //codex 11/27/26
   AProbRec:=TProbRec.Create(Alist); {create a problem object}
   SvcCat := Encounter.VisitCategory;
   if (SvcCat = 'E') or (SvcCat = 'H') then
@@ -1827,7 +1850,8 @@ begin
       end
     else
       begin
-        FastAssign(ProblemReplace(ProblemIFN), Alist) ;
+        //kt //codex original --> FastAssign(ProblemReplace(ProblemIFN), Alist) ;
+        ProblemReplace(Alist, ProblemIFN); //kt //codex 11/27/26
         if Alist[0] <> '1' then
           InfoBox('Unable to restore the problem record: ' + #13#10 + ' (' + AProbrec.PIFN + ')',
             'Information', MB_OK or MB_ICONINFORMATION)

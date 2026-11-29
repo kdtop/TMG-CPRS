@@ -2,6 +2,72 @@
 
 Dated status updates, milestones, compile history, and local checkpoints belong here. Keep [HANDOFF.md](HANDOFF.md) focused on current context and standing instructions. Add new dated entries above the archived history.
 
+## 2026-11-28 — Vitals adapter and Broker integration
+
+- Moved vitals engine replies into local lists while preserving the injected Broker, parameter types, one-based multi-value keys, and RPC error modes. Location paging preserves literal search input. Encounter vitals initializes the bridge before reading its settings and frees the latest-vitals list after rendering.
+- Converted Anticoagulation service-connected disabilities to an ORNet destination. Removed shared-result handling from the cover-sheet poll and the placeholder Windows-message RPC handler. Routed the PIV user name and date and time connection check through ORNet accessors. COM automation now snapshots and restores the previous RPC name and parameters as well as its existing saved flags and reply.
+- Reviewed and retained the Broker interfaces required by the Vitals and Mental Health DLLs, CCOW, Event Capture, and the form-owned Anticoagulation component.
+- Static checks passed for 65 engine RPC argument lists, reply ownership, transport error rows, callers, and whitespace. The user confirmed that the Windows Delphi build compiled successfully. Runtime checks are pending.
+
+## 2026-11-28 — Vitals grid and detail RPCs
+
+- Converted both CPRS vitals RPCs to ORNet destination lists. Date-range refresh fills the existing grid and chart list directly. The selected-day and selected-vital reports use a local result list.
+- Static checks passed for RPC arguments, caller signatures, reply ownership, and whitespace. The user confirmed that the Windows Delphi build compiled successfully. Runtime checks are pending.
+
+## 2026-11-28 — Web tab and options RPCs
+
+- Converted the URL lookup and server INI calls to ORNet. Both availability checks retain their cached results and the URL list is filled directly in the caller's list. The frame's URL lookup remains disabled.
+- Server INI calls retain literal arguments, the local INI fallback, and the supplied default for an empty read reply.
+- Static checks passed for RPC arguments, result handling, callers, encodings, and whitespace. A fresh Windows Delphi build and runtime checks are pending.
+
+## 2026-11-28 — Messenger send RPCs
+
+- Converted the demo, network client, and single-note send routines to ORNet. All three preserve zero-based message subscripts. The demo still sends three arguments, and the client and single-note paths retain the note flag and patient DFN.
+- The demo and network client return the first status row, or an empty string for an empty reply. Single-note Save and Send continues without using the status.
+- Static checks passed for RPC arguments, caller signatures, direct Broker access, and whitespace. A fresh Windows Delphi build and runtime checks are pending.
+
+## 2026-11-28 — Image upload and scanned-note verification
+
+- Converted six RPCs in `fUploadImages.pas` to use scalar replies through ORNet. The image metadata keeps its quoted keys and padded long-description subscripts. Verification keeps document IENs as sparse list keys with empty values.
+- Preserved the upload sequence through metadata creation, full-size transfer, TIU linking, and thumbnail transfer, and the scan sequence through TIU text save, autosign, and verification. Empty or invalid blank-note replies take the existing failure path and stay out of the verification list.
+- Static checks passed for RPC arguments, operation order, reply ownership, and whitespace. A fresh Windows Delphi build and runtime checks are pending.
+
+## 2026-11-28 — Patient photos, image lists, and barcodes
+
+- Converted seven RPCs across `fImagePatientPhotoID.pas`, `fImages.pas`, and `uImages.pas` to use caller-owned replies. Note images, addendums, and long descriptions use separate lists during nested calls. Media HTML keeps its one-based request and local fallback.
+- Barcode decoding retains zero-based 512-byte Base64 chunks. Encoding keeps the quoted image-type key and reads its status and Base64 rows from the local reply list.
+- Static checks passed for RPC arguments, reply ownership, callers, and whitespace. A fresh Windows Delphi build and runtime checks are pending.
+
+## 2026-11-28 — Lab entry, prior diagnoses, and PDF upload RPCs
+
+- Converted eight RPCs in `fLabEntry.pas`, `fODTMG1.pas`, and `fLabs.pas` to consume caller-owned replies. The lab picker and panel lists keep their existing row layouts, and lab posting keeps the FileMan error dialog and field-help lookup.
+- Lab posting and PDF upload retain zero-based list subscripts. PDF upload keeps 512-byte Base64 chunks and the original argument order. Cancelling the picker exits before file I/O, and the retry loop now catches failures to open the file.
+- Static checks passed for RPC names and arguments, result ownership, callers, and whitespace. A fresh Windows Delphi build and runtime checks are pending.
+
+## 2026-11-28 — Patient document search and FileMan query RPCs
+
+- Converted 18 call sites across the five search units to use the ORNet wrappers, with request helpers in `rTMGRPCs.pas`. The search RPC retains its quoted request key and command field order, including the empty maximum-count field in the FileMan pickers.
+- Picker callbacks and record previews consume their own reply lists. Paging retains inline server status rows for errors and no matches, and empty replies no longer cause an out-of-range read in the converted paths.
+- Static checks passed for RPC commands, result ownership, updated callers, and whitespace. The user confirmed that the Windows Delphi build compiled successfully with this batch. Runtime smoke tests are pending.
+
+## 2026-11-28 — Orders, signing, billing, and e-prescribing RPCs
+
+- Converted 21 RPC call sites across 12 units to use caller-owned replies. Billing retains one-based order ID lists, HTML order sets retain the named word-processing subscripts, and both signing dialogs retain the order and formatting of the DEA replies.
+- The PIV setup still takes its cryptography identity from the authenticated Broker session. That access is tracked with the Broker integration review.
+- Static checks passed for caller signatures, RPC arguments, shared-result reads, and whitespace. The user confirmed that the Windows Delphi build compiled successfully. Runtime checks are pending.
+
+## 2026-11-28 — FileMan, patient administration, and RPC result ownership
+
+- Converted `PostU.pas`, `SubfilesU.pas`, and `fPtDemoEdit.pas` to use caller-owned FileMan replies with helper updates in `rTMGRPCs.pas`. Extended the conversion through patient add, demographic saves, ADT movements, and electronic signature changes in `fESEdit.pas`. Discharge still runs through the ADT Save flow. The signature-change RPC is excluded from RPC history.
+- Converted the notes, templates, reminders, and patient record flags batch, including consult linking, task events, combat-veteran details, and custom report settings. Template saves retain per-child error reporting. The flag popup displays the active flag list, linked notes retain reverse chronological order, and the report customization form owns its list.
+- Static checks passed across the 12 units in the notes batch, including updated caller signatures, unchanged RPC names, and absence of direct shared-result reads. Runtime checks for both batches are pending.
+
+## 2026-11-27 — Application RPC wrapper pass
+
+- Moved routine Broker calls in the audited `r*.pas` application units onto `ORNet` wrappers. Updated producers and callers to pass destination lists or use scalar replies across shared pickers, orders, consults, encounters, notes, discharge summaries, labs, medications, reports, reminders, templates, and other chart features. The audit found no remaining direct calls in those units. Some form callers still needed to move off shared results.
+- Extended `ORNet.SetParams` to accept `TParamRecord` arguments and preserve named and sparse list subscripts. Converted `rFileTransferU.pas` to the wrappers while retaining single-byte transfer payloads. Routed new Anticoagulation notes through the shared `rTIU.SetText` backup and paging path with `Suppress = 1`.
+- Windows Delphi compiled the shared pickers, TIU note and discharge summary saves, and lab and imaging alerts without errors. The user also confirmed a successful Delphi build through `rFileTransferU.pas`. The later changes in `rTMGRPCs.pas`, `rMisc.pas`, `rReminders.pas`, and `rTIU.pas` and their callers still need runtime verification.
+
 ## 2026-11-24 — Topic navigation
 
 - Changed topic selection and Previous/Next navigation to offer to save the active editor before switching, retaining the current topic if saving fails or the user declines. Needs a Delphi build and runtime verification.

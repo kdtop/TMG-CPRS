@@ -1024,8 +1024,9 @@ begin
       end;
       if(RemList.Count > 0) then
       begin
-        EvaluateReminders(RemList);
-        FastAssign(RPCBrokerV.Results, RemList);
+        //kt //codex original --> EvaluateReminders(RemList);
+        //kt //codex original --> FastAssign(RPCBrokerV.Results, RemList);
+        EvaluateReminders(RemList, RemList); //kt //codex 11/27/26
         for i := 0 to RemList.Count-1 do
           ReminderEvaluated(RemList[i], (i = (RemList.Count-1)));
       end;
@@ -1044,50 +1045,84 @@ end;
 procedure LoadReminderData(ProcessingInBackground: boolean = FALSE);
 var
   i, idx: integer;
-  RemID: string;
-  TempList: TORStringList;
+  //kt //codex original --> RemID: string;
+  //kt //codex original --> TempList: TORStringList;
+  RemID: string; //kt //codex 11/28/26
+  BrokerResults: TStringList; //kt //codex 11/28/26
 
 begin
-  if(RemindersStarted and (LastReminderLocation <> Encounter.Location)) then
-  begin
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original --> if(RemindersStarted and (LastReminderLocation <> Encounter.Location)) then
+  //kt //codex original --> begin
+  //kt //codex original -->   LastReminderLocation := Encounter.Location;
+  //kt //codex original -->   BeginReminderUpdate;
+  //kt //codex original -->   try
+  //kt //codex original -->     GetCurrentReminders;
+  //kt //codex original -->     TempList := TORStringList.Create;
+  //kt //codex original -->     try
+  //kt //codex original -->       if(RPCBrokerV.Results.Count > 0) then
+  //kt //codex original -->       begin
+  //kt //codex original -->         for i := 0 to RPCBrokerV.Results.Count-1 do
+  //kt //codex original -->         begin
+  //kt //codex original -->           RemID := RPCBrokerV.Results[i];
+  //kt //codex original -->           idx := EvaluatedReminders.IndexOfPiece(RemID);
+  //kt //codex original -->           if(idx < 0) then
+  //kt //codex original -->           begin
+  //kt //codex original -->             TempList.Add(RemID);
+  //kt //codex original -->             if(not ProcessingInBackground) then
+  //kt //codex original -->               ReminderCallList.Add(RemID);
+  //kt //codex original -->           end
+  //kt //codex original -->           else
+  //kt //codex original -->             TempList.Add(EvaluatedReminders[idx]);
+  //kt //codex original -->         end;
+  //kt //codex original -->       end;
+  //kt //codex original -->       // FastAssign(TempList,ActiveReminders);
+  //kt //codex original -->       for i := 0 to TempList.Count-1 do
+  //kt //codex original -->       begin
+  //kt //codex original -->         RemID := Piece(TempList[i],U,1);
+  //kt //codex original -->         if(ActiveReminders.indexOfPiece(RemID) < 0) then
+  //kt //codex original -->           ActiveReminders.Add(TempList[i]);
+  //kt //codex original -->       end;
+  //kt //codex original -->     finally
+  //kt //codex original -->       TempList.Free;
+  //kt //codex original -->     end;
+  //kt //codex original -->     CheckReminders;
+  //kt //codex original -->     GetOtherReminders(OtherReminders);
+  //kt //codex original -->   finally
+  //kt //codex original -->     EndReminderUpdate;
+  //kt //codex original -->   end;
+  //kt //codex original --> end;
+  if RemindersStarted and (LastReminderLocation <> Encounter.Location) then begin //kt //codex 11/28/26 -- begin mod --
     LastReminderLocation := Encounter.Location;
     BeginReminderUpdate;
     try
-      GetCurrentReminders;
-      TempList := TORStringList.Create;
+      BrokerResults := TStringList.Create;
       try
-        if(RPCBrokerV.Results.Count > 0) then
-        begin
-          for i := 0 to RPCBrokerV.Results.Count-1 do
-          begin
-            RemID := RPCBrokerV.Results[i];
-            idx := EvaluatedReminders.IndexOfPiece(RemID);
-            if(idx < 0) then
-            begin
-              TempList.Add(RemID);
-              if(not ProcessingInBackground) then
-                ReminderCallList.Add(RemID);
-            end
-            else
-              TempList.Add(EvaluatedReminders[idx]);
+        GetCurrentReminders(BrokerResults);
+        for i := 0 to BrokerResults.Count - 1 do begin
+          RemID := BrokerResults[i];
+          idx := EvaluatedReminders.IndexOfPiece(RemID);
+          if idx >= 0 then begin
+            BrokerResults[i] := EvaluatedReminders[idx];
+          end else if not ProcessingInBackground then begin
+            ReminderCallList.Add(RemID);
           end;
         end;
-        // FastAssign(TempList,ActiveReminders);
-        for i := 0 to TempList.Count-1 do
-        begin
-          RemID := Piece(TempList[i],U,1);
-          if(ActiveReminders.indexOfPiece(RemID) < 0) then
-            ActiveReminders.Add(TempList[i]);
+        for i := 0 to BrokerResults.Count - 1 do begin
+          RemID := Piece(BrokerResults[i], U, 1);
+          if ActiveReminders.IndexOfPiece(RemID) < 0 then begin
+            ActiveReminders.Add(BrokerResults[i]);
+          end;
         end;
       finally
-        TempList.Free;
+        BrokerResults.Free;
       end;
       CheckReminders;
       GetOtherReminders(OtherReminders);
     finally
       EndReminderUpdate;
     end;
-  end;
+  end; //kt //codex 11/28/26 -- end mod --
 end;
 
 { Supporting events for Reminder TreeViews }
@@ -1177,43 +1212,81 @@ function GetEducationTopics(EIEN: string): string;
 var
   i, idx: integer;
   Tmp, Data: string;
+  BrokerResults: TStringList; //kt //codex 11/28/26
 
 begin
-  if(not assigned(EducationTopics)) then
+  //kt //codex 11/28/26 -- prior code below --
+  //kt //codex original --> if(not assigned(EducationTopics)) then
+  //kt //codex original -->   EducationTopics := TORStringList.Create;
+  //kt //codex original --> idx := EducationTopics.IndexOfPiece(EIEN);
+  //kt //codex original --> if(idx < 0) then
+  //kt //codex original --> begin
+  //kt //codex original -->   Tmp := copy(EIEN,1,1);
+  //kt //codex original -->   idx := StrToIntDef(copy(EIEN,2,MaxInt),0);
+  //kt //codex original -->   if(Tmp = RemCode) then
+  //kt //codex original -->     GetEducationTopicsForReminder(idx)
+  //kt //codex original -->   else
+  //kt //codex original -->   if(Tmp = EduCode) then
+  //kt //codex original -->     GetEducationSubtopics(idx)
+  //kt //codex original -->   else
+  //kt //codex original -->     RPCBrokerV.Results.Clear;
+  //kt //codex original -->   Tmp := EIEN;
+  //kt //codex original -->   if(RPCBrokerV.Results.Count > 0) then
+  //kt //codex original -->   begin
+  //kt //codex original -->     for i := 0 to RPCBrokerV.Results.Count-1 do
+  //kt //codex original -->     begin
+  //kt //codex original -->       Data := RPCBrokerV.Results[i];
+  //kt //codex original -->       Tmp := Tmp + U + Piece(Data, U, 1) + ';';
+  //kt //codex original -->       if(Piece(Data, U, 3) = '') then
+  //kt //codex original -->         Tmp := Tmp + Piece(Data, U, 2)
+  //kt //codex original -->       else
+  //kt //codex original -->         Tmp := Tmp + Piece(Data, U, 3);
+  //kt //codex original -->     end;
+  //kt //codex original -->   end;
+  //kt //codex original -->   idx := EducationTopics.Add(Tmp);
+  //kt //codex original --> end;
+  //kt //codex original --> Result := EducationTopics[idx];
+  //kt //codex original --> idx := pos(U, Result);
+  //kt //codex original --> if(idx > 0) then
+  //kt //codex original -->   Result := copy(Result,Idx+1,MaxInt)
+  //kt //codex original --> else
+  //kt //codex original -->   Result := '';
+  if not Assigned(EducationTopics) then begin //kt //codex 11/28/26 -- begin mod --
     EducationTopics := TORStringList.Create;
+  end;
   idx := EducationTopics.IndexOfPiece(EIEN);
-  if(idx < 0) then
-  begin
-    Tmp := copy(EIEN,1,1);
-    idx := StrToIntDef(copy(EIEN,2,MaxInt),0);
-    if(Tmp = RemCode) then
-      GetEducationTopicsForReminder(idx)
-    else
-    if(Tmp = EduCode) then
-      GetEducationSubtopics(idx)
-    else
-      RPCBrokerV.Results.Clear;
-    Tmp := EIEN;
-    if(RPCBrokerV.Results.Count > 0) then
-    begin
-      for i := 0 to RPCBrokerV.Results.Count-1 do
-      begin
-        Data := RPCBrokerV.Results[i];
-        Tmp := Tmp + U + Piece(Data, U, 1) + ';';
-        if(Piece(Data, U, 3) = '') then
-          Tmp := Tmp + Piece(Data, U, 2)
-        else
-          Tmp := Tmp + Piece(Data, U, 3);
+  if idx < 0 then begin
+    BrokerResults := TStringList.Create;
+    try
+      Tmp := Copy(EIEN, 1, 1);
+      idx := StrToIntDef(Copy(EIEN, 2, MaxInt), 0);
+      if Tmp = RemCode then begin
+        GetEducationTopicsForReminder(idx, BrokerResults);
+      end else if Tmp = EduCode then begin
+        GetEducationSubtopics(idx, BrokerResults);
       end;
+      Tmp := EIEN;
+      for i := 0 to BrokerResults.Count - 1 do begin
+        Data := BrokerResults[i];
+        Tmp := Tmp + U + Piece(Data, U, 1) + ';';
+        if Piece(Data, U, 3) = '' then begin
+          Tmp := Tmp + Piece(Data, U, 2);
+        end else begin
+          Tmp := Tmp + Piece(Data, U, 3);
+        end;
+      end;
+      idx := EducationTopics.Add(Tmp);
+    finally
+      BrokerResults.Free;
     end;
-    idx := EducationTopics.Add(Tmp);
   end;
   Result := EducationTopics[idx];
-  idx := pos(U, Result);
-  if(idx > 0) then
-    Result := copy(Result,Idx+1,MaxInt)
-  else
+  idx := Pos(U, Result);
+  if idx > 0 then begin
+    Result := Copy(Result, idx + 1, MaxInt);
+  end else begin
     Result := '';
+  end; //kt //codex 11/28/26 -- end mod --
 end;
 
 function GetWebPageName(idx :integer): string;
@@ -1231,6 +1304,7 @@ var
   i, idx: integer;
   Tmp, Data, Title: string;
   RIEN: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 
 begin
   RIEN := RemCode + EIEN;
@@ -1239,32 +1313,58 @@ begin
   idx := WebPages.IndexOfPiece(RIEN);
   if(idx < 0) then
   begin
-    GetReminderWebPages(EIEN);
-    Tmp := RIEN;
-    if(RPCBrokerV.Results.Count > 0) then
-    begin
-      for i := 0 to RPCBrokerV.Results.Count-1 do
-      begin
-        Data := RPCBrokerV.Results[i];
-        if(Piece(Data,U,1) = '1') and (Piece(Data,U,3) <> '') then
-        begin
-          Data := U + Piece(Data,U,4) + U + Piece(Data,U,3);
-          if(Piece(Data,U,2) = '') then
-          begin
-            Title := Piece(data,U,3);
-            if(length(Title) > 60) then
-              Title := copy(Title,1,57) + '...';
-            SetPiece(Data,U,2,Title);
+    //kt //codex 11/27/26 -- prior code below --
+    //kt //codex original -->     GetReminderWebPages(EIEN);
+    //kt //codex original -->     Tmp := RIEN;
+    //kt //codex original -->     if(RPCBrokerV.Results.Count > 0) then
+    //kt //codex original -->     begin
+    //kt //codex original -->       for i := 0 to RPCBrokerV.Results.Count-1 do
+    //kt //codex original -->       begin
+    //kt //codex original -->         Data := RPCBrokerV.Results[i];
+    //kt //codex original -->         if(Piece(Data,U,1) = '1') and (Piece(Data,U,3) <> '') then
+    //kt //codex original -->         begin
+    //kt //codex original -->           Data := U + Piece(Data,U,4) + U + Piece(Data,U,3);
+    //kt //codex original -->           if(Piece(Data,U,2) = '') then
+    //kt //codex original -->           begin
+    //kt //codex original -->             Title := Piece(data,U,3);
+    //kt //codex original -->             if(length(Title) > 60) then
+    //kt //codex original -->               Title := copy(Title,1,57) + '...';
+    //kt //codex original -->             SetPiece(Data,U,2,Title);
+    //kt //codex original -->           end;
+    //kt //codex original -->           //if(copy(UpperCase(Piece(Data, U, 3)),1,7) <> 'HTTP://') then
+    //kt //codex original -->           //  SetPiece(Data, U, 3,'http://'+Piece(Data,U,3));
+    //kt //codex original -->           idx := WebPages.IndexOf(Data);
+    //kt //codex original -->           if(idx < 0) then
+    //kt //codex original -->             idx := WebPages.Add(Data);
+    //kt //codex original -->           Tmp := Tmp + U + IntToStr(idx);
+    //kt //codex original -->         end;
+    //kt //codex original -->       end;
+    //kt //codex original -->     end;
+    BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      GetReminderWebPages(EIEN, BrokerResults);
+      Tmp := RIEN;
+      for i := 0 to BrokerResults.Count - 1 do begin
+        Data := BrokerResults[i];
+        if (Piece(Data, U, 1) = '1') and (Piece(Data, U, 3) <> '') then begin
+          Data := U + Piece(Data, U, 4) + U + Piece(Data, U, 3);
+          if Piece(Data, U, 2) = '' then begin
+            Title := Piece(Data, U, 3);
+            if Length(Title) > 60 then begin
+              Title := Copy(Title, 1, 57) + '...';
+            end;
+            SetPiece(Data, U, 2, Title);
           end;
-          //if(copy(UpperCase(Piece(Data, U, 3)),1,7) <> 'HTTP://') then
-          //  SetPiece(Data, U, 3,'http://'+Piece(Data,U,3));
           idx := WebPages.IndexOf(Data);
-          if(idx < 0) then
+          if idx < 0 then begin
             idx := WebPages.Add(Data);
+          end;
           Tmp := Tmp + U + IntToStr(idx);
         end;
       end;
-    end;
+    finally
+      BrokerResults.Free;
+    end; //kt //codex 11/27/26 -- end mod --
     idx := WebPages.Add(Tmp);
   end;
   Result := WebPages[idx];
@@ -1309,31 +1409,64 @@ end;
 procedure ReminderClinMaintClicked(AData: pointer; Sender: TObject);
 var
   ien: integer;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 
 begin
   ien := (Sender as TMenuItem).Tag;
-  if(ien > 0) then
-    ReportBox(DetailReminder(ien), RemMenuNames[rmClinMaint] + ': '+ ReminderName(ien), TRUE);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   if(ien > 0) then
+  //kt //codex original -->     ReportBox(DetailReminder(ien), RemMenuNames[rmClinMaint] + ': '+ ReminderName(ien), TRUE);
+  if ien > 0 then begin //kt //codex 11/27/26 -- begin mod --
+    BrokerResults := TStringList.Create;
+    try
+      DetailReminder(ien, BrokerResults);
+      ReportBox(BrokerResults, RemMenuNames[rmClinMaint] + ': '+ ReminderName(ien), True);
+    finally
+      BrokerResults.Free;
+    end;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ReminderEduClicked(AData: pointer; Sender: TObject);
 var
   ien: integer;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 
 begin
   ien := (Sender as TMenuItem).Tag;
-  if(ien > 0) then
-    ReportBox(EducationTopicDetail(ien), 'Education Topic: ' + (Sender as TMenuItem).Caption, TRUE);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   if(ien > 0) then
+  //kt //codex original -->     ReportBox(EducationTopicDetail(ien), 'Education Topic: ' + (Sender as TMenuItem).Caption, TRUE);
+  if ien > 0 then begin //kt //codex 11/27/26 -- begin mod --
+    BrokerResults := TStringList.Create;
+    try
+      EducationTopicDetail(ien, BrokerResults);
+      ReportBox(BrokerResults, 'Education Topic: ' + (Sender as TMenuItem).Caption, True);
+    finally
+      BrokerResults.Free;
+    end;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ReminderInqClicked(AData: pointer; Sender: TObject);
 var
   ien: integer;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 
 begin
   ien := (Sender as TMenuItem).Tag;
-  if(ien > 0) then
-    ReportBox(ReminderInquiry(ien), 'Reminder Inquiry: '+ ReminderName(ien), TRUE);
+  //kt //codex 11/27/26 -- prior code below --
+  //kt //codex original -->   if(ien > 0) then
+  //kt //codex original -->     ReportBox(ReminderInquiry(ien), 'Reminder Inquiry: '+ ReminderName(ien), TRUE);
+  if ien > 0 then begin //kt //codex 11/27/26 -- begin mod --
+    BrokerResults := TStringList.Create;
+    try
+      ReminderInquiry(ien, BrokerResults);
+      ReportBox(BrokerResults, 'Reminder Inquiry: '+ ReminderName(ien), True);
+    finally
+      BrokerResults.Free;
+    end;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure ReminderWebClicked(AData: pointer; Sender: TObject);
@@ -2596,7 +2729,8 @@ begin
   Result := TORStringList(ReminderDialogInfo.Objects[idx]);
   if(Result.Count = 0) then
   begin
-    FastAssign(GetDialogInfo(GetIEN, (Self is TReminder)), Result);
+    //kt //codex original --> FastAssign(GetDialogInfo(GetIEN, (Self is TReminder)), Result);
+    GetDialogInfo(GetIEN, (Self is TReminder), Result); //kt //codex 11/27/26
     Result.Add(DlgCalled); // Used to prevent repeated calling of RPC if dialog is empty
   end;
 end;
@@ -3014,16 +3148,32 @@ begin
   if FHaveData then exit;
   if(FReminder.GetDlgSL.IndexOfPieces([RPCCalled, FID, FTaxID]) < 0) then
   begin
-    TempSL := GetDialogPrompts(FID, Historical, FindingType);
-    TempSL.Add(RPCCalled);
-    for i := 0 to TempSL.Count-1 do
-    begin
-      Tmp := TempSL[i];
-      SetPiece(Tmp,U,2,FID);
-      SetPiece(Tmp,U,3,FTaxID);
-      TempSL[i] := Tmp;
-    end;
-    FastAddStrings(TempSL, FReminder.GetDlgSL);
+    //kt //codex 11/27/26 -- prior code below --
+    //kt //codex original -->     TempSL := GetDialogPrompts(FID, Historical, FindingType);
+    //kt //codex original -->     TempSL.Add(RPCCalled);
+    //kt //codex original -->     for i := 0 to TempSL.Count-1 do
+    //kt //codex original -->     begin
+    //kt //codex original -->       Tmp := TempSL[i];
+    //kt //codex original -->       SetPiece(Tmp,U,2,FID);
+    //kt //codex original -->       SetPiece(Tmp,U,3,FTaxID);
+    //kt //codex original -->       TempSL[i] := Tmp;
+    //kt //codex original -->     end;
+    //kt //codex original -->     FastAddStrings(TempSL, FReminder.GetDlgSL);
+    TempSL := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+    try
+      GetDialogPrompts(FID, Historical, FindingType, TempSL);
+      TempSL.Add(RPCCalled);
+      for i := 0 to TempSL.Count-1 do
+      begin
+        Tmp := TempSL[i];
+        SetPiece(Tmp,U,2,FID);
+        SetPiece(Tmp,U,3,FTaxID);
+        TempSL[i] := Tmp;
+      end;
+      FastAddStrings(TempSL, FReminder.GetDlgSL);
+    finally
+      TempSL.Free;
+    end; //kt //codex 11/27/26 -- end mod --
   end;
   UpdateData;
 end;
@@ -6560,35 +6710,73 @@ begin
 end;
 
 procedure TRemPrompt.DoWHReport(Sender: TObject);
-Var
-comp, ien: string;
-i: integer;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> Var
+//kt //codex original --> comp, ien: string;
+//kt //codex original --> i: integer;
+//kt //codex original --> begin
+//kt //codex original -->    for i := 0 to FParent.FData.Count-1 do
+//kt //codex original -->       begin
+//kt //codex original -->         comp:= Piece(TRemData(FParent.FData[i]).FRec3,U,4);
+//kt //codex original -->         ien:= Piece(TRemData(FParent.FData[i]).FRec3,U,6);
+//kt //codex original -->       end;
+//kt //codex original -->     CallV('ORQQPXRM GET WH REPORT TEXT', [ien]);
+//kt //codex original -->     ReportBox(RPCBrokerV.Results,'Procedure Report Results',True);
+//kt //codex original --> end;
+var //kt //codex 11/28/26 -- begin mod --
+  IEN: string;
+  i: Integer;
+  BrokerResults: TStringList;
 begin
-   for i := 0 to FParent.FData.Count-1 do
-      begin
-        comp:= Piece(TRemData(FParent.FData[i]).FRec3,U,4);
-        ien:= Piece(TRemData(FParent.FData[i]).FRec3,U,6);
-      end;
-    CallV('ORQQPXRM GET WH REPORT TEXT', [ien]);
-    ReportBox(RPCBrokerV.Results,'Procedure Report Results',True);
-end;
+  for i := 0 to FParent.FData.Count - 1 do begin
+    IEN := Piece(TRemData(FParent.FData[i]).FRec3, U, 6);
+  end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORQQPXRM GET WH REPORT TEXT', [IEN]);
+    ReportBox(BrokerResults, 'Procedure Report Results', True);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/28/26 -- end mod --
 
 procedure TRemPrompt.ViewWHText(Sender: TObject);
-var
-WHRecNum, WHTitle: string;
-i: integer;
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> var
+//kt //codex original --> WHRecNum, WHTitle: string;
+//kt //codex original --> i: integer;
+//kt //codex original --> begin
+//kt //codex original -->   for i := 0 to FParent.FData.Count-1 do
+//kt //codex original -->      begin
+//kt //codex original -->      if Piece(TRemData(FParent.FData[i]).FRec3,U,4)='WH' then
+//kt //codex original -->         begin
+//kt //codex original -->         WHRecNum:=(Piece(TRemData(FParent.FData[i]).FRec3,U,6));
+//kt //codex original -->         WHTitle :=(Piece(TRemData(FParent.FData[i]).FRec3,U,8));
+//kt //codex original -->         end;
+//kt //codex original -->      end;
+//kt //codex original -->   CallV('ORQQPXRM GET WH LETTER TEXT', [WHRecNum]);
+//kt //codex original -->   ReportBox(RPCBrokerV.Results,'Women Health Notification Purpose: '+WHTitle,false);
+//kt //codex original --> end;
+var //kt //codex 11/28/26 -- begin mod --
+  WHRecNum, WHTitle, Rec3: string;
+  i: Integer;
+  BrokerResults: TStringList;
 begin
-  for i := 0 to FParent.FData.Count-1 do
-     begin
-     if Piece(TRemData(FParent.FData[i]).FRec3,U,4)='WH' then
-        begin
-        WHRecNum:=(Piece(TRemData(FParent.FData[i]).FRec3,U,6));
-        WHTitle :=(Piece(TRemData(FParent.FData[i]).FRec3,U,8));
-        end;
-     end;
-  CallV('ORQQPXRM GET WH LETTER TEXT', [WHRecNum]);
-  ReportBox(RPCBrokerV.Results,'Women Health Notification Purpose: '+WHTitle,false);
-end;
+  for i := 0 to FParent.FData.Count - 1 do begin
+    Rec3 := TRemData(FParent.FData[i]).FRec3;
+    if Piece(Rec3, U, 4) = 'WH' then begin
+      WHRecNum := Piece(Rec3, U, 6);
+      WHTitle := Piece(Rec3, U, 8);
+    end;
+  end;
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORQQPXRM GET WH LETTER TEXT', [WHRecNum]);
+    ReportBox(BrokerResults, 'Women Health Notification Purpose: ' + WHTitle, False);
+  finally
+    BrokerResults.Free;
+  end;
+end; //kt //codex 11/28/26 -- end mod --
 
 procedure TRemPrompt.DoMHTest(Sender: TObject);
 var

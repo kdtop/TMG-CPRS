@@ -185,7 +185,8 @@ var
  i:integer;
 begin
   FChanging := True;
-  FastAssign(ODForConsults, Defaults);
+  //kt //codex original --> FastAssign(ODForConsults, Defaults);
+  ODForConsults(Defaults); //kt //codex 11/27/26
   FLastServiceID := '';
   cboService.Items.Clear;
   if OldRec.InpOutp <> '' then
@@ -201,7 +202,8 @@ begin
         radOutpatient.Checked := True;  
     end;
   StatusText('Initializing Long List');
-  FastAssign(LoadServiceList(CN_SVC_LIST_ORD), SvcList)   ;
+  //kt //codex original --> FastAssign(LoadServiceList(CN_SVC_LIST_ORD), SvcList)   ;
+  LoadServiceList(CN_SVC_LIST_ORD, SvcList); //kt //codex 11/27/26
   with cboService do
     begin
       for i := 0 to SvcList.Count - 1 do
@@ -289,9 +291,18 @@ end;
 
 procedure TfrmEditCslt.txtAttnNeedData(Sender: TObject;
   const StartFrom: string; Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  txtAttn.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  //kt //codex original --> txtAttn.ForDataUse(SubSetOfPersons(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfPersons(StartFrom, Direction, BrokerResults);
+    txtAttn.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmEditCslt.radInpatientClick(Sender: TObject);

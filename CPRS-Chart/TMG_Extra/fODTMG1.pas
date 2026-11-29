@@ -871,8 +871,9 @@ procedure TfrmODTMG1.InitData();
     SortSL := TStringList.Create;
     DataStr := TDataStr.Create;
     try
-      CallV('TMG CPRS LAB ORDER GET DX LIST', [Patient.DFN]);
-      FastAssign(RPCBrokerV.Results, TempSL);
+      //kt //codex original -->       CallV('TMG CPRS LAB ORDER GET DX LIST', [Patient.DFN]);
+      //kt //codex original -->       FastAssign(RPCBrokerV.Results, TempSL);
+      tCallV(TempSL, 'TMG CPRS LAB ORDER GET DX LIST', [Patient.DFN]); //kt //codex 11/28/26
       for i := 0 to TempSL.Count - 1 do begin
         s := TempSL[i];
         mode := StrToIntDef(piece(s,'^',1),0);

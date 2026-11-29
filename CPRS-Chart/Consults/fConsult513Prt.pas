@@ -108,9 +108,18 @@ end;
 
 procedure Tfrm513Print.cboDeviceNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
+var //kt //codex 11/27/26
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
-  cboDevice.ForDataUse(SubsetOfDevices(StartFrom, Direction));
+  //kt //codex original --> cboDevice.ForDataUse(SubsetOfDevices(StartFrom, Direction));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubSetOfDevices(StartFrom, Direction, BrokerResults);
+    cboDevice.ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure Tfrm513Print.cboDeviceChange(Sender: TObject);
@@ -139,6 +148,7 @@ end;
 procedure Tfrm513Print.cmdOKClick(Sender: TObject);
 var
   ADevice, ErrMsg: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
   ChartCopy: string;
   RemoteSiteID: string;    //for Remote site printing
   RemoteQuery: string;    //for Remote site printing
@@ -157,7 +167,14 @@ begin
     begin
       if dlgWinPrinter.Execute then with FReportText do
         begin
-          QuickCopy(GetFormattedSF513(FConsult, ChartCopy), FReportText);
+          //kt //codex original --> QuickCopy(GetFormattedSF513(FConsult, ChartCopy), FReportText);
+          BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+          try
+            GetFormattedSF513(FConsult, ChartCopy, BrokerResults);
+            QuickCopy(BrokerResults, FReportText);
+          finally
+            BrokerResults.Free;
+          end; //kt //codex 11/27/26 -- end mod --
           PrintWindowsReport(FReportText, PAGE_BREAK, Self.Caption, ErrMsg);
           if Length(ErrMsg) > 0 then InfoBox(ErrMsg, TX_ERR_CAP, MB_OK);
         end;

@@ -425,184 +425,370 @@ end;
 //=========================================================
 
 procedure TPatientInfo.LoadFromServer(DFNToLoad : string);
-var  tempINI : TMemINIFile;  //I do this to make dealing with hash table read easier
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> var  tempINI : TMemINIFile;  //I do this to make dealing with hash table read easier
+//kt //codex original -->      i,index : integer;
+//kt //codex original -->      IEN, Key,Value,s : string;
+//kt //codex original -->      pAlias : tAlias;
+//
+//kt //codex original --> begin
+//kt //codex original -->   Self.Clear;
+//kt //codex original -->   Self.DFN := DFNToLoad;
+//
+//kt //codex original -->   tempINI := TMemINIFile.Create('xxx.ini');
+//
+//kt //codex original -->   RPCBrokerV.remoteprocedure := 'TMG GET PATIENT DEMOGRAPHICS';
+//kt //codex original -->   RPCBrokerV.param[0].value := DFN;
+//kt //codex original -->   RPCBrokerV.param[0].ptype := literal;
+//kt //codex original -->   //RPCBrokerV.Call;
+//kt //codex original -->   CallBroker;
+//
+//kt //codex original -->   //Store results in a hash table for easier random access
+//kt //codex original -->   //Don't store Alias info in hash table, put directly into AliasInfo stringlist
+//kt //codex original -->   for i := 0 to RPCBrokerV.Results.Count-1 do begin
+//kt //codex original -->     s := RPCBrokerV.Results.Strings[i];
+//kt //codex original -->     if Pos('ALIAS',s)=0 then begin
+//kt //codex original -->       Key := piece(s,'=',1);
+//kt //codex original -->       Value := piece(s,'=',2);
+//kt //codex original -->       tempINI.WriteString('DATA',Key,Value);
+//kt //codex original -->     end else begin
+//kt //codex original -->       IEN := piece(s,' ',2);
+//kt //codex original -->       if StrToInt(IEN)>MaxAliasIEN then MaxAliasIEN := StrToInt(IEN);
+//kt //codex original -->       index := AliasInfo.IndexOf(IEN);
+//kt //codex original -->       if index <0 then begin
+//kt //codex original -->         pAlias := tAlias.Create;  //AliasInfo will own these.
+//kt //codex original -->         AliasInfo.AddObject(IEN,pAlias);
+//kt //codex original -->       end else begin
+//kt //codex original -->         pAlias := tAlias(AliasInfo.Objects[index]);
+//kt //codex original -->       end;
+//kt //codex original -->       if Pos('NAME=',s)>0 then begin
+//kt //codex original -->         pAlias.Name := piece(s,'=',2);
+//kt //codex original -->       end else if Pos('SSN=',s)>0 then begin
+//kt //codex original -->         pAlias.SSN := piece(s,'=',2);
+//kt //codex original -->       end;
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//kt //codex original -->   LName:=tempINI.ReadString('DATA','LNAME','');
+//kt //codex original -->   FName:=tempINI.ReadString('DATA','FNAME','');
+//kt //codex original -->   MName:=tempINI.ReadString('DATA','MNAME','');
+//kt //codex original -->   CombinedName:=tempINI.ReadString('DATA','COMBINED_NAME','');
+//kt //codex original -->   Prefix:=tempINI.ReadString('DATA','PREFIX','');
+//kt //codex original -->   Suffix:=tempINI.ReadString('DATA','SUFFIX','');
+//kt //codex original -->   Degree:=tempINI.ReadString('DATA','DEGREE','');
+//kt //codex original -->   DOB:= tempINI.ReadString('DATA','DOB','');
+//kt //codex original -->   Sex:= tempINI.ReadString('DATA','SEX','');
+//kt //codex original -->   SSNum:= tempINI.ReadString('DATA','SS_NUM','');
+//kt //codex original -->   EMail:= tempINI.ReadString('DATA','EMAIL','');
+//kt //codex original -->   Skype:= tempINI.ReadString('DATA','SKYPE','');
+//kt //codex original -->   AddressLine1:= tempINI.ReadString('DATA','ADDRESS_LINE_1','');
+//kt //codex original -->   AddressLine2:= tempINI.ReadString('DATA','ADDRESS_LINE_2','');
+//kt //codex original -->   AddressLine3:= tempINI.ReadString('DATA','ADDRESS_LINE_3','');
+//kt //codex original -->   City:= tempINI.ReadString('DATA','CITY','');
+//kt //codex original -->   State:= tempINI.ReadString('DATA','STATE','');
+//kt //codex original -->   Zip4:= tempINI.ReadString('DATA','ZIP4','');
+//kt //codex original -->   BadAddress:= BoolUC(tempINI.ReadString('DATA','BAD_ADDRESS','')<>'');
+//kt //codex original -->   TempAddressLine1:= tempINI.ReadString('DATA','TEMP_ADDRESS_LINE_1','');
+//kt //codex original -->   TempAddressLine2:= tempINI.ReadString('DATA','TEMP_ADDRESS_LINE_2','');
+//kt //codex original -->   TempAddressLine3:= tempINI.ReadString('DATA','TEMP_ADDRESS_LINE_3','');
+//kt //codex original -->   TempCity:= tempINI.ReadString('DATA','TEMP_CITY','');
+//kt //codex original -->   TempState:=tempINI.ReadString('DATA','TEMP_STATE','');
+//kt //codex original -->   TempZip4:= tempINI.ReadString('DATA','TEMP_ZIP4','');
+//kt //codex original -->   TempStartingDate :=tempINI.ReadString('DATA','TEMP_STARTING_DATE','');
+//kt //codex original -->   TempEndingDate := tempINI.ReadString('DATA','TEMP_ENDING_DATE','');
+//kt //codex original -->   TempAddressActive:= BoolUC(tempINI.ReadString('DATA','TEMP_ADDRESS_ACTIVE','')='YES');
+//kt //codex original -->   ConfidentalAddressLine1:= tempINI.ReadString('DATA','CONF_ADDRESS_LINE_1','');
+//kt //codex original -->   ConfidentalAddressLine2:= tempINI.ReadString('DATA','CONF_ADDRESS_LINE_2','');
+//kt //codex original -->   ConfidentalAddressLine3:= tempINI.ReadString('DATA','CONF_ADDRESS_LINE_3','');
+//kt //codex original -->   ConfidentalCity:= tempINI.ReadString('DATA','CONF_CITY','');
+//kt //codex original -->   ConfidentalState:= tempINI.ReadString('DATA','CONF_STATE','');
+//kt //codex original -->   ConfidentalZip:= tempINI.ReadString('DATA','CONF_ZIP','');
+//kt //codex original -->   ConfidentalStartingDate := tempINI.ReadString('DATA','CONG_STARTING_DATE','');
+//kt //codex original -->   ConfidentalEndingDate := tempINI.ReadString('DATA','CONF_ENDING_DATE','');
+//kt //codex original -->   ConfAddressActive:= BoolUC(tempINI.ReadString('DATA','CONF_ADDRESS_ACTIVE','')='YES');
+//kt //codex original -->   PhoneNumResidence:= tempINI.ReadString('DATA','PHONE_RESIDENCE','');
+//kt //codex original -->   PhoneNumWork:= tempINI.ReadString('DATA','PHONE_WORK','');
+//kt //codex original -->   PhoneNumCell:= tempINI.ReadString('DATA','PHONE_CELL','');
+//kt //codex original -->   PhoneNumTemp:= tempINI.ReadString('DATA','PHONE_TEMP','');
+//
+//kt //codex original -->   tempINI.Free;  //I don't write out, so should never end up on disk.
+//kt //codex original --> end;
+var  tempINI : TMemINIFile;  //I do this to make dealing with hash table read easier //kt //codex 11/28/26 -- begin mod --
      i,index : integer;
      IEN, Key,Value,s : string;
      pAlias : tAlias;
+     BrokerResults: TStringList;
 
 begin
   Self.Clear;
   Self.DFN := DFNToLoad;
 
   tempINI := TMemINIFile.Create('xxx.ini');
-
-  RPCBrokerV.remoteprocedure := 'TMG GET PATIENT DEMOGRAPHICS';
-  RPCBrokerV.param[0].value := DFN;
-  RPCBrokerV.param[0].ptype := literal;
-  //RPCBrokerV.Call;
-  CallBroker;
-
-  //Store results in a hash table for easier random access
-  //Don't store Alias info in hash table, put directly into AliasInfo stringlist
-  for i := 0 to RPCBrokerV.Results.Count-1 do begin
-    s := RPCBrokerV.Results.Strings[i];
-    if Pos('ALIAS',s)=0 then begin
-      Key := piece(s,'=',1);
-      Value := piece(s,'=',2);
-      tempINI.WriteString('DATA',Key,Value);
-    end else begin
-      IEN := piece(s,' ',2);
-      if StrToInt(IEN)>MaxAliasIEN then MaxAliasIEN := StrToInt(IEN);
-      index := AliasInfo.IndexOf(IEN);
-      if index <0 then begin
-        pAlias := tAlias.Create;  //AliasInfo will own these.
-        AliasInfo.AddObject(IEN,pAlias);
-      end else begin
-        pAlias := tAlias(AliasInfo.Objects[index]);
+  try
+    BrokerResults := TStringList.Create;
+    try
+      tCallV(BrokerResults, 'TMG GET PATIENT DEMOGRAPHICS', [DFN]);
+      //Store results in a hash table for easier random access
+      //Don't store Alias info in hash table, put directly into AliasInfo stringlist
+      for i := 0 to BrokerResults.Count-1 do begin
+        s := BrokerResults.Strings[i];
+        if Pos('ALIAS',s)=0 then begin
+          Key := piece(s,'=',1);
+          Value := piece(s,'=',2);
+          tempINI.WriteString('DATA',Key,Value);
+        end else begin
+          IEN := piece(s,' ',2);
+          if StrToInt(IEN) > MaxAliasIEN then begin
+            MaxAliasIEN := StrToInt(IEN);
+          end;
+          index := AliasInfo.IndexOf(IEN);
+          if index <0 then begin
+            pAlias := tAlias.Create;  //AliasInfo will own these.
+            AliasInfo.AddObject(IEN,pAlias);
+          end else begin
+            pAlias := tAlias(AliasInfo.Objects[index]);
+          end;
+          if Pos('NAME=',s)>0 then begin
+            pAlias.Name := piece(s,'=',2);
+          end else if Pos('SSN=',s)>0 then begin
+            pAlias.SSN := piece(s,'=',2);
+          end;
+        end;
       end;
-      if Pos('NAME=',s)>0 then begin
-        pAlias.Name := piece(s,'=',2);
-      end else if Pos('SSN=',s)>0 then begin
-        pAlias.SSN := piece(s,'=',2);
-      end;
+    finally
+      BrokerResults.Free;
     end;
+    LName:=tempINI.ReadString('DATA','LNAME','');
+    FName:=tempINI.ReadString('DATA','FNAME','');
+    MName:=tempINI.ReadString('DATA','MNAME','');
+    CombinedName:=tempINI.ReadString('DATA','COMBINED_NAME','');
+    Prefix:=tempINI.ReadString('DATA','PREFIX','');
+    Suffix:=tempINI.ReadString('DATA','SUFFIX','');
+    Degree:=tempINI.ReadString('DATA','DEGREE','');
+    DOB:= tempINI.ReadString('DATA','DOB','');
+    Sex:= tempINI.ReadString('DATA','SEX','');
+    SSNum:= tempINI.ReadString('DATA','SS_NUM','');
+    EMail:= tempINI.ReadString('DATA','EMAIL','');
+    Skype:= tempINI.ReadString('DATA','SKYPE','');
+    AddressLine1:= tempINI.ReadString('DATA','ADDRESS_LINE_1','');
+    AddressLine2:= tempINI.ReadString('DATA','ADDRESS_LINE_2','');
+    AddressLine3:= tempINI.ReadString('DATA','ADDRESS_LINE_3','');
+    City:= tempINI.ReadString('DATA','CITY','');
+    State:= tempINI.ReadString('DATA','STATE','');
+    Zip4:= tempINI.ReadString('DATA','ZIP4','');
+    BadAddress:= BoolUC(tempINI.ReadString('DATA','BAD_ADDRESS','')<>'');
+    TempAddressLine1:= tempINI.ReadString('DATA','TEMP_ADDRESS_LINE_1','');
+    TempAddressLine2:= tempINI.ReadString('DATA','TEMP_ADDRESS_LINE_2','');
+    TempAddressLine3:= tempINI.ReadString('DATA','TEMP_ADDRESS_LINE_3','');
+    TempCity:= tempINI.ReadString('DATA','TEMP_CITY','');
+    TempState:=tempINI.ReadString('DATA','TEMP_STATE','');
+    TempZip4:= tempINI.ReadString('DATA','TEMP_ZIP4','');
+    TempStartingDate :=tempINI.ReadString('DATA','TEMP_STARTING_DATE','');
+    TempEndingDate := tempINI.ReadString('DATA','TEMP_ENDING_DATE','');
+    TempAddressActive:= BoolUC(tempINI.ReadString('DATA','TEMP_ADDRESS_ACTIVE','')='YES');
+    ConfidentalAddressLine1:= tempINI.ReadString('DATA','CONF_ADDRESS_LINE_1','');
+    ConfidentalAddressLine2:= tempINI.ReadString('DATA','CONF_ADDRESS_LINE_2','');
+    ConfidentalAddressLine3:= tempINI.ReadString('DATA','CONF_ADDRESS_LINE_3','');
+    ConfidentalCity:= tempINI.ReadString('DATA','CONF_CITY','');
+    ConfidentalState:= tempINI.ReadString('DATA','CONF_STATE','');
+    ConfidentalZip:= tempINI.ReadString('DATA','CONF_ZIP','');
+    ConfidentalStartingDate := tempINI.ReadString('DATA','CONG_STARTING_DATE','');
+    ConfidentalEndingDate := tempINI.ReadString('DATA','CONF_ENDING_DATE','');
+    ConfAddressActive:= BoolUC(tempINI.ReadString('DATA','CONF_ADDRESS_ACTIVE','')='YES');
+    PhoneNumResidence:= tempINI.ReadString('DATA','PHONE_RESIDENCE','');
+    PhoneNumWork:= tempINI.ReadString('DATA','PHONE_WORK','');
+    PhoneNumCell:= tempINI.ReadString('DATA','PHONE_CELL','');
+    PhoneNumTemp:= tempINI.ReadString('DATA','PHONE_TEMP','');
+  finally
+    tempINI.Free;
   end;
-  LName:=tempINI.ReadString('DATA','LNAME','');
-  FName:=tempINI.ReadString('DATA','FNAME','');
-  MName:=tempINI.ReadString('DATA','MNAME','');
-  CombinedName:=tempINI.ReadString('DATA','COMBINED_NAME','');
-  Prefix:=tempINI.ReadString('DATA','PREFIX','');
-  Suffix:=tempINI.ReadString('DATA','SUFFIX','');
-  Degree:=tempINI.ReadString('DATA','DEGREE','');
-  DOB:= tempINI.ReadString('DATA','DOB','');
-  Sex:= tempINI.ReadString('DATA','SEX','');
-  SSNum:= tempINI.ReadString('DATA','SS_NUM','');
-  EMail:= tempINI.ReadString('DATA','EMAIL','');
-  Skype:= tempINI.ReadString('DATA','SKYPE','');
-  AddressLine1:= tempINI.ReadString('DATA','ADDRESS_LINE_1','');
-  AddressLine2:= tempINI.ReadString('DATA','ADDRESS_LINE_2','');
-  AddressLine3:= tempINI.ReadString('DATA','ADDRESS_LINE_3','');
-  City:= tempINI.ReadString('DATA','CITY','');
-  State:= tempINI.ReadString('DATA','STATE','');
-  Zip4:= tempINI.ReadString('DATA','ZIP4','');
-  BadAddress:= BoolUC(tempINI.ReadString('DATA','BAD_ADDRESS','')<>'');
-  TempAddressLine1:= tempINI.ReadString('DATA','TEMP_ADDRESS_LINE_1','');
-  TempAddressLine2:= tempINI.ReadString('DATA','TEMP_ADDRESS_LINE_2','');
-  TempAddressLine3:= tempINI.ReadString('DATA','TEMP_ADDRESS_LINE_3','');
-  TempCity:= tempINI.ReadString('DATA','TEMP_CITY','');
-  TempState:=tempINI.ReadString('DATA','TEMP_STATE','');
-  TempZip4:= tempINI.ReadString('DATA','TEMP_ZIP4','');
-  TempStartingDate :=tempINI.ReadString('DATA','TEMP_STARTING_DATE','');
-  TempEndingDate := tempINI.ReadString('DATA','TEMP_ENDING_DATE','');
-  TempAddressActive:= BoolUC(tempINI.ReadString('DATA','TEMP_ADDRESS_ACTIVE','')='YES');
-  ConfidentalAddressLine1:= tempINI.ReadString('DATA','CONF_ADDRESS_LINE_1','');
-  ConfidentalAddressLine2:= tempINI.ReadString('DATA','CONF_ADDRESS_LINE_2','');
-  ConfidentalAddressLine3:= tempINI.ReadString('DATA','CONF_ADDRESS_LINE_3','');
-  ConfidentalCity:= tempINI.ReadString('DATA','CONF_CITY','');
-  ConfidentalState:= tempINI.ReadString('DATA','CONF_STATE','');
-  ConfidentalZip:= tempINI.ReadString('DATA','CONF_ZIP','');
-  ConfidentalStartingDate := tempINI.ReadString('DATA','CONG_STARTING_DATE','');
-  ConfidentalEndingDate := tempINI.ReadString('DATA','CONF_ENDING_DATE','');
-  ConfAddressActive:= BoolUC(tempINI.ReadString('DATA','CONF_ADDRESS_ACTIVE','')='YES');
-  PhoneNumResidence:= tempINI.ReadString('DATA','PHONE_RESIDENCE','');
-  PhoneNumWork:= tempINI.ReadString('DATA','PHONE_WORK','');
-  PhoneNumCell:= tempINI.ReadString('DATA','PHONE_CELL','');
-  PhoneNumTemp:= tempINI.ReadString('DATA','PHONE_TEMP','');
-
-  tempINI.Free;  //I don't write out, so should never end up on disk.
-end;
-
+end; //kt //codex 11/28/26 -- end mod --
 
 
 function TPatientInfo.PostChangedInfo : boolean;
-//Returns TRUE if changes posted, otherwise false.
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> //Returns TRUE if changes posted, otherwise false.
+//
+//kt //codex original -->   procedure CheckBUCPost(Title : string; Value : BoolUC);
+//kt //codex original -->   begin
+//kt //codex original -->     if Value <> bucUnchanged then begin
+//kt //codex original -->       if Value = bucTrue then RPCBrokerV.Param[1].Mult['"'+Title+'"'] := 'YES';
+//kt //codex original -->       if Value = bucFalse then RPCBrokerV.Param[1].Mult['"'+Title+'"'] := 'NO';
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//
+//kt //codex original -->   procedure CheckPost(Title, Value : string);
+//kt //codex original -->   begin
+//kt //codex original -->     if Value <> '' then RPCBrokerV.Param[1].Mult['"'+Title+'"'] := Value;
+//kt //codex original -->   end;
+//
+//kt //codex original -->   var i : integer;
+//kt //codex original -->       pAlias : tAlias;
+//kt //codex original --> begin
+//kt //codex original -->   Result := False;
+//kt //codex original -->   RPCBrokerV.remoteprocedure := 'TMG SET PATIENT DEMOGRAPHICS';
+//kt //codex original -->   RPCBrokerV.param[0].value := DFN;
+//kt //codex original -->   RPCBrokerV.param[0].ptype := literal;
+//
+//kt //codex original -->   RPCBrokerV.Param[1].PType := list;
+//kt //codex original -->   CheckPost('COMBINED_NAME',CombinedName);
+//kt //codex original -->   //CheckPost('LNAME', LName);    //Don't send because data is in COMBINED NAME
+//kt //codex original -->   //CheckPost('FNAME',FName);
+//kt //codex original -->   //CheckPost('MNAME',MName);
+//kt //codex original -->   //CheckPost('PREFIX',Prefix);
+//kt //codex original -->   //CheckPost('SUFFIX',Suffix);
+//kt //codex original -->   //CheckPost('DEGREE',Degree);
+//kt //codex original -->   CheckPost('DOB',DOB);
+//kt //codex original -->   CheckPost('SEX',Sex);
+//kt //codex original -->   CheckPost('SS_NUM',SSNum);
+//kt //codex original -->   CheckPost('EMAIL',EMail);
+//kt //codex original -->   CheckPost('SKYPE',Skype);
+//kt //codex original -->   CheckPost('ADDRESS_LINE_1',AddressLine1);
+//kt //codex original -->   CheckPost('ADDRESS_LINE_2',AddressLine2);
+//kt //codex original -->   CheckPost('ADDRESS_LINE_3',AddressLine3);
+//kt //codex original -->   CheckPost('CITY',City);
+//kt //codex original -->   CheckPost('STATE',State);
+//kt //codex original -->   CheckPost('ZIP4',Zip4);
+//
+//kt //codex original -->   CheckPost('TEMP_ADDRESS_LINE_1',TempAddressLine1);
+//kt //codex original -->   CheckPost('TEMP_ADDRESS_LINE_2',TempAddressLine2);
+//kt //codex original -->   CheckPost('TEMP_ADDRESS_LINE_3',TempAddressLine3);
+//kt //codex original -->   CheckPost('TEMP_CITY',TempCity);
+//kt //codex original -->   CheckPost('TEMP_STATE',TempState);
+//kt //codex original -->   CheckPost('TEMP_ZIP4',TempZip4);
+//kt //codex original -->   CheckPost('TEMP_STARTING_DATE',TempStartingDate );
+//kt //codex original -->   CheckPost('TEMP_ENDING_DATE',TempEndingDate );
+//kt //codex original -->   CheckPost('CONF_ADDRESS_LINE_1',ConfidentalAddressLine1);
+//kt //codex original -->   CheckPost('CONF_ADDRESS_LINE_2',ConfidentalAddressLine2);
+//kt //codex original -->   CheckPost('CONF_ADDRESS_LINE_3',ConfidentalAddressLine3);
+//kt //codex original -->   CheckPost('CONF_CITY',ConfidentalCity);
+//kt //codex original -->   CheckPost('CONF_STATE',ConfidentalState);
+//kt //codex original -->   CheckPost('CONF_ZIP',ConfidentalZip);
+//kt //codex original -->   CheckPost('CONG_STARTING_DATE',ConfidentalStartingDate );
+//kt //codex original -->   CheckPost('CONF_ENDING_DATE',ConfidentalEndingDate );
+//kt //codex original -->   CheckPost('PHONE_RESIDENCE',PhoneNumResidence);
+//kt //codex original -->   CheckPost('PHONE_WORK',PhoneNumWork);
+//kt //codex original -->   CheckPost('PHONE_CELL',PhoneNumCell);
+//kt //codex original -->   CheckPost('PHONE_TEMP',PhoneNumTemp);
+//
+//kt //codex original -->   case BadAddress of
+//kt //codex original -->     bucTrue:  RPCBrokerV.Param[1].Mult['"BAD_ADDRESS"'] := 'UNDELIVERABLE';
+//kt //codex original -->     bucFalse: RPCBrokerV.Param[1].Mult['"BAD_ADDRESS"'] := '@';
+//kt //codex original -->   end; {case}
+//kt //codex original -->   CheckBUCPost('TEMP_ADDRESS_ACTIVE', TempAddressActive);
+//kt //codex original -->   CheckBUCPost('CONF_ADDRESS_ACTIVE', ConfAddressActive);
+//
+//kt //codex original -->   for i := 0 to AliasInfo.Count-1 do begin
+//kt //codex original -->     pAlias := tAlias(AliasInfo.Objects[i]);
+//kt //codex original -->     if (pAlias=nil) then continue;
+//kt //codex original -->     RPCBrokerV.Param[1].Mult['"ALIAS ' + AliasInfo.Strings[i] +  ' NAME"'] := pAlias.Name;
+//kt //codex original -->     if pAlias.Name <> '@' then begin
+//kt //codex original -->       RPCBrokerV.Param[1].Mult['"ALIAS ' + AliasInfo.Strings[i] +  ' SSN"'] := pAlias.SSN;
+//kt //codex original -->     end;
+//kt //codex original -->   end;
+//
+//kt //codex original -->   CallBroker;
+//kt //codex original -->   if RPCBrokerV.Results.Strings[0]<>'1' then begin
+//kt //codex original -->     MessageDlg(RPCBrokerV.Results.Strings[0],mtError,[mbOK],0);
+//kt //codex original -->   end else begin
+//kt //codex original -->     Result := true;
+//kt //codex original -->   end;
+//kt //codex original --> end;
+var //kt //codex 11/28/26 -- begin mod --
+  Request: TParamRecord;
+  Status: string;
+  i: Integer;
+  pAlias: tAlias;
 
-  procedure CheckBUCPost(Title : string; Value : BoolUC);
+  procedure CheckBUCPost(const Title: string; Value: BoolUC);
   begin
-    if Value <> bucUnchanged then begin
-      if Value = bucTrue then RPCBrokerV.Param[1].Mult['"'+Title+'"'] := 'YES';
-      if Value = bucFalse then RPCBrokerV.Param[1].Mult['"'+Title+'"'] := 'NO';
+    case Value of
+      bucTrue:  Request.Mult['"'+Title+'"'] := 'YES';
+      bucFalse: Request.Mult['"'+Title+'"'] := 'NO';
     end;
   end;
 
-  procedure CheckPost(Title, Value : string);
+  procedure CheckPost(const Title, Value: string);
   begin
-    if Value <> '' then RPCBrokerV.Param[1].Mult['"'+Title+'"'] := Value;
+    if Value <> '' then begin
+      Request.Mult['"'+Title+'"'] := Value;
+    end;
   end;
 
-  var i : integer;
-      pAlias : tAlias;
 begin
-  Result := False;
-  RPCBrokerV.remoteprocedure := 'TMG SET PATIENT DEMOGRAPHICS';
-  RPCBrokerV.param[0].value := DFN;
-  RPCBrokerV.param[0].ptype := literal;
+  Request := TParamRecord.Create(nil);
+  try
+    Request.PType := list;
+    CheckPost('COMBINED_NAME',CombinedName);
+    //CheckPost('LNAME', LName);    //Don't send because data is in COMBINED NAME
+    //CheckPost('FNAME',FName);
+    //CheckPost('MNAME',MName);
+    //CheckPost('PREFIX',Prefix);
+    //CheckPost('SUFFIX',Suffix);
+    //CheckPost('DEGREE',Degree);
+    CheckPost('DOB',DOB);
+    CheckPost('SEX',Sex);
+    CheckPost('SS_NUM',SSNum);
+    CheckPost('EMAIL',EMail);
+    CheckPost('SKYPE',Skype);
+    CheckPost('ADDRESS_LINE_1',AddressLine1);
+    CheckPost('ADDRESS_LINE_2',AddressLine2);
+    CheckPost('ADDRESS_LINE_3',AddressLine3);
+    CheckPost('CITY',City);
+    CheckPost('STATE',State);
+    CheckPost('ZIP4',Zip4);
 
-  RPCBrokerV.Param[1].PType := list;
-  CheckPost('COMBINED_NAME',CombinedName);
-  //CheckPost('LNAME', LName);    //Don't send because data is in COMBINED NAME
-  //CheckPost('FNAME',FName);
-  //CheckPost('MNAME',MName);
-  //CheckPost('PREFIX',Prefix);
-  //CheckPost('SUFFIX',Suffix);
-  //CheckPost('DEGREE',Degree);
-  CheckPost('DOB',DOB);
-  CheckPost('SEX',Sex);
-  CheckPost('SS_NUM',SSNum);
-  CheckPost('EMAIL',EMail);
-  CheckPost('SKYPE',Skype);
-  CheckPost('ADDRESS_LINE_1',AddressLine1);
-  CheckPost('ADDRESS_LINE_2',AddressLine2);
-  CheckPost('ADDRESS_LINE_3',AddressLine3);
-  CheckPost('CITY',City);
-  CheckPost('STATE',State);
-  CheckPost('ZIP4',Zip4);
+    CheckPost('TEMP_ADDRESS_LINE_1',TempAddressLine1);
+    CheckPost('TEMP_ADDRESS_LINE_2',TempAddressLine2);
+    CheckPost('TEMP_ADDRESS_LINE_3',TempAddressLine3);
+    CheckPost('TEMP_CITY',TempCity);
+    CheckPost('TEMP_STATE',TempState);
+    CheckPost('TEMP_ZIP4',TempZip4);
+    CheckPost('TEMP_STARTING_DATE',TempStartingDate );
+    CheckPost('TEMP_ENDING_DATE',TempEndingDate );
+    CheckPost('CONF_ADDRESS_LINE_1',ConfidentalAddressLine1);
+    CheckPost('CONF_ADDRESS_LINE_2',ConfidentalAddressLine2);
+    CheckPost('CONF_ADDRESS_LINE_3',ConfidentalAddressLine3);
+    CheckPost('CONF_CITY',ConfidentalCity);
+    CheckPost('CONF_STATE',ConfidentalState);
+    CheckPost('CONF_ZIP',ConfidentalZip);
+    CheckPost('CONG_STARTING_DATE',ConfidentalStartingDate );
+    CheckPost('CONF_ENDING_DATE',ConfidentalEndingDate );
+    CheckPost('PHONE_RESIDENCE',PhoneNumResidence);
+    CheckPost('PHONE_WORK',PhoneNumWork);
+    CheckPost('PHONE_CELL',PhoneNumCell);
+    CheckPost('PHONE_TEMP',PhoneNumTemp);
 
-  CheckPost('TEMP_ADDRESS_LINE_1',TempAddressLine1);
-  CheckPost('TEMP_ADDRESS_LINE_2',TempAddressLine2);
-  CheckPost('TEMP_ADDRESS_LINE_3',TempAddressLine3);
-  CheckPost('TEMP_CITY',TempCity);
-  CheckPost('TEMP_STATE',TempState);
-  CheckPost('TEMP_ZIP4',TempZip4);
-  CheckPost('TEMP_STARTING_DATE',TempStartingDate );
-  CheckPost('TEMP_ENDING_DATE',TempEndingDate );
-  CheckPost('CONF_ADDRESS_LINE_1',ConfidentalAddressLine1);
-  CheckPost('CONF_ADDRESS_LINE_2',ConfidentalAddressLine2);
-  CheckPost('CONF_ADDRESS_LINE_3',ConfidentalAddressLine3);
-  CheckPost('CONF_CITY',ConfidentalCity);
-  CheckPost('CONF_STATE',ConfidentalState);
-  CheckPost('CONF_ZIP',ConfidentalZip);
-  CheckPost('CONG_STARTING_DATE',ConfidentalStartingDate );
-  CheckPost('CONF_ENDING_DATE',ConfidentalEndingDate );
-  CheckPost('PHONE_RESIDENCE',PhoneNumResidence);
-  CheckPost('PHONE_WORK',PhoneNumWork);
-  CheckPost('PHONE_CELL',PhoneNumCell);
-  CheckPost('PHONE_TEMP',PhoneNumTemp);
+    case BadAddress of
+      bucTrue:  Request.Mult['"BAD_ADDRESS"'] := 'UNDELIVERABLE';
+      bucFalse: Request.Mult['"BAD_ADDRESS"'] := '@';
+    end; {case}
+    CheckBUCPost('TEMP_ADDRESS_ACTIVE', TempAddressActive);
+    CheckBUCPost('CONF_ADDRESS_ACTIVE', ConfAddressActive);
 
-  case BadAddress of
-    bucTrue:  RPCBrokerV.Param[1].Mult['"BAD_ADDRESS"'] := 'UNDELIVERABLE';
-    bucFalse: RPCBrokerV.Param[1].Mult['"BAD_ADDRESS"'] := '@';
-  end; {case}
-  CheckBUCPost('TEMP_ADDRESS_ACTIVE', TempAddressActive);
-  CheckBUCPost('CONF_ADDRESS_ACTIVE', ConfAddressActive);
-
-  for i := 0 to AliasInfo.Count-1 do begin
-    pAlias := tAlias(AliasInfo.Objects[i]);
-    if (pAlias=nil) then continue;
-    RPCBrokerV.Param[1].Mult['"ALIAS ' + AliasInfo.Strings[i] +  ' NAME"'] := pAlias.Name;
-    if pAlias.Name <> '@' then begin
-      RPCBrokerV.Param[1].Mult['"ALIAS ' + AliasInfo.Strings[i] +  ' SSN"'] := pAlias.SSN;
+    for i := 0 to AliasInfo.Count-1 do begin
+      pAlias := tAlias(AliasInfo.Objects[i]);
+      if pAlias = nil then begin
+        Continue;
+      end;
+      Request.Mult['"ALIAS ' + AliasInfo.Strings[i] +  ' NAME"'] := pAlias.Name;
+      if pAlias.Name <> '@' then begin
+        Request.Mult['"ALIAS ' + AliasInfo.Strings[i] +  ' SSN"'] := pAlias.SSN;
+      end;
     end;
+
+    Status := sCallV('TMG SET PATIENT DEMOGRAPHICS', [DFN, Request]);
+  finally
+    Request.Free;
   end;
 
-  CallBroker;
-  if RPCBrokerV.Results.Strings[0]<>'1' then begin
-    MessageDlg(RPCBrokerV.Results.Strings[0],mtError,[mbOK],0);
-  end else begin
-    Result := true;
+  Result := Status = '1';
+  if not Result then begin
+    if Status = '' then begin
+      Status := 'The server did not return a demographics save status.';
+    end;
+    MessageDlg(Status, mtError, [mbOK], 0);
   end;
-end;
-
+end; //kt //codex 11/28/26 -- end mod --
 
 
 

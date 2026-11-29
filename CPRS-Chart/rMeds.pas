@@ -27,8 +27,10 @@ type
   end;
 
 procedure ClearMedList(AList: TList);
-function DetailMedLM(ID: string): TStrings;
-function MedAdminHistory(OrderID: string): TStrings;
+//kt //codex original --> function DetailMedLM(ID: string): TStrings;
+procedure DetailMedLM(ID: string; Dest: TStrings); //kt //codex 11/27/26
+//kt //codex original --> function MedAdminHistory(OrderID: string): TStrings;
+procedure MedAdminHistory(OrderID: string; Dest: TStrings; Append: Boolean = False); //kt //codex 11/27/26
 function MedStatusGroup(const s: string): Integer;
 procedure LoadActiveMedLists(InPtMeds, OutPtMeds, NonVAMeds: TList; var view: integer; var DateRange: string);
 function GetNewDialog: string;
@@ -53,17 +55,39 @@ begin
   //AList.Clear;
 end;
 
-function DetailMedLM(ID: string): TStrings;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function DetailMedLM(ID: string): TStrings;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWPS DETAIL', [Patient.DFN, UpperCase(ID)]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure DetailMedLM(ID: string; Dest: TStrings); //kt //codex 11/27/26 -- begin mod --
 begin
-  CallV('ORWPS DETAIL', [Patient.DFN, UpperCase(ID)]);
-  Result := RPCBrokerV.Results;
-end;
+  tCallV(Dest, 'ORWPS DETAIL', [Patient.DFN, UpperCase(ID)]);
+end; //kt //codex 11/27/26 -- end mod --
 
-function MedAdminHistory(OrderID: string): TStrings;
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> function MedAdminHistory(OrderID: string): TStrings;
+//kt //codex original --> begin
+//kt //codex original -->   CallV('ORWPS MEDHIST', [Patient.DFN, OrderID]);
+//kt //codex original -->   Result := RPCBrokerV.Results;
+//kt //codex original --> end;
+procedure MedAdminHistory(OrderID: string; Dest: TStrings; Append: Boolean); //kt //codex 11/27/26 -- begin mod --
+var
+  BrokerResults: TStringList;
 begin
-  CallV('ORWPS MEDHIST', [Patient.DFN, OrderID]);
-  Result := RPCBrokerV.Results;
-end;
+  if Append then begin
+    BrokerResults := TStringList.Create;
+    try
+      tCallV(BrokerResults, 'ORWPS MEDHIST', [Patient.DFN, OrderID]);
+      FastAddStrings(BrokerResults, Dest);
+    finally
+      BrokerResults.Free;
+    end;
+  end else begin
+    tCallV(Dest, 'ORWPS MEDHIST', [Patient.DFN, OrderID]);
+  end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function MedStatusGroup(const s: string): Integer;
 const
@@ -155,69 +179,138 @@ begin
   else Result := 0;
 end;
 
-procedure LoadActiveMedLists(InPtMeds, OutPtMeds, NonVAMeds: TList; var view: integer; var DateRange: string);
+//kt //codex 11/27/26 -- prior code below --
+//kt //codex original --> procedure LoadActiveMedLists(InPtMeds, OutPtMeds, NonVAMeds: TList; var view: integer; var DateRange: string);
+//kt //codex original --> var
+//kt //codex original -->   idx, ASeq: Integer;
+//kt //codex original -->   x, y: string;
+//kt //codex original -->   ClinMeds, tmpInPtMeds: TList;
+//kt //codex original -->   AMed: TMedListRec;
+//kt //codex original --> begin
+//kt //codex original -->   //Check for CQ 9814 this should prevent an M error is DFn is not defined.
+//kt //codex original -->   if patient=nil then exit;
+//kt //codex original -->   if patient.DFN='' then exit;
+//kt //codex original -->   ClinMeds := TList.Create;           //IMO new
+//kt //codex original -->   tmpInPtMeds := TList.Create;        //IMO new
+//kt //codex original -->   ClearMedList(InPtMeds);
+//kt //codex original -->   ClearMedList(OutPtMeds);
+//kt //codex original -->   ClearMedList(NonVAMeds);
+//kt //codex original -->   CallV('ORWPS ACTIVE', [Patient.DFN, User.DUZ, view, '1']);
+//kt //codex original -->   ASeq := 0;
+//kt //codex original -->   if (view = 0) and (RPCBrokerV.Results.Count > 0) then
+//kt //codex original -->     view := StrToIntDef(Piece(RPCBrokerV.Results.Strings[0], U, 1), 0);
+//kt //codex original -->   DateRange := Piece(RPCBrokerV.Results.Strings[0], U, 2);
+//kt //codex original -->   with RPCBrokerV do while Results.Count > 0 do
+//kt //codex original -->   begin
+//kt //codex original -->     x := Results[0];
+//kt //codex original -->     Results.Delete(0);
+//kt //codex original -->     if CharAt(x, 1) <> '~' then Continue;        // only happens if out of synch
+//kt //codex original -->     y := '';
+//kt //codex original -->     while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') do
+//kt //codex original -->     begin
+//kt //codex original -->       if CharAt(Results[0], 1) = '\' then y := y + CRLF;
+//kt //codex original -->       y := y + Copy(Results[0], 2, Length(Results[0])) + ' ';
+//kt //codex original -->       Results.Delete(0);
+//kt //codex original -->     end;
+//kt //codex original -->     AMed := TMedListRec.Create;
+//kt //codex original -->     SetMedFields(AMed, x, y);
+//kt //codex original -->     Inc(ASeq);
+//kt //codex original -->     AMed.SrvSeq := ASeq;
+//kt //codex original -->     if (AMed.Inpatient) then
+//kt //codex original -->     begin
+//kt //codex original -->       tmpInPtMeds.Add(AMed);
+//kt //codex original -->       //if (Copy(x,2,2)='CP') then tmpInPtMeds.Add(AMed);
+//kt //codex original -->      // if (Copy(x,2,2)='CP') and ((view = 2) or (view = 0)) then ClinMeds.Add(AMed)
+//kt //codex original -->      // else tmpInPtMeds.Add(AMed);
+//kt //codex original -->     end
+//kt //codex original -->     else
+//kt //codex original -->     if  AMed.NonVAMed then
+//kt //codex original -->         NonVAMeds.Add(AMed)
+//kt //codex original -->     else
+//kt //codex original -->        OutPtMeds.Add(AMed);
+//kt //codex original -->   end;
+//kt //codex original -->  // 12-4 if view <> 1 then ClinMeds.Sort(ByStatusThenStop);
+//kt //codex original -->  // 12-4 if view = 1 then tmpInPtMeds.Sort(ByStatusThenLocation)
+//kt //codex original -->  // 12-4 else tmpInPtMeds.Sort(ByStatusThenStop);
+//kt //codex original -->   //tmpInPtMeds.Sort(ByStatusThenStop);                           //IMO
+//kt //codex original -->  //12-4 if view <> 1 then InPtMeds.Assign(ClinMeds);
+//kt //codex original -->   for idx := 0 to tmpInPtMeds.Count - 1 do
+//kt //codex original -->     InPtMeds.Add(TMedListRec(tmpInPtMeds.Items[idx]));
+//kt //codex original -->   //if view <> 1 then OutPtMeds.Sort(ByStatusThenStop)
+//kt //codex original -->   //else OutPtMeds.Sort(ByStatusThenLocation);
+//kt //codex original -->  //12-4 if view <> 1 then NonVAMeds.Sort(ByStatusThenStop)
+//kt //codex original -->  //12-4 else NonVAMeds.Sort(ByStatusThenLocation);
+//kt //codex original -->   if Assigned(ClinMeds) then FreeAndNil(ClinMeds);
+//kt //codex original -->   if Assigned(tmpInPtMeds) then FreeAndNil(tmpInPtMeds);
+//kt //codex original --> end;
+procedure LoadActiveMedLists(InPtMeds, OutPtMeds, NonVAMeds: TList; var view: integer; var DateRange: string); //kt //codex 11/27/26 -- begin mod --
 var
   idx, ASeq: Integer;
   x, y: string;
-  ClinMeds, tmpInPtMeds: TList;
+  TmpInPtMeds: TList;
+  BrokerResults: TStringList;
   AMed: TMedListRec;
 begin
-  //Check for CQ 9814 this should prevent an M error is DFn is not defined.
-  if patient=nil then exit;
-  if patient.DFN='' then exit;
-  ClinMeds := TList.Create;           //IMO new
-  tmpInPtMeds := TList.Create;        //IMO new
+  // CQ 9814: avoid calling VistA when no patient is selected.
+  if Patient = nil then begin
+    Exit;
+  end;
+  if Patient.DFN = '' then begin
+    Exit;
+  end;
   ClearMedList(InPtMeds);
   ClearMedList(OutPtMeds);
   ClearMedList(NonVAMeds);
-  CallV('ORWPS ACTIVE', [Patient.DFN, User.DUZ, view, '1']);
-  ASeq := 0;
-  if (view = 0) and (RPCBrokerV.Results.Count > 0) then
-    view := StrToIntDef(Piece(RPCBrokerV.Results.Strings[0], U, 1), 0);
-  DateRange := Piece(RPCBrokerV.Results.Strings[0], U, 2);
-  with RPCBrokerV do while Results.Count > 0 do
-  begin
-    x := Results[0];
-    Results.Delete(0);
-    if CharAt(x, 1) <> '~' then Continue;        // only happens if out of synch
-    y := '';
-    while (Results.Count > 0) and (CharAt(Results[0], 1) <> '~') do
-    begin
-      if CharAt(Results[0], 1) = '\' then y := y + CRLF;
-      y := y + Copy(Results[0], 2, Length(Results[0])) + ' ';
-      Results.Delete(0);
+  BrokerResults := TStringList.Create;
+  try
+    tCallV(BrokerResults, 'ORWPS ACTIVE', [Patient.DFN, User.DUZ, view, '1']);
+    if BrokerResults.Count = 0 then begin
+      DateRange := '';
+      Exit;
     end;
-    AMed := TMedListRec.Create;
-    SetMedFields(AMed, x, y);
-    Inc(ASeq);
-    AMed.SrvSeq := ASeq;
-    if (AMed.Inpatient) then
-    begin
-      tmpInPtMeds.Add(AMed);
-      //if (Copy(x,2,2)='CP') then tmpInPtMeds.Add(AMed);
-     // if (Copy(x,2,2)='CP') and ((view = 2) or (view = 0)) then ClinMeds.Add(AMed)
-     // else tmpInPtMeds.Add(AMed);
-    end
-    else
-    if  AMed.NonVAMed then
-        NonVAMeds.Add(AMed)
-    else
-       OutPtMeds.Add(AMed);
+    if view = 0 then begin
+      view := StrToIntDef(Piece(BrokerResults[0], U, 1), 0);
+    end;
+    DateRange := Piece(BrokerResults[0], U, 2);
+    ASeq := 0;
+    TmpInPtMeds := TList.Create;
+    try
+      while BrokerResults.Count > 0 do begin
+        x := BrokerResults[0];
+        BrokerResults.Delete(0);
+        if CharAt(x, 1) <> '~' then begin
+          Continue;
+        end;
+        y := '';
+        while (BrokerResults.Count > 0) and (CharAt(BrokerResults[0], 1) <> '~') do begin
+          if CharAt(BrokerResults[0], 1) = '\' then begin
+            y := y + CRLF;
+          end;
+          y := y + Copy(BrokerResults[0], 2, Length(BrokerResults[0])) + ' ';
+          BrokerResults.Delete(0);
+        end;
+        AMed := TMedListRec.Create;
+        SetMedFields(AMed, x, y);
+        Inc(ASeq);
+        AMed.SrvSeq := ASeq;
+        if AMed.Inpatient then begin
+          TmpInPtMeds.Add(AMed);
+        end else if AMed.NonVAMed then begin
+          NonVAMeds.Add(AMed);
+        end else begin
+          OutPtMeds.Add(AMed);
+        end;
+      end;
+      for idx := 0 to TmpInPtMeds.Count - 1 do begin
+        InPtMeds.Add(TmpInPtMeds.Items[idx]);
+      end;
+    finally
+      TmpInPtMeds.Free;
+    end;
+  finally
+    BrokerResults.Free;
   end;
- // 12-4 if view <> 1 then ClinMeds.Sort(ByStatusThenStop);
- // 12-4 if view = 1 then tmpInPtMeds.Sort(ByStatusThenLocation)
- // 12-4 else tmpInPtMeds.Sort(ByStatusThenStop);
-  //tmpInPtMeds.Sort(ByStatusThenStop);                           //IMO
- //12-4 if view <> 1 then InPtMeds.Assign(ClinMeds);
-  for idx := 0 to tmpInPtMeds.Count - 1 do
-    InPtMeds.Add(TMedListRec(tmpInPtMeds.Items[idx]));
-  //if view <> 1 then OutPtMeds.Sort(ByStatusThenStop)
-  //else OutPtMeds.Sort(ByStatusThenLocation);
- //12-4 if view <> 1 then NonVAMeds.Sort(ByStatusThenStop)
- //12-4 else NonVAMeds.Sort(ByStatusThenLocation);
-  if Assigned(ClinMeds) then FreeAndNil(ClinMeds);
-  if Assigned(tmpInPtMeds) then FreeAndNil(tmpInPtMeds);
-end;
+end; //kt //codex 11/27/26 -- end mod --
 
 function GetNewDialog: string;
 { get dialog for new medications depending on patient being inpatient or outpatient }

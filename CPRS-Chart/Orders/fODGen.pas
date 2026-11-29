@@ -556,13 +556,21 @@ procedure TfrmODGen.LookupNeedData(Sender: TObject; const StartFrom: string;
   Direction, InsertAt: Integer);
 var
   XRef, GblRef, ScreenRef: string;
+  BrokerResults: TStringList; //kt //codex 11/27/26
 begin
   inherited;
   XRef := Piece(TORComboBox(Sender).RpcCall, '|', 2);
   GblRef    := Piece(XRef, #9, 2);
   ScreenRef := Piece(XRef, #9, 3);
   XRef      := Piece(XRef, #9, 1);
-  TORComboBox(Sender).ForDataUse(SubsetOfEntries(StartFrom, Direction, XRef, GblRef, ScreenRef));
+  //kt //codex original --> TORComboBox(Sender).ForDataUse(SubsetOfEntries(StartFrom, Direction, XRef, GblRef, ScreenRef));
+  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+  try
+    SubsetOfEntries(BrokerResults, StartFrom, Direction, XRef, GblRef, ScreenRef);
+    TORComboBox(Sender).ForDataUse(BrokerResults);
+  finally
+    BrokerResults.Free;
+  end; //kt //codex 11/27/26 -- end mod --
 end;
 
 procedure TfrmODGen.PlaceMemo(DialogCtrl: TDialogCtrl; DialogItem: TDialogItem; CurrentItemNumber: Integer);

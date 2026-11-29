@@ -49,9 +49,9 @@ procedure SetBrokerServer(const AName: string; APort: Integer; WantDebug: Boolea
 function AuthorizedOption(const OptionName: string): Boolean;
 function ConnectToServer(const OptionName: string): Boolean;
 function MRef(glvn: string): string;
-procedure CallV(const RPCName: string; const AParam: array of const);
-function sCallV(const RPCName: string; const AParam: array of const): string;
-procedure tCallV(ReturnData: TStrings; const RPCName: string; const AParam: array of const);
+procedure CallV(const RPCName: string; const AParam: array of const);  // call the broker, leaving results in .results property which must be read by caller
+function sCallV(const RPCName: string; const AParam: array of const): string;  // Call the broker and return a scalar value.
+procedure tCallV(ReturnData: TStrings; const RPCName: string; const AParam: array of const);  // calls the broker and returns TStrings data
 function UpdateContext(NewContext: string): boolean;
 function IsBaseContext: boolean;
 procedure CallBrokerInContext;
@@ -74,6 +74,8 @@ function ShowRPCList: Boolean;
 procedure RPCCallsClear;  //kt 9/11 added
 function RPCBrokerBusy : boolean; //kt added 11/4/21
 procedure EnsureBroker;
+function BrokerConnected: Boolean;  //kt //codex 11/28/26
+function BrokerUserName: string;  //kt //codex 11/28/26
 
 (*
 function pCallV(const RPCName: string; const AParam: array of const): PChar;
@@ -306,6 +308,8 @@ const
 var //kt //codex 7/24/26
   i: integer; //kt //codex 7/24/26
   TmpExt: Extended; //kt //codex 7/24/26
+  MultIndex: Integer; //kt //codex 11/27/26
+  MultSubscript: string; //kt //codex 11/27/26
 
   procedure AssignBrokerParam(ParamIndex: Integer; const AValue: string); //kt //codex 8/30/26
   var //kt //codex 7/24/26
@@ -354,7 +358,20 @@ begin //kt //codex 7/24/26
         vtPointer:    if VPointer = nil //kt //codex 7/24/26
                         then ClearParameters := True {Param[i].PType := null} //kt //codex 7/24/26
                         else raise Exception.Create('Pointer type must be nil.'); //kt //codex 7/24/26
-        vtObject:     if VObject is TStrings then SetList(TStrings(VObject), i);
+        //kt //codex original --> vtObject: if VObject is TStrings then SetList(TStrings(VObject), i);
+        vtObject: begin //kt //codex 11/27/26 -- begin mod --
+          if VObject is TStrings then begin
+            SetList(TStrings(VObject), i);
+          end else if VObject is TParamRecord then begin
+            Param[i].PType := TParamRecord(VObject).PType;
+            Param[i].Value := TParamRecord(VObject).Value;
+            Param[i].Mult.Sorted := TParamRecord(VObject).Mult.Sorted;
+            for MultIndex := 0 to TParamRecord(VObject).Mult.Count - 1 do begin
+              MultSubscript := TParamRecord(VObject).Mult.Subscript(MultIndex);
+              Param[i].Mult[MultSubscript] := TParamRecord(VObject).Mult[MultSubscript];
+            end;
+          end;
+        end; //kt //codex 11/27/26 -- end mod --
         vtAnsiString: AssignBrokerParam(i, string(AnsiString(VAnsiString))); //kt //codex 8/30/26
         vtWideString: AssignBrokerParam(i, WideString(VWideString)); //kt //codex 8/30/26
         vtUnicodeString: AssignBrokerParam(i, UnicodeString(VUnicodeString)); //kt //codex 8/30/26
@@ -367,6 +384,18 @@ begin //kt //codex 7/24/26
 end;
 
 { public procedures and functions ----------------------------------------------------------- }
+
+function BrokerConnected: Boolean;
+//kt //codex added entire function 11/28/26
+begin
+  Result := Assigned(RPCBrokerV) and RPCBrokerV.Connected;
+end;
+
+function BrokerUserName: string;
+//kt //codex added entire function 11/28/26
+begin
+  Result := RPCBrokerV.User.Name;
+end;
 
 function UpdateContext(NewContext: string): boolean;
 begin
@@ -404,6 +433,7 @@ begin
                 'being called in midst of another RPC call.');
   end;
   TMGRPCCallInProcess := true; //kt
+  AStringList := nil; //kt //codex 11/28/26
   try
     RPCLastCall := RPCBrokerV.RemoteProcedure + ' (CallBroker begin)';
     if uShowRPCs then StatusText(RPCBrokerV.RemoteProcedure);
@@ -418,38 +448,75 @@ begin
       uCallList.Delete(0);
     end;
     }
-    if TMGCallList.Count = uMaxCalls then begin  //kt added
-      TMGCallList.DeleteAndFreeIndex(0);
-    end;
-    AStringList := TStringList.Create;
-    TMGFiltered := (FilteredRPCCalls.IndexOf(RPCBrokerV.RemoteProcedure) >= 0); //kt 9/11
-    AStringList.Add(RPCBrokerV.RemoteProcedure);
-    if uCurrentContext <> uBaseContext then
-      AStringList.Add('Context: ' + uCurrentContext);
-    Time1 := GetTime;                                  //kt 9/11
-    AStringList.Add('Called at: '+ TimeToStr(Time1));  //kt 9/11
-    AStringList.Add(' ');
-    AStringList.Add('Params ------------------------------------------------------------------');
-    with RPCBrokerV do for i := 0 to Param.Count - 1 do
-    begin
-      case Param[i].PType of
-      //global:    x := 'global';
-      list:      x := 'list';
-      literal:   x := 'literal';
-      //null:      x := 'null';
-      reference: x := 'reference';
-      undefined: x := 'undefined';
-      //wordproc:  x := 'wordproc';
+    //kt //codex 11/28/26 -- prior code below --
+    //kt //codex original -->     if TMGCallList.Count = uMaxCalls then begin  //kt added
+    //kt //codex original -->       TMGCallList.DeleteAndFreeIndex(0);
+    //kt //codex original -->     end;
+    //kt //codex original -->     AStringList := TStringList.Create;
+    //kt //codex original -->     TMGFiltered := (FilteredRPCCalls.IndexOf(RPCBrokerV.RemoteProcedure) >= 0); //kt 9/11
+    //kt //codex original -->     AStringList.Add(RPCBrokerV.RemoteProcedure);
+    //kt //codex original -->     if uCurrentContext <> uBaseContext then
+    //kt //codex original -->       AStringList.Add('Context: ' + uCurrentContext);
+    //kt //codex original -->     Time1 := GetTime;                                  //kt 9/11
+    //kt //codex original -->     AStringList.Add('Called at: '+ TimeToStr(Time1));  //kt 9/11
+    //kt //codex original -->     AStringList.Add(' ');
+    //kt //codex original -->     AStringList.Add('Params ------------------------------------------------------------------');
+    //kt //codex original -->     with RPCBrokerV do for i := 0 to Param.Count - 1 do
+    //kt //codex original -->     begin
+    //kt //codex original -->       case Param[i].PType of
+    //kt //codex original -->       //global:    x := 'global';
+    //kt //codex original -->       list:      x := 'list';
+    //kt //codex original -->       literal:   x := 'literal';
+    //kt //codex original -->       //null:      x := 'null';
+    //kt //codex original -->       reference: x := 'reference';
+    //kt //codex original -->       undefined: x := 'undefined';
+    //kt //codex original -->       //wordproc:  x := 'wordproc';
+    //kt //codex original -->       end;
+    //kt //codex original -->       AStringList.Add(x + #9 + Param[i].Value);
+    //kt //codex original -->       if Param[i].PType = list then begin
+    //kt //codex original -->         for j := 0 to Param[i].Mult.Count - 1 do begin
+    //kt //codex original -->           x := Param[i].Mult.Subscript(j);
+    //kt //codex original -->           y := Param[i].Mult[x];
+    //kt //codex original -->           AStringList.Add(#9 + '(' + x + ')=' + y);
+    //kt //codex original -->         end;
+    //kt //codex original -->       end;
+    //kt //codex original -->     end; {with...for}
+    TMGFiltered := FilteredRPCCalls.IndexOf(RPCBrokerV.RemoteProcedure) >= 0; //kt //codex 11/28/26 -- begin mod --
+    if not TMGFiltered then begin
+      if TMGCallList.Count = uMaxCalls then begin  //kt added
+        TMGCallList.DeleteAndFreeIndex(0);
       end;
-      AStringList.Add(x + #9 + Param[i].Value);
-      if Param[i].PType = list then begin
-        for j := 0 to Param[i].Mult.Count - 1 do begin
-          x := Param[i].Mult.Subscript(j);
-          y := Param[i].Mult[x];
-          AStringList.Add(#9 + '(' + x + ')=' + y);
+      AStringList := TStringList.Create;
+      AStringList.Add(RPCBrokerV.RemoteProcedure);
+      if uCurrentContext <> uBaseContext then begin
+        AStringList.Add('Context: ' + uCurrentContext);
+      end;
+      Time1 := GetTime;                                  //kt 9/11
+      AStringList.Add('Called at: '+ TimeToStr(Time1));  //kt 9/11
+      AStringList.Add(' ');
+      AStringList.Add('Params ------------------------------------------------------------------');
+      with RPCBrokerV do begin
+        for i := 0 to Param.Count - 1 do begin
+          case Param[i].PType of
+          //global:    x := 'global';
+          list:      x := 'list';
+          literal:   x := 'literal';
+          //null:      x := 'null';
+          reference: x := 'reference';
+          undefined: x := 'undefined';
+          //wordproc:  x := 'wordproc';
+          end;
+          AStringList.Add(x + #9 + Param[i].Value);
+          if Param[i].PType = list then begin
+            for j := 0 to Param[i].Mult.Count - 1 do begin
+              x := Param[i].Mult.Subscript(j);
+              y := Param[i].Mult[x];
+              AStringList.Add(#9 + '(' + x + ')=' + y);
+            end;
+          end;
         end;
       end;
-    end; {with...for}
+    end; //kt //codex 11/28/26 -- end mod --
     //RPCBrokerV.Call;
     try
       RPCBrokerV.Call;
@@ -483,19 +550,31 @@ begin
         end;
       end;
     end;
-    AStringList.Add(' ');
-    AStringList.Add('Results -----------------------------------------------------------------');
-    FastAddStrings(RPCBrokerV.Results, AStringList);
-    AStringList.Add(' ');  //kt 9/11
-    Time2 := GetTime;      //kt 9/11
-    AStringList.Add('Elapsed Time: ' + IntToStr(Round(MilliSecondSpan(Time2,Time1))) + ' ms');  //kt 9/11
-    if not TMGFiltered then begin //kt 9/11
-      //kt uCallList.Add(AStringList);
-      TMGCallList.Add(AStringList); //kt
-    end;                         //kt 9/11
+    //kt //codex 11/28/26 -- prior code below --
+    //kt //codex original -->     AStringList.Add(' ');
+    //kt //codex original -->     AStringList.Add('Results -----------------------------------------------------------------');
+    //kt //codex original -->     FastAddStrings(RPCBrokerV.Results, AStringList);
+    //kt //codex original -->     AStringList.Add(' ');  //kt 9/11
+    //kt //codex original -->     Time2 := GetTime;      //kt 9/11
+    //kt //codex original -->     AStringList.Add('Elapsed Time: ' + IntToStr(Round(MilliSecondSpan(Time2,Time1))) + ' ms');  //kt 9/11
+    //kt //codex original -->     if not TMGFiltered then begin //kt 9/11
+    //kt //codex original -->       //kt uCallList.Add(AStringList);
+    //kt //codex original -->       TMGCallList.Add(AStringList); //kt
+    //kt //codex original -->     end;                         //kt 9/11
+    if Assigned(AStringList) then begin //kt //codex 11/28/26 -- begin mod --
+      AStringList.Add(' ');
+      AStringList.Add('Results -----------------------------------------------------------------');
+      FastAddStrings(RPCBrokerV.Results, AStringList);
+      AStringList.Add(' ');  //kt 9/11
+      Time2 := GetTime;      //kt 9/11
+      AStringList.Add('Elapsed Time: ' + IntToStr(Round(MilliSecondSpan(Time2,Time1))) + ' ms');  //kt 9/11
+      TMGCallList.Add(AStringList);
+      AStringList := nil;
+    end; //kt //codex 11/28/26 -- end mod --
     if uShowRPCs then StatusText('');
     RPCLastCall := RPCBrokerV.RemoteProcedure + ' (completed)';
   finally
+    AStringList.Free; //kt //codex 11/28/26
     TMGRPCCallInProcess := false; //kt
   end;
 end;
@@ -587,12 +666,12 @@ begin
   begin
     pt := Mouse.CursorPos;
     if PtInRect(AppStartedCursorForm.BoundsRect, pt) then
-      Result := crAppStart;    
+      Result := crAppStart;
   end;
 end;
 
 procedure CallV(const RPCName: string; const AParam: array of const);
-{ calls the broker leaving results in results property which must be read by caller }
+// calls the broker leaving results in results property which must be read by caller
 var
   SavedCursor: TCursor;
 begin
@@ -604,7 +683,7 @@ begin
 end;
 
 function sCallV(const RPCName: string; const AParam: array of const): string;
-{ calls the broker and returns a scalar value. }
+// calls the broker and returns a scalar value.
 var
   SavedCursor: TCursor;
 begin
@@ -617,7 +696,7 @@ begin
 end;
 
 procedure tCallV(ReturnData: TStrings; const RPCName: string; const AParam: array of const);
-{ calls the broker and returns TStrings data }
+// calls the broker and returns TStrings data
 var
   SavedCursor: TCursor;
 begin
@@ -833,6 +912,7 @@ initialization
   uMaxCalls := 500;  //kt -- was 100
   uShowRPCs := False;
   FilteredRPCCalls := TStringList.Create;  //kt 9/11
+  FilteredRPCCalls.Add('TMG CPRS CHANGE ES'); //kt //codex 11/28/26
 
 finalization
   { //kt 9/9/23

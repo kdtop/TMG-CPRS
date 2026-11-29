@@ -34,7 +34,8 @@ type
    constructor Create(Alist:TStringList);
    function GetGMPDFN(dfn:string;name:String):string;
  public
-   function rpcInitPt(const PatientDFN: string): TStrings ;
+   //kt //codex original --> function rpcInitPt(const PatientDFN: string): TStrings ;
+   procedure rpcInitPt(const PatientDFN: string; Dest: TStrings); //kt //codex 11/28/26
    procedure LoadPatientParams(AList:TstringList);
 
  end;
@@ -1080,15 +1081,21 @@ end;
 
 procedure TBAPLPt.LoadPatientParams(AList:TstringList);
 begin
-  FastAssign(rpcInitPt(Patient.DFN), AList);
+  //kt //codex original --> FastAssign(rpcInitPt(Patient.DFN), AList);
+  rpcInitPt(Patient.DFN, AList); //kt //codex 11/28/26
   BAPLPt := TBAPLPt.create(Alist);
 end;
 
-function TBAPLPt.rpcInitPt(const PatientDFN: string): TStrings ;  //*DFN*
+//kt //codex 11/28/26 -- prior code below --
+//kt //codex original --> function TBAPLPt.rpcInitPt(const PatientDFN: string): TStrings ;  //*DFN*
+//kt //codex original --> begin
+//kt //codex original -->    CallV('ORQQPL INIT PT',[PatientDFN]);
+//kt //codex original -->    Result := RPCBrokerV.Results;
+//kt //codex original --> end ;
+procedure TBAPLPt.rpcInitPt(const PatientDFN: string; Dest: TStrings);  //*DFN* //kt //codex 11/28/26 -- begin mod --
 begin
-   CallV('ORQQPL INIT PT',[PatientDFN]);
-   Result := RPCBrokerV.Results;
-end ;
+  tCallV(Dest, 'ORQQPL INIT PT', [PatientDFN]);
+end; //kt //codex 11/28/26 -- end mod --
 
 function tempDxNodeExists(thisOrderID: string) : boolean;
 // Returns true if a node with the specified Order ID exists, false otherwise.

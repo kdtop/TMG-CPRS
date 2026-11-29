@@ -422,8 +422,10 @@ procedure EnsureDownloaded(InfoRec : TPatientIDPhotoInfoRec; DLType : TDownloadT
 
   procedure LoadPhotoIDRPC(DFN: string; SL: TStringList);
   begin
-    CallV('MAGG PAT PHOTOS',[DFN]);
-    SL.Assign(RPCBrokerV.Results);
+    //kt //codex 11/28/26 -- prior code below --
+    //kt //codex original --> CallV('MAGG PAT PHOTOS',[DFN]);
+    //kt //codex original --> SL.Assign(RPCBrokerV.Results);
+    tCallV(SL, 'MAGG PAT PHOTOS', [DFN]); //kt //codex 11/28/26
   end;
 
   procedure LoadMostRecentPhotoIDThumbNail(DFN: string; BM: TBitmap);

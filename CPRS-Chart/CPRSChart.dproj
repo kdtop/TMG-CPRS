@@ -47,12 +47,12 @@
         <Base>true</Base>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Base)'!=''">
-        <DCC_UnitSearchPath>$(BDS)\lib\Debug;$(BDS)\Lib\Debug\Indy10;.;..\CPRS-Lib;..\VA;..\VA\VA508Accessibility;..\WVEHR-Lib;TMG_Extra;TMG_Extra\DirectXDelphiWebcamCapture;TMG_Extra\DirectXDelphiWebcamCapture\DirectX;TMG_Extra\Twain;TMG_Extra\png_Graphics;TMG_Extra\HTMLEdit;TMG_Extra\HTMLEdit\EmbeddedED;BA;Consults;Encounter;Careplan-Letters;Images;Options;Orders;Templates;Vitals;Window-Eyes Support Files;D:\Embarcadero\packages\Project Groups\11.0\Resource;XuDigSig;..\DCU;..\BDK50;TMG_Extra\AnticoagMgmtTool;TMG_Extra\tmg-vitals\VitalsView;TMG_Extra\tmg-vitals\VitalsDataEntry;TMG_Extra\tmg-vitals\VitalsPatient;TMG_Extra\tmg-vitals\VitalsDateTime;TMG_Extra\tmg-vitals\ROR;TMG_Extra\tmg-vitals\Casmed;TMG_Extra\tmg-vitals\VSMonitors;TMG_Extra\tmg-vitals\VitalsCommon;TMG_Extra\tmg-vitals\VitalsUtils;..\Packages;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <DCC_UnitSearchPath>$(BDS)\lib\Debug;$(BDS)\Lib\Debug\Indy10;.;..\CPRS-Lib;..\VA;..\VA\VA508Accessibility;..\WVEHR-Lib;TMG_Extra;TMG_Extra\DirectXDelphiWebcamCapture;TMG_Extra\DirectXDelphiWebcamCapture\DirectX;TMG_Extra\Twain;TMG_Extra\HTMLEdit;TMG_Extra\HTMLEdit\EmbeddedED;BA;Consults;Encounter;Careplan-Letters;Images;Options;Orders;Templates;Vitals;Window-Eyes Support Files;D:\Embarcadero\packages\Project Groups\11.0\Resource;XuDigSig;..\DCU;..\BDK50;TMG_Extra\AnticoagMgmtTool;TMG_Extra\tmg-vitals;..\Packages;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
         <DCC_WriteableConstants>true</DCC_WriteableConstants>
         <DCC_J>true</DCC_J>
         <DCC_UsePackage>vcl;vclx;dbrtl;Rave65VCL;bdertl;rtl;vcldb;adortl;dbxcds;dbexpress;vclib;ibxpress;xmlrtl;vclactnband;inet;IntrawebDB_80_100;Intraweb_80_100;vclie;inetdbbde;inetdbxpress;IndyCore;IndySystem;dclOfficeXP;soaprtl;dsnap;IndyProtocols;teeui;teedb;tee;vcldbx;XWB_R2006;VclSmp;TSortStringGrid;$(DCC_UsePackage)</DCC_UsePackage>
         <DCC_ImageBase>00400000</DCC_ImageBase>
-        <DebugSourcePath>TMG_Extra\HTMLEdit\EmbeddedED\;TMG_Extra\png_Graphics;TMG_Extra\Twain;TMG_Extra\DirectXDelphiWebcamCapture;TMG_Extra\TSortStringGrid;$(DebugSourcePath)</DebugSourcePath>
+        <DebugSourcePath>TMG_Extra\HTMLEdit\EmbeddedED\;TMG_Extra\Twain;TMG_Extra\DirectXDelphiWebcamCapture;TMG_Extra\TSortStringGrid;$(DebugSourcePath)</DebugSourcePath>
         <DCC_S>false</DCC_S>
         <DCC_F>false</DCC_F>
         <VerInfo_Build>16</VerInfo_Build>
@@ -909,18 +909,17 @@
         <DCCReference Include="TMG_Extra\fUploadImages.pas">
             <Form>frmImageUpload</Form>
         </DCCReference>
-        <DCCReference Include="TMG_Extra\tmg-vitals\VitalsView\fPatientVitals.pas">
+        <DCCReference Include="TMG_Extra\tmg-vitals\fPatientVitals.pas">
             <Form>frmPatientVitals</Form>
         </DCCReference>
-        <DCCReference Include="TMG_Extra\tmg-vitals\VitalsCommon\uGMV_VitalTypes.pas"/>
-        <DCCReference Include="TMG_Extra\tmg-vitals\VitalsView\mGMV_GridGraph.pas">
+        <DCCReference Include="TMG_Extra\tmg-vitals\uGMV_VitalTypes.pas"/>
+        <DCCReference Include="TMG_Extra\tmg-vitals\mGMV_GridGraph.pas">
             <Form>fraGMV_GridGraph</Form>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="TMG_Extra\tmg-vitals\VitalsDataEntry\fGMV_InputLite.pas">
+        <DCCReference Include="TMG_Extra\tmg-vitals\fGMV_InputLite.pas">
             <Form>frmGMV_InputLite</Form>
         </DCCReference>
-        <DCCReference Include="TMG_Extra\uTMGVitalsBridge.pas"/>
         <DCCReference Include="TMG_Extra\uTMGUtil.pas"/>
         <DCCReference Include="TMG_Extra\AddOneFileEntryU.pas"/>
         <DCCReference Include="TMG_Extra\ColorUtil.pas"/>

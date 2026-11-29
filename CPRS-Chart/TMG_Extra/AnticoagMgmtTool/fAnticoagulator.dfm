@@ -3597,20 +3597,4 @@ object frmAnticoagulate: TfrmAnticoagulate
       end
     end
   end
-  object RPCBrokerV: TRPCBroker
-    ClearParameters = True
-    ClearResults = True
-    Connected = False
-    ListenerPort = 9200
-    RpcVersion = '0'
-    Server = 'BROKERSERVER'
-    KernelLogIn = True
-    LogIn.Mode = lmAVCodes
-    LogIn.PromptDivision = False
-    OldConnectionOnly = False
-    UseSecureConnection = secureNone
-    SSHHide = False
-    Left = 585
-    Top = 108
-  end
 end

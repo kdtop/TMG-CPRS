@@ -107,7 +107,8 @@ implementation
 uses UCore, rCore, rPCE, fPCELex, fPCEOther, fVitals,fVisit, fFrame, fEncnt,
      fEncounterFrame, uInit
   //   , fGMV_InputTemp // Vitals Lite 2004-05-21
-     , VA508AccessibilityRouter, uTMGVitalsBridge;  //kt //codex 8/26/26
+     //kt //codex original --> , VA508AccessibilityRouter, uTMGVitalsBridge;  //kt //codex 8/26/26
+     , VA508AccessibilityRouter, fGMV_InputLite;  //kt //codex 11/29/26
 
 const
   TX_VDATE_REQ1 = 'Entered vitals information can not be saved without a Date.' + CRLF +
@@ -591,15 +592,30 @@ begin
   OutputDebugString(PChar(Format(  //kt //codex 8/26/26
     'CPRS Vitals in-process call GMV_VitalsEnterDLG DFN=%s Loc=%s Date=%s Template=%s',  //kt //codex 8/26/26
     [Patient.DFN, ALocation, DateTimeToStr(FMDateTimeToDateTime(uEncPCEData.DateTime)), ATemplate])));  //kt //codex 8/26/26
-  TMG_VitalsEnterDLG(  //kt //codex 8/26/26
-    //kt //codex original --> RPCBrokerV,  //kt //codex 8/26/26
-    Patient.DFN,  //kt //codex 8/26/26
-    ALocation,  //kt //codex 8/26/26
-    ATemplate,  //kt //codex 8/26/26
-    GMV_APP_SIGNATURE,  //kt //codex 8/26/26
-    FMDateTimeToDateTime(uEncPCEData.DateTime),  //kt //codex 8/26/26
-    Patient.Name,  //kt //codex 8/26/26
-    AInfo);  //kt //codex 8/26/26
+  //kt //codex 11/29/26 -- prior code below --
+//   TMG_VitalsEnterDLG(  //kt //codex 8/26/26
+//     //kt //codex original --> RPCBrokerV,  //kt //codex 8/26/26
+//     Patient.DFN,  //kt //codex 8/26/26
+//     ALocation,  //kt //codex 8/26/26
+//     ATemplate,  //kt //codex 8/26/26
+//     GMV_APP_SIGNATURE,  //kt //codex 8/26/26
+//     FMDateTimeToDateTime(uEncPCEData.DateTime),  //kt //codex 8/26/26
+//     Patient.Name,  //kt //codex 8/26/26
+//     AInfo);  //kt //codex 8/26/26
+  if ALocation = '' then begin  //kt //codex 11/29/26 -- begin mod --
+    MessageDlg('Unknown patient location.' + sLineBreak +
+      'Please select location prior to entering Vitals', mtError, [mbOK], 0);
+  end else begin
+    try
+      fGMV_InputLite.VitalsInputDLG(Patient.DFN, ALocation, ATemplate,
+        GMV_APP_SIGNATURE, FMDateTimeToDateTime(uEncPCEData.DateTime), Patient.Name, AInfo);
+    except
+      on E: Exception do begin
+        MessageDlg('Unable to open the vitals entry dialog.' + sLineBreak +
+          E.Message, mtError, [mbOK], 0);
+      end;
+    end;
+  end;  //kt //codex 11/29/26 -- end mod --
   LoadVitalsList;  //kt //codex 8/26/26
 end;  //kt //codex 8/26/26
 
@@ -616,7 +632,8 @@ begin
   // begin  //kt //codex 8/25/26
   //   LoadVitalView(VitalsList);  //kt //codex 8/26/26
   // end;  //kt //codex 8/26/26
-  VitalsList := TMG_LatestVitalsList(Patient.DFN, U, False);  //kt //codex 11/28/26 -- begin mod --
+  //kt //codex original --> VitalsList := TMG_LatestVitalsList(Patient.DFN, U, False);  //kt //codex 11/28/26 -- begin mod --
+  VitalsList := fGMV_InputLite.GetLatestVitals(Patient.DFN, U, False);  //kt //codex 11/29/26
   try
     if Assigned(VitalsList) then begin
       LoadVitalView(VitalsList);

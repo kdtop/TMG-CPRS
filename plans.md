@@ -28,10 +28,11 @@ Follow the server-edit and M-compilation constraints in HANDOFF.md.
 - `GetCurrentPatientLoad` in `CPRS-Chart/TMG_Extra/uTMGUtil.pas` skips its
   `TMG CPRS GET PATIENT LOAD` call when `RPCBrokerBusy` is true, and otherwise
   uses `tCallV` and updates the schedule progress bars.
-- `RPCBrokerBusy` in `CPRS-Lib/ORNet.pas` exposes `TMGRPCCallInProcess`, set
-  during `CallBrokerInContext`. A nested call triggers a warning but is not
-  blocked. `SetParams` runs before that flag is set, and some callers copy
-  shared `RPCBrokerV.Results` after it is cleared.
+- `RPCBrokerBusy` in `CPRS-Lib/ORNet.pas` stays true from before wrapper
+  parameter and context setup through scalar or list reply capture and cleanup.
+  A nested wrapper call raises a broker error before changing the active
+  request. Callers that read the shared `RPCBrokerV.Results` after `CallV`
+  still do so after the flag is cleared.
 - Existing `CallRPCWhenIdle` uses the idle caller in `CPRS-Lib/ORFn.pas` but
   its dispatch does not check the Broker busy flag or provide the desired RPC
   result callback; do not assume it already supplies the needed protection.

@@ -134,7 +134,6 @@ type
     FAddCosigner : boolean;
     NotifyOK:boolean;
     UserParamName:string;
-    FDefaultType : string;
     MyName : string;  //Used to determine the current user's messenger name
     MyIPAddress : string; //Used to hold the current PC's IP Address
     uPCEShow : TPCEData;  //PCE data that is non-editable, for display only.

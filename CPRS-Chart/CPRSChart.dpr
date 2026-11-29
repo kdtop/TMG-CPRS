@@ -326,11 +326,11 @@ uses
   fCarePlan in 'Careplan-Letters\fCarePlan.pas' {frmCarePlan},
   uCore in 'uCore.pas',
   fUploadImages in 'TMG_Extra\fUploadImages.pas' {frmImageUpload},
-  fPatientVitals in 'TMG_Extra\tmg-vitals\VitalsView\fPatientVitals.pas' {frmPatientVitals},
-  uGMV_VitalTypes in 'TMG_Extra\tmg-vitals\VitalsCommon\uGMV_VitalTypes.pas',
-  mGMV_GridGraph in 'TMG_Extra\tmg-vitals\VitalsView\mGMV_GridGraph.pas' {fraGMV_GridGraph: TFrame},
-  fGMV_InputLite in 'TMG_Extra\tmg-vitals\VitalsDataEntry\fGMV_InputLite.pas' {frmGMV_InputLite},
-  uTMGVitalsBridge in 'TMG_Extra\uTMGVitalsBridge.pas',
+  fPatientVitals in 'TMG_Extra\tmg-vitals\fPatientVitals.pas' {frmPatientVitals},  //kt //codex 11/29/26
+  uGMV_VitalTypes in 'TMG_Extra\tmg-vitals\uGMV_VitalTypes.pas',  //kt //codex 11/29/26
+  mGMV_GridGraph in 'TMG_Extra\tmg-vitals\mGMV_GridGraph.pas' {fraGMV_GridGraph: TFrame},  //kt //codex 11/29/26
+  fGMV_InputLite in 'TMG_Extra\tmg-vitals\fGMV_InputLite.pas' {frmGMV_InputLite},  //kt //codex 11/29/26
+  //kt //codex original --> uTMGVitalsBridge in 'TMG_Extra\uTMGVitalsBridge.pas',
   uTMGUtil in 'TMG_Extra\uTMGUtil.pas',
   AddOneFileEntryU in 'TMG_Extra\AddOneFileEntryU.pas',
   ColorUtil in 'TMG_Extra\ColorUtil.pas',

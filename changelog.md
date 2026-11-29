@@ -2,6 +2,84 @@
 
 Dated status updates, milestones, compile history, and local checkpoints belong here. Keep [HANDOFF.md](HANDOFF.md) focused on current context and standing instructions. Add new dated entries above the archived history.
 
+## 2026-11-29 — Complete the move to guarded ORNet RPC functions
+
+- Routed `CallV`, `sCallV`, and both `tCallV` overloads through `RunRPC` for shared parameter setup and execution. Preserved shared and direct reply behavior and restore the cursor when a call raises.
+- `RunRPC` holds the broker busy flag before parameter and context setup and releases it after result capture and cleanup. A nested call raises a broker error before it changes the active request. The prepared-call entry points share the same `BeginBrokerCall` and `EndBrokerCall` guard.
+- Remaining direct Broker integrations are tracked in [rpc-refactor-remaining.md](rpc-refactor-remaining.md). Static checks passed. A Windows Delphi build and runtime verification of the guard are pending.
+
+## 2026-11-29 — Remove the unused Anticoagulation form broker
+
+- Removed the disconnected broker component and retired standalone connection block from the Anticoagulator form. The form continues to run in the CPRS session.
+
+## 2026-11-29 — Use Delphi VCL PNG support in CPRS
+
+- Switched the Notes, Mailbox, image upload, and print animation units to `Vcl.Imaging.pngimage`. Mailbox rotation now uses `TPngImage`. Removed the legacy PNG unit and debugger search paths from the Delphi 12 CPRS project and cleared the legacy PNG DCUs from the shared output directory. The user confirmed the Windows build succeeded. Runtime checks are pending.
+
+## 2026-11-29 — Consolidate the CPRS Vitals sources
+
+- Moved the Vitals units and form resources used by CPRS into the root of `TMG_Extra/tmg-vitals` and updated the Delphi project paths. Deleted the unused source and resources along with the nine old subfolders after verifying the flat layout.
+- Removed unreferenced RPC, standalone entry, sign-on, and version helpers, the retired ROR Broker code, and conditional branches for the old DLL and monitor hosts. Retained the forms, resources, and event handlers used by CPRS.
+- Removed the CASMED serial integration, its entry-form controls and shortcut, and the old CASMED build branches.
+- Removed the Vitals About dialog checksum display and its CRC32 unit.
+- Removed the Vitals About dialog, its menu item, and its unused imports.
+- Removed Vitals executable version metadata reads and the optional build comment in the entry window title.
+- Renamed the Vitals RPC error dialog unit and form from `fROR_PCall` to `fGMV_RPCError`.
+- Renamed the Vitals date helper unit from `mGMV_MDateTime` to `uGMV_MDateTime`.
+- Renamed the Vitals date and time form unit from `frmGMV_DateTime` to `fGMV_DateTime`.
+- Removed five unused Vitals DLL entry-point types from `uVitals.pas`.
+- Removed the unused Vitals DLL loader and shutdown code. The frame still checks and closes the Mental Health DLL.
+- The Windows Delphi 12 Debug Win32 build succeeded. Addressed its three warnings by initializing the RPC log timer and matching the types in both tab-side comparisons. Rebuild and embedded Vitals runtime checks are pending.
+
+## 2026-11-29 — Embedded Vitals RPCs through ORNet
+
+- Routed embedded Vitals RPCs and hospital-location paging through ORNet. The viewer and encounter form now open the embedded dialogs directly. Removed the Broker bridge from the CPRS project.
+- Replaced the Vitals argument adapter with direct ORNet calls and native open-array arguments. The list callers and row and text helpers retain their silent-call and reply handling. Static argument comparison passed.
+- Preserved the Vitals parameter encoding and reply handling, including silent calls, empty replies, and save errors. The consolidated Vitals build succeeded. Embedded Vitals runtime checks are pending.
+
+<details>
+<summary>Kevin's historical note from uTMGVitalsBridge.pas</summary>
+
+```text
+ABOUT THIS UNIT:
+
+Traditionally, vitals was run by launching code in a .dll and passing it an RPCBroker to use.
+
+With the conversion to Delphi12 in 8/2026, I decided to change that to compile the code direclty into CPRS.
+With this came the need to slightly change how the code obtained its broker reference, and thus this file
+was created.
+
+Here is an explaination from Codex:
+
+uTMGVitalsBridge.pas first appears in the August 26, 2026 commit 02e6fa45, "Snapshot before Vitals directory cleanup."
+Immediately before that commit, fVitals pas and fEncVitals.pas loaded the Vitals DLL and passed RPCBrokerV to its
+exported functions for viewing, entry, and latest-vitals refresh. The August change compiled the Vitals units into CPRS
+and moved that handoff into the bridge.
+
+The key line is in InitVitalsBroker.
+
+RPCBroker := TCCOWRPCBroker(ABroker):
+
+ABroker comes from CPRS's RPCBrokerV. Delphi copies the obiect reference, so RPCBrokerV and RPCBroker point to the same
+Broker obiect and use the same logged-in session. That also explains why setting ClearParameters or ClearResults through
+the Vitals variable affects the CPRS Broker.
+
+That's why vou only see the name RPCBrokerV in the bridae. Ine vitals code uses its own vartable. RPCBroker. declared
+in fROR_PCalL.pas. Most Vitals calls go through uGMV_Engine.CallRPC, which passes that variable to CallRemoteProc.
+Searching for RPCbrokerV finds where CPRS hands over the object.  Searching for RPCBroker inside tma-vitals finds
+where Vitals uses it.
+
+The standalone Vitals source in that same historical snapshot confirms your recollection. Its main form assigned
+RPCbroker := Selectbroker(...) at startup. So the two hosts supplied the Broker ditterently. CPRS handed over its
+existing session, while the standalone app obtained a broker through its own startup code. Both used the vitals-side
+name RPCBroker
+
+//kt 11/29/2026
+
+```
+
+</details>
+
 ## 2026-11-28 — Vitals adapter and Broker integration
 
 - Moved vitals engine replies into local lists while preserving the injected Broker, parameter types, one-based multi-value keys, and RPC error modes. Location paging preserves literal search input. Encounter vitals initializes the bridge before reading its settings and frees the latest-vitals list after rendering.

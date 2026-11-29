@@ -23,7 +23,7 @@ uses
 
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   StdCtrls, {RpRender, RpRenderCanvas,RPCConf1, RpRenderPrinter, RpDefine, RpCon,
-  RpRave, RpBase, RpSystem,} Trpcb, ORNet,ORFn, {ORDtTm,} TeEngine,
+  RpRave, RpBase, RpSystem,} ORNet,ORFn, {ORDtTm,} TeEngine, //kt //codex 11/29/26
   Series, ExtCtrls, TeeProcs, Chart, ComCtrls, Grids, Hash, DateUtils,StrUtils,
   ORCtrls, fCosign, ExtDlgs, fSplash, {VA508AccessibilityManager,} fTimeout, uInit,
   uTMGMods, rRPCsACM, uFlowsheet, uTypesACM, uPastINRs,   //kt
@@ -122,7 +122,7 @@ type
     btnDemoNext: TBitBtn;
     cboIndication: TComboBox;
     cboSite: TComboBox;
-    RPCBrokerV: TRPCBroker;
+    //kt //codex original --> RPCBrokerV: TRPCBroker;
     pnlTabExit: TPanel;
     gbxReturnForINR: TGroupBox;
     lblPlus14: TLabel;
@@ -432,7 +432,7 @@ const
 
   //form create process markers
   FCP_SETHOOK = 10;         // form create about to set timeout hooks
-  FCP_SERVER  = 30;         // form create about to connect to server
+  //kt //codex original --> FCP_SERVER  = 30;         // form create about to connect to server
   FCP_CHKPT   = 40;         // form create about to check version
   FCP_PARAMS  = 50;         // form create about to create core objects
   FCP_FORMS   = 60;         // form create about to create child forms
@@ -650,18 +650,6 @@ begin
     InfoBox('Application not called with patient DFN specified in parameters.' + CRLF +
             'Should be launched from CPRS, where this will occur automatically.' +  CRLF +
             'Will now abort.', 'Error', MB_OK or MB_ICONSTOP);
-    AbortExecution;
-    exit;
-  end;
-  }
-
-  {//kt --- removing when adding into CPRS
-  // connect to the server and create an option context
-  FCreationStep := FCP_SERVER;
-  if not ConnectToServer('ORAM ANTICOAGULATION CONTEXT') then begin
-    if Assigned(RPCBrokerV) and (RPCBrokerV.RPCBError <> '') then begin
-      InfoBox(RPCBrokerV.RPCBError, 'Error', MB_OK or MB_ICONSTOP);
-    end;
     AbortExecution;
     exit;
   end;

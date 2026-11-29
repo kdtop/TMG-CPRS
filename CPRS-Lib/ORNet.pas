@@ -51,8 +51,9 @@ function ConnectToServer(const OptionName: string): Boolean;
 function MRef(glvn: string): string;
 procedure CallV(const RPCName: string; const AParam: array of const);  // call the broker, leaving results in .results property which must be read by caller
 function sCallV(const RPCName: string; const AParam: array of const): string;  // Call the broker and return a scalar value.
-procedure tCallV(ReturnData: TStrings; const RPCName: string; const AParam: array of const);  // calls the broker and returns TStrings data
-function UpdateContext(NewContext: string): boolean;
+procedure tCallV(ReturnData: TStrings; const RPCName: string; const AParam: array of const); overload;  //kt //codex 11/29/26
+procedure tCallV(ReturnData: TStrings; const RPCName: string; const AParam: array of const; RaiseBrokerErrors: Boolean); overload;  //kt //codex 11/29/26
+function UpdateContext(NewContext: string; Force: Boolean = False): boolean;  //kt //codex 11/29/26
 function IsBaseContext: boolean;
 procedure CallBrokerInContext;
 procedure CallBroker;
@@ -84,6 +85,19 @@ procedure WrapWP(Buf: pChar);
 *)
 
 var
+{NOTICE!!
+ Because RPCBrokerV is public, it is possible to use it to call RPC's directly.
+ DON'T DO THIS, and instead use callV, sCallV, or tCallV.
+
+ The reason is if event-triggered RPC's are called when the broker is in the middle of
+ a different call, then things will break.  The callV() functions have guards against this.
+
+ RPCBrokerBusy() can be used to determine if the broker is in the middle of a call.
+
+ //kt 11/29/26
+}
+
+
 {$IFDEF CCOWBROKER}
   RPCBrokerV: TCCOWRPCBroker;
 {$ELSE}
@@ -397,29 +411,60 @@ begin
   Result := RPCBrokerV.User.Name;
 end;
 
-function UpdateContext(NewContext: string): boolean;
+//kt //codex 11/29/26 -- prior code below --
+// function UpdateContext(NewContext: string): boolean;
+// begin
+//   if NewContext = uCurrentContext then
+//     Result := TRUE
+//   else
+//   begin
+//     Result := RPCBrokerV.CreateContext(NewContext);
+//     if Result then
+//       uCurrentContext := NewContext
+//     else
+//     if (NewContext <> uBaseContext) and RPCBrokerV.CreateContext(uBaseContext) then
+//       uCurrentContext := uBaseContext
+//     else
+//       uCurrentContext := '';
+//   end;
+// end;
+function UpdateContext(NewContext: string; Force: Boolean): boolean;  //kt //codex 11/29/26 -- begin mod --
 begin
-  if NewContext = uCurrentContext then
-    Result := TRUE
-  else
-  begin
+  if not Force and (NewContext = uCurrentContext) then begin
+    Result := True;
+  end else begin
     Result := RPCBrokerV.CreateContext(NewContext);
-    if Result then
-      uCurrentContext := NewContext
-    else
-    if (NewContext <> uBaseContext) and RPCBrokerV.CreateContext(uBaseContext) then
-      uCurrentContext := uBaseContext
-    else
+    if Result then begin
+      uCurrentContext := NewContext;
+    end else if (NewContext <> uBaseContext) and RPCBrokerV.CreateContext(uBaseContext) then begin
+      uCurrentContext := uBaseContext;
+    end else begin
       uCurrentContext := '';
+    end;
   end;
-end;
+end;  //kt //codex 11/29/26 -- end mod --
 
 function IsBaseContext: boolean;
 begin
   Result := ((uCurrentContext = uBaseContext) or (uCurrentContext = ''));
 end;
 
-procedure CallBrokerInContext;
+procedure BeginBrokerCall(const RPCName: string);
+//kt //codex added entire procedure 11/29/26
+begin
+  if RPCBrokerBusy then begin
+    raise EBrokerError.Create('The RPC Broker is busy. Cannot call "' + RPCName + '".');
+  end;
+  TMGRPCCallInProcess := True;
+end;
+
+procedure EndBrokerCall;
+//kt //codex added entire procedure 11/29/26
+begin
+  TMGRPCCallInProcess := False;
+end;
+
+procedure ExecuteBrokerCall(Reply: TStrings);  //kt //codex 11/29/26
 var
   AStringList: TStringList;
   i, j: Integer;
@@ -428,16 +473,21 @@ var
   TMGFiltered : boolean; //kt 9/11
 
 begin
-  if TMGRPCCallInProcess then begin  //kt 7/10/18
-    ShowMessage('Warning: RPC "'+RPCBrokerV.RemoteProcedure+'"'+CRLF+
-                'being called in midst of another RPC call.');
-  end;
-  TMGRPCCallInProcess := true; //kt
+  //kt //codex 11/29/26 -- prior code below --
+  // if TMGRPCCallInProcess then begin  //kt 7/10/18
+  //   ShowMessage('Warning: RPC "'+RPCBrokerV.RemoteProcedure+'"'+CRLF+
+  //               'being called in midst of another RPC call.');
+  // end;
+  // TMGRPCCallInProcess := true; //kt
   AStringList := nil; //kt //codex 11/28/26
+  Time1 := 0; //kt //codex 11/29/26
   try
     RPCLastCall := RPCBrokerV.RemoteProcedure + ' (CallBroker begin)';
     if uShowRPCs then StatusText(RPCBrokerV.RemoteProcedure);
     with RPCBrokerV do if not Connected then begin  // happens if broker connection is lost
+      if Assigned(Reply) then begin  //kt //codex 11/29/26 -- begin mod --
+        raise EBrokerError.Create('The RPC Broker is disconnected.');
+      end;  //kt //codex 11/29/26 -- end mod --
       ClearResults := True;
       Exit;
     end;
@@ -519,11 +569,19 @@ begin
     end; //kt //codex 11/28/26 -- end mod --
     //RPCBrokerV.Call;
     try
-      RPCBrokerV.Call;
+      //kt //codex original --> RPCBrokerV.Call;
+      if Assigned(Reply) then begin  //kt //codex 11/29/26 -- begin mod --
+        RPCBrokerV.lstCall(Reply);
+      end else begin
+        RPCBrokerV.Call;
+      end;  //kt //codex 11/29/26 -- end mod --
     except
       // The broker erroneously sets connected to false if there is any error (including an
       // error on the M side). It should only set connection to false if there is no connection.
       on E:EBrokerError do begin
+        if Assigned(Reply) then begin  //kt //codex 11/29/26 -- begin mod --
+          raise;
+        end;  //kt //codex 11/29/26 -- end mod --
         if E.Code = XWB_M_REJECT then begin
           x := 'An error occurred on the server.' + CRLF + CRLF + E.Action;
           Application.MessageBox(PChar(x), 'Server Error', MB_OK);
@@ -564,7 +622,12 @@ begin
     if Assigned(AStringList) then begin //kt //codex 11/28/26 -- begin mod --
       AStringList.Add(' ');
       AStringList.Add('Results -----------------------------------------------------------------');
-      FastAddStrings(RPCBrokerV.Results, AStringList);
+      //kt //codex original --> FastAddStrings(RPCBrokerV.Results, AStringList);
+      if Assigned(Reply) then begin  //kt //codex 11/29/26 -- begin mod --
+        FastAddStrings(Reply, AStringList);
+      end else begin
+        FastAddStrings(RPCBrokerV.Results, AStringList);
+      end;  //kt //codex 11/29/26 -- end mod --
       AStringList.Add(' ');  //kt 9/11
       Time2 := GetTime;      //kt 9/11
       AStringList.Add('Elapsed Time: ' + IntToStr(Round(MilliSecondSpan(Time2,Time1))) + ' ms');  //kt 9/11
@@ -575,14 +638,37 @@ begin
     RPCLastCall := RPCBrokerV.RemoteProcedure + ' (completed)';
   finally
     AStringList.Free; //kt //codex 11/28/26
-    TMGRPCCallInProcess := false; //kt
+    //kt //codex original --> TMGRPCCallInProcess := false; //kt
   end;
+end;
+
+procedure CallPreparedRPC(RestoreBaseContext: Boolean);
+//kt //codex added entire procedure 11/29/26
+begin
+  BeginBrokerCall(RPCBrokerV.RemoteProcedure);
+  try
+    if RestoreBaseContext then begin
+      UpdateContext(uBaseContext);
+    end;
+    ExecuteBrokerCall(nil);
+  finally
+    //kt //codex original --> TMGRPCCallInProcess := False;
+    EndBrokerCall; //kt //codex 11/29/26
+  end;
+end;
+
+procedure CallBrokerInContext;
+//kt //codex added entire procedure 11/29/26
+begin
+  //kt //codex original --> ExecuteBrokerCall(nil);
+  CallPreparedRPC(False); //kt //codex 11/29/26
 end;
 
 procedure CallBroker;
 begin
-  UpdateContext(uBaseContext);
-  CallBrokerInContext;
+  //kt //codex original --> UpdateContext(uBaseContext);
+  //kt //codex original --> CallBrokerInContext;
+  CallPreparedRPC(True); //kt //codex 11/29/26
 end;
 
 procedure SetBrokerServer(const AName: string; APort: Integer; WantDebug: Boolean);
@@ -670,43 +756,93 @@ begin
   end;
 end;
 
-procedure CallV(const RPCName: string; const AParam: array of const);
-// calls the broker leaving results in results property which must be read by caller
+//============= CORE RPC CALLING ROUTINES ==============================
+
+function RunRPC(const RPCName: string; const AParam: array of const;
+                ReturnData: TStrings; RaiseBrokerErrors: Boolean;
+                ReadScalar: Boolean = False): string;
+//kt //codex added entire function 11/29/26
 var
   SavedCursor: TCursor;
+  SavedClearParameters: Boolean;
+  DirectReply: TStrings;
 begin
-  SavedCursor := Screen.Cursor;
-  Screen.Cursor := GetRPCCursor;
-  SetParams(RPCName, AParam);
-  CallBroker;  //RPCBrokerV.Call;
-  Screen.Cursor := SavedCursor;
+  BeginBrokerCall(RPCName);
+  try
+    Result := '';
+    SavedCursor := Screen.Cursor;
+    try
+      Screen.Cursor := GetRPCCursor;
+      DirectReply := nil;
+      SavedClearParameters := False;
+      if RaiseBrokerErrors then begin
+        ReturnData.Clear;
+        EnsureBroker;
+        if not BrokerConnected then begin
+          raise EBrokerError.Create('The RPC Broker is disconnected.');
+        end;
+        if not UpdateContext(uBaseContext) then begin
+          raise EBrokerError.Create('Unable to restore the CPRS RPC context.');
+        end;
+        SavedClearParameters := RPCBrokerV.ClearParameters;
+        DirectReply := ReturnData;
+      end;
+      try
+        if RaiseBrokerErrors then begin
+          RPCBrokerV.Param.Clear;
+        end;
+        SetParams(RPCName, AParam);
+        if not RaiseBrokerErrors then begin
+          UpdateContext(uBaseContext);
+        end;
+        ExecuteBrokerCall(DirectReply);
+        if ReadScalar and (RPCBrokerV.Results.Count > 0) then begin
+          Result := RPCBrokerV.Results[0];
+        end else if Assigned(ReturnData) and not RaiseBrokerErrors then begin
+          FastAssign(RPCBrokerV.Results, ReturnData);
+        end;
+      finally
+        if RaiseBrokerErrors then begin
+          RPCBrokerV.ClearParameters := SavedClearParameters;
+        end;
+      end;
+    finally
+      Screen.Cursor := SavedCursor;
+    end;
+  finally
+    //kt //codex original --> TMGRPCCallInProcess := False;
+    EndBrokerCall; //kt //codex 11/29/26
+  end;
 end;
 
 function sCallV(const RPCName: string; const AParam: array of const): string;
 // calls the broker and returns a scalar value.
-var
-  SavedCursor: TCursor;
 begin
-  SavedCursor := Screen.Cursor;
-  Screen.Cursor := GetRPCCursor;
-  SetParams(RPCName, AParam);
-  CallBroker;  //RPCBrokerV.Call;
-  if RPCBrokerV.Results.Count > 0 then Result := RPCBrokerV.Results[0] else Result := '';
-  Screen.Cursor := SavedCursor;
+  Result := RunRPC(RPCName, AParam, nil, False, True); //kt //codex 11/29/26
 end;
 
-procedure tCallV(ReturnData: TStrings; const RPCName: string; const AParam: array of const);
-// calls the broker and returns TStrings data
-var
-  SavedCursor: TCursor;
+
+procedure CallV(const RPCName: string; const AParam: array of const);
+// calls the broker leaving results in results property which must be read by caller
 begin
-  if ReturnData = nil then raise Exception.Create('TString not created');
-  SavedCursor := Screen.Cursor;
-  Screen.Cursor := GetRPCCursor;
-  SetParams(RPCName, AParam);
-  CallBroker;  //RPCBrokerV.Call;
-  FastAssign(RPCBrokerV.Results, ReturnData);
-  Screen.Cursor := SavedCursor;
+  RunRPC(RPCName, AParam, nil, False); //kt //codex 11/29/26
+end;
+
+
+procedure tCallV(ReturnData: TStrings; const RPCName: string; const AParam: array of const); overload;  //kt //codex 11/29/26
+// calls the broker and returns TStrings data
+begin
+  tCallV(ReturnData, RPCName, AParam, False); //kt //codex 11/29/26
+end;
+
+procedure tCallV(ReturnData: TStrings; const RPCName: string; const AParam: array of const;
+  RaiseBrokerErrors: Boolean); overload;
+//kt //codex added entire procedure 11/29/26
+begin
+  if ReturnData = nil then begin
+    raise Exception.Create('TString not created');
+  end;
+  RunRPC(RPCName, AParam, ReturnData, RaiseBrokerErrors);
 end;
 
 (*  uncomment if these are needed -
@@ -755,6 +891,8 @@ begin
 end;
 
 *)
+
+// ==================================================================================
 
 function RetainedRPCCount: Integer;
 begin

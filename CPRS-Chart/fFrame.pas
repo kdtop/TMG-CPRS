@@ -671,7 +671,7 @@ uses
   uReminders, fReminderTree, ORClasses, fDeviceSelect, fDrawers, fReminderDialog, ShellAPI, rVitals,
   fOptions, fGraphs, fGraphData, rTemplates, fSurgery, rSurgery, uEventHooks, uSignItems,
   fDefaultEvent, rECS, fIconLegend, uOrders, fPtSelOptns, DateUtils, uSpell, uOrPtf, fPatientFlagMulti,
-  fAlertForward, UBAGlobals, fBAOptionsDiagnoses, UBACore, fOrdersSign, uVitals, fOrdersRenew, fMHTest, uFormMonitor
+  fAlertForward, UBAGlobals, fBAOptionsDiagnoses, UBACore, fOrdersSign, fOrdersRenew, fMHTest, uFormMonitor //kt //codex 11/29/26
   {$IFDEF CCOWBROKER}
   , CCOW_const
   {$ENDIF}
@@ -854,10 +854,9 @@ begin
     if bTimerOn then btnTimerResetClick(nil);    //10/15/24
     if assigned(frmOtherSchedule) then frmOtherSchedule.Close;
     if assigned (frmIVRoutes) then frmIVRoutes.Close;
-    if frmFrame.DLLActive then
-    begin
-       CloseVitalsDLL();
-       CloseMHDLL();
+    if frmFrame.DLLActive then begin //kt //codex 11/29/26
+      //kt //codex original --> CloseVitalsDLL();
+      CloseMHDLL(); //kt //codex 11/29/26
     end;
     CloseCPRS;
   except
@@ -1628,7 +1627,8 @@ end;
 
 function TfrmFrame.DLLActive: boolean;
 begin
-  Result := (VitalsDLLHandle <> 0) or (MHDLLHandle <> 0);
+  //kt //codex original --> Result := (VitalsDLLHandle <> 0) or (MHDLLHandle <> 0);
+  Result := MHDLLHandle <> 0; //kt //codex 11/29/26
 end;
 
 { Form Events (Create, Destroy) ----------------------------------------------------------- }
@@ -4342,8 +4342,6 @@ end;
 
 procedure TfrmFrame.ResizeTabs(AutoFixSideTab: boolean = true);  //kt-tabs 11/26/22
 //kt-tabs 7/25/21  - split out of Resize event handler FormResize()
-var i,index : integer;
-   // width, height : integer;
 
   procedure DoMove(APage : TFrmpage);
   var height, width: integer;
@@ -5482,8 +5480,7 @@ end;
 
 procedure TfrmFrame.CreateTab(ASide: TTabPageSide; APageID: integer; ALabel: string; visible : boolean = true);  //kt-tabs
 //note: This is overloaded version of code below. Later combine to avoid duplicate code
-var TempFrmWebTab : TfrmWebTab;  //kt 9/11 added
-    HolderPanel : TPanel;        //kt-tabs
+var HolderPanel : TPanel;        //kt-tabs
     ATabPage : TTabControl;      //kt-tabs
     APageSide: TTabPageSide;     //kt-tabs
 begin

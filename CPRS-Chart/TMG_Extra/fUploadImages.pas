@@ -39,7 +39,7 @@ uses
   System.UITypes,
 
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, StdCtrls, Buttons, ExtCtrls, pngimage, ExtDlgs, OleCtrls,
+  Dialogs, StdCtrls, Buttons, ExtCtrls, Vcl.Imaging.pngimage, ExtDlgs, OleCtrls, //kt //codex 11/29/26
   uCore, iniFiles, ShellAPI, fTMG_WIA_GetImage, registry, jpeg, uImages,
   SHDocVw;
 

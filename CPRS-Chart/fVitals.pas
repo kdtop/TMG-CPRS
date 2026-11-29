@@ -130,7 +130,8 @@ procedure VitalsMemo(Dest: TStrings; const patient: string; date1, date2: TFMDat
 implementation
 
 uses fCover, uCore, rCore, fVit, fFrame, fEncnt, fVisit, fRptBox, rReports, uInit,
-  uTMGVitalsBridge;  //kt //codex 8/26/26
+  //kt //codex original --> uTMGVitalsBridge;  //kt //codex 8/26/26
+  fPatientVitals;  //kt //codex 11/29/26
 
 const
   ZOOM_PERCENT = 99;        // padding for inflating margins
@@ -169,38 +170,57 @@ begin
     result := FormatDateTime('mm/dd/yy',IncMonth(Now,-6));
 end;
 
-procedure SelectVitals(VitalType: String);  //kt //codex 8/26/26
+procedure SelectVitals(VitalType: String);  //kt //codex 8/26/26 -- begin mod --
 var
-  ALocation: string;  //kt //codex 8/26/26
-  ADateStart: string;  //kt //codex 8/26/26
-  ADateStop: string;  //kt //codex 8/26/26
-  AInfo: string;  //kt //codex 8/26/26
-  ADynamicParameter: string;  //kt //codex 8/26/26
+  ALocation: string;
+  ADateStart: string;
+  ADateStop: string;
+  AInfo: string;
+  ADynamicParameter: string;
 begin
-  if Encounter.Location <= 0 then  //kt //codex 8/26/26
-  begin  //kt //codex 8/26/26
-    if Encounter.NeedVisit then  //kt //codex 8/26/26
-    begin  //kt //codex 8/26/26
-      UpdateVisit(frmFrame.Font.Size);  //kt //codex 8/26/26
-      frmFrame.DisplayEncounterText;  //kt //codex 8/26/26
-    end;  //kt //codex 8/26/26
-    if Encounter.NeedVisit and (not frmFrame.CCOWDrivedChange) then  //kt //codex 8/26/26
-    begin  //kt //codex 8/26/26
-      InfoBox(TX_NEED_VISIT, TX_NO_VISIT, MB_OK or MB_ICONWARNING);  //kt //codex 8/26/26
-      Exit;  //kt //codex 8/26/26
-    end;  //kt //codex 8/26/26
-  end;  //kt //codex 8/26/26
+  if (Patient = nil) or (Encounter = nil) then begin  //kt //codex 11/29/26 -- begin mod --
+    Exit;
+  end;  //kt //codex 11/29/26 -- end mod --
 
-  ALocation := IntToStr(Encounter.Location);  //kt //codex 8/26/26
-  ADateStart := getVitalsStartDate();  //kt //codex 8/26/26
-  ADateStop := FormatDateTime('mm/dd/yy', Now);  //kt //codex 8/26/26
-  AInfo := frmFrame.lblPtSSN.Caption + '    ' + frmFrame.lblPtAge.Caption;  //kt //codex 8/26/26
-  ADynamicParameter := Encounter.LocationName + U + VitalType;  //kt //codex 8/26/26
-  OutputDebugString(PChar(Format(  //kt //codex 8/26/26
-    'CPRS Vitals in-process call GMV_VitalsViewDLG DFN=%s Loc=%s Start=%s Stop=%s ContextIn=%s ContextOut=%s Dyn=%s',  //kt //codex 8/26/26
-    [Patient.DFN, ALocation, ADateStart, ADateStop, GMV_CONTEXT, GMV_CONTEXT, ADynamicParameter])));  //kt //codex 8/26/26
-  TMG_VitalsViewDLG(VitalType);  //kt //codex 8/26/26
-end;  //kt //codex 8/26/26
+  if Encounter.Location <= 0 then
+  begin
+    if Encounter.NeedVisit then
+    begin
+      UpdateVisit(frmFrame.Font.Size);
+      frmFrame.DisplayEncounterText;
+    end;
+    if Encounter.NeedVisit and (not frmFrame.CCOWDrivedChange) then
+    begin
+      InfoBox(TX_NEED_VISIT, TX_NO_VISIT, MB_OK or MB_ICONWARNING);
+      Exit;
+    end;
+  end;
+
+  ALocation := IntToStr(Encounter.Location);
+  ADateStart := getVitalsStartDate();
+  ADateStop := FormatDateTime('mm/dd/yy', Now);
+  AInfo := frmFrame.lblPtSSN.Caption + '    ' + frmFrame.lblPtAge.Caption;
+  ADynamicParameter := Encounter.LocationName + U + VitalType;
+  OutputDebugString(PChar(Format(
+    'CPRS Vitals in-process call GMV_VitalsViewDLG DFN=%s Loc=%s Start=%s Stop=%s ContextIn=%s ContextOut=%s Dyn=%s',
+    [Patient.DFN, ALocation, ADateStart, ADateStop, GMV_CONTEXT, GMV_CONTEXT, ADynamicParameter])));
+  //kt //codex original --> TMG_VitalsViewDLG(VitalType);
+  if not ORNet.UpdateContext(GMV_CONTEXT, True) then begin  //kt //codex 11/29/26 -- begin mod --
+    MessageDlg('You do not have the <' + GMV_CONTEXT + '> options' + sLineBreak +
+      'Please contact IRMS', mtError, [mbOK], 0);
+    Exit;
+  end;
+
+  try
+    ProcessInPatientVitals(Patient.DFN, ALocation, ADateStart, ADateStop,
+      GMV_APP_SIGNATURE, Patient.Name, AInfo, ADynamicParameter);
+  finally
+    if not ORNet.UpdateContext(GMV_CONTEXT, True) then begin
+      MessageDlg('You do not have the <' + GMV_CONTEXT + '> options' + sLineBreak +
+        'Please contact IRMS', mtError, [mbOK], 0);
+    end;
+  end;  //kt //codex 11/29/26 -- end mod --
+end;  //kt //codex 8/26/26 -- end mod --
 
 (*
 procedure SelectVitals(FontSize: Integer);

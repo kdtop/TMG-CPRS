@@ -6,8 +6,8 @@ unit uVitals;
 interface
 
 uses
-  SysUtils, Dialogs, Controls, Windows, Classes, ORClasses, ORCtrls, ORFn, Forms
-  , TRPCB ;
+  SysUtils, Dialogs, Controls, Windows, Classes, ORClasses, ORCtrls, ORFn, Forms; //kt //codex 11/29/26
+  //kt //codex original --> , TRPCB ;
 
 const
   NoVitalOverrideValue = '^None^';
@@ -34,7 +34,6 @@ function ConvertVitalData(const Value: string; VitalType: TVitalType; UnitType: 
 procedure VitalsFrameCreated(Frame: TFrame);
 function ValidVitalsDate(var ADate: TFMDateTime; SkipFirst: boolean = FALSE; Show: boolean = true): boolean;
 function IsNumericWeight(const x: string): Boolean;
-procedure CloseVitalsDLL;
 
 const
   VitalPCECodes: array[TValidVitalTypes] of string =
@@ -84,59 +83,6 @@ const
 
 type
   VitalTags = TAG_VITBP..TAG_VITPAIN;
-
-  TGMV_VitalsEnterForm = function(  //kt //codex 8/25/26
-         RPCBrokerV: TRPCBroker;  //kt //codex 8/25/26
-        //kt //codex original --> aPatient, aLocation, aTemplate,aSignature:String;
-        aPatient, aLocation, aTemplate, aSignature: ShortString;  //kt //codex 8/25/26
-        aDateTime:TDateTime): TCustomForm; stdcall;  //kt //codex 8/25/26
-
-  TGMV_VitalsEnterDLG = function(  //kt //codex 8/25/26
-         RPCBrokerV: TRPCBroker;  //kt //codex 8/25/26
-        //kt //codex original --> aDFN, aLocation, aTemplate,aSignature:String;
-        aDFN, aLocation, aTemplate, aSignature: ShortString;  //kt //codex 8/25/26
-        aDateTime:TDateTime;  //kt //codex 8/25/26
-        //kt //codex original --> aName,anInfo:String): Integer; stdcall;
-        aName, anInfo: ShortString): Integer; stdcall;  //kt //codex 8/25/26
-
-  TGFM_VitalsViewDLG = function(  //kt //codex 8/25/26
-         RPCBrokerV: TRPCBroker;  //kt //codex 8/25/26
-        aDFN, aLocation,  //kt //codex 8/25/26
-        DateStart, DateStop,  //kt //codex 8/25/26
-        aSignature,  //kt //codex 8/25/26
-        aContextIn, aContextOut,  //kt //codex 8/25/26
-        //kt //codex original --> aName,anInfo,aHospitalName:String): Integer; stdcall;
-        aName, anInfo, aHospitalName: ShortString): Integer; stdcall;  //kt //codex 8/25/26
-
-  TGMV_VitalsViewForm = function(  //kt //codex 8/25/26
-         RPCBrokerV: TRPCBroker;  //kt //codex 8/25/26
-        aDFN, aLocation,  //kt //codex 8/25/26
-        DateStart, DateStop,  //kt //codex 8/25/26
-        aSignature,  //kt //codex 8/25/26
-        aContextIn, aContextOut,  //kt //codex 8/25/26
-        aName, anInfo,  //kt //codex 8/25/26
-        //kt //codex original --> aDynamicParameter {HospitolName^Vital Type Abbreviation} :String): TCustomForm; stdcall;
-        aDynamicParameter {HospitolName^Vital Type Abbreviation}: ShortString): TCustomForm; stdcall;  //kt //codex 8/25/26
-
-  TGMV_LatestVitalsList = function (  //kt //codex 8/25/26
-         RPCBrokerV: TRPCBroker;  //kt //codex 8/25/26
-        aDFN,  //kt //codex 8/25/26
-        //kt //codex original --> aDelim:String;
-        aDelim: ShortString;  //kt //codex 8/25/26
-        bSilent:Boolean  //kt //codex 8/25/26
-        ): TStringList; stdcall;  //kt //codex 8/25/26
-
-  //kt //codex original --> TGMV_VitalsExit = Procedure;
-  TGMV_VitalsExit = procedure; stdcall;  //kt //codex 8/25/26
-
-var
-  VitalsDLLHandle : THandle = 0;
-
-const
-  VitalsDLLName = 'GMV_VitalsViewEnter.dll';
-
-procedure LoadVitalsDLL;
-procedure UnloadVitalsDLL;
 
 const
   VitalTagSet = [TAG_VITBP..TAG_VITPAIN];
@@ -189,19 +135,6 @@ uses
   
 var
   uVitalFrames: TComponentList = nil;
-
-procedure CloseVitalsDLL;
-var
-  VitalsExit : TGMV_VitalsExit;
-begin
-  if VitalsDLLHandle <> 0 then
-  begin
-    @VitalsExit := GetProcAddress(VitalsDLLHandle,PChar('GMV_VitalsExit'));
-    if assigned(VitalsExit) then
-      VitalsExit();
-    UnloadVitalsDLL;
-  end;
-end;
 
 function VitalErrorText(VType: TVitalType): string;
 begin
@@ -631,27 +564,6 @@ begin
   Result := True;
   //kt //codex original -->   for i := 1 to Length(x) do if not (x[i] in ['0'..'9','.']) then Result := False;
   for i := 1 to Length(x) do if not CharInSet(x[i], ['0'..'9','.']) then Result := False; //kt //codex 8/30/26
-end;
-
-procedure LoadVitalsDLL;
-var
-  GMV_LibName: String;
-
-begin
-  if VitalsDLLHandle = 0 then
-  begin
-    GMV_LibName := GetProgramFilesPath + SHARE_DIR + VitalsDLLName;
-    VitalsDLLHandle := LoadLibrary(PChar(GMV_LibName));
-  end;
-end;
-
-procedure UnloadVitalsDLL;
-begin
-  if VitalsDLLHandle <> 0 then
-  begin
-    FreeLibrary(VitalsDLLHandle);
-    VitalsDLLHandle := 0;
-  end;
 end;
 
 (* Old class currently not used

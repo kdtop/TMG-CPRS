@@ -50,7 +50,7 @@ uses
   WinMsgLog,                                          //kt 8/16
 //kt //codex original -->   uNoteComponents,                                    //kt 4/15
   uTRecStrList,                                       //kt //codex 8/14/26
-  pngimage,                                           //kt 12/28/21
+  Vcl.Imaging.pngimage,                               //kt 12/28/21 //kt //codex 11/29/26
   rFileTransferU, uImages,ShellApi,                   //kt 10/27/20
   System.UITypes,                                     //kt 7/30/26
   System.Types,                                       //kt 7/30/26

@@ -180,7 +180,6 @@ type
     procedure AdjustNotificationButtons;
     procedure SetupDemographicsForm;
     procedure ShowDisabledButtonTexts;
-    procedure TEMPClose;  //delete later
 
   public
     procedure Loaded; override;
@@ -693,30 +692,6 @@ begin
 end;
 
 { Command Button events: }
-
-procedure TFrmPtSel.TEMPClose;     //kt delete later...
-var
-  CloseAction: TCloseAction;
-begin
-  if fsModal in FFormState then begin
-    DebugMsg('TEMPClose: setting modal result to mrCancel'); //kt //codex 9/9/26
-    ModalResult := mrCancel;
-  end else if CloseQuery then begin
-    DebugMsg('TEMPClose: in closeQuery'); //kt //codex 9/9/26
-    if FormStyle = fsMDIChild then
-      if biMinimize in BorderIcons then
-        CloseAction := caMinimize else
-        CloseAction := caNone
-    else
-      CloseAction := caHide;
-    DoClose(CloseAction);
-    if CloseAction <> caNone then
-      if Application.MainForm = Self then Application.Terminate
-      else if CloseAction = caHide then Hide
-      else if CloseAction = caMinimize then WindowState := wsMinimized
-      else Release;
-  end;
-end;
 
 procedure TfrmPtSel.cmdOKClick(Sender: TObject);
 { Checks for restrictions on the selected patient and sets up the Patient object. }

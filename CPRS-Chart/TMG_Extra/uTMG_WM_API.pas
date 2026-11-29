@@ -293,8 +293,6 @@ implementation
     Result := '(to be implemented)';
     if DataStr <> '' then Result := Result + '^' + DataStr;
 
-
-
     //---------------------------------
     //kt //codex original --> PopPriorRPCBrokerVResults(); //<--- Copy and use this block if handler depends on RPCBroker.
     //---------------------------------

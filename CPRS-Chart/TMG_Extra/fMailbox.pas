@@ -5,7 +5,7 @@ interface
 uses
   System.UITypes,
 
-  Windows, fPage, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,ORFn,OrNet,uCore,pngimage,
+  Windows, fPage, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,ORFn,OrNet,uCore,Vcl.Imaging.pngimage, //kt //codex 11/29/26
   Dialogs, StdCtrls, Printers, VA508AccessibilityManager, ExtCtrls, Buttons, OleCtrls, SHDocVw;
 
 type
@@ -359,12 +359,12 @@ procedure TfrmMailbox.RotatePNGFile(FileName: string;LabelName:TLabel) ;
        END;
     end;
 VAR BMPIm,BMPMod:TBitMap;
-    PNGIm:TPNGObject;  //Or maybe PNGImage?
+    PNGIm: TPngImage; //kt //codex 11/29/26
 begin
    // Create and load PNG image
    LabelName.Caption := 'Rotating: '+Filename;
    Application.ProcessMessages;
-   PNGIm:= TPNGObject.Create;
+   PNGIm := TPngImage.Create; //kt //codex 11/29/26
    PNGIm.LoadFromFile(FileName);
 
 

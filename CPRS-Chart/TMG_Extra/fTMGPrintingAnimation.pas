@@ -40,7 +40,7 @@ interface
 
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, ComCtrls, StdCtrls, ExtCtrls, pngimage, Buttons, jpeg;
+  Dialogs, ComCtrls, StdCtrls, ExtCtrls, Vcl.Imaging.pngimage, Buttons, jpeg; //kt //codex 11/29/26
 
 type
   TfrmTMGPrinting = class(TForm)

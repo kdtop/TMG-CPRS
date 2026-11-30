@@ -647,6 +647,8 @@ type
     FLoadingNotes: boolean;   //6/9/26 ELH added to limit user interruptions
     function SetClipText(szText:string):Boolean;
     procedure SaveCurrentNote(var Saved: Boolean; AltMode : boolean = false);           //kt moved from private to public.  //kt added AltMode Param 4/7/23
+    function CanReleaseEditedNote(const DFN: string; NoteIEN: Int64): Boolean; //kt //codex 11/29/26
+    function ReleaseEditedNote(const DFN: string; NoteIEN: Int64): Boolean; //kt //codex 11/29/26
     function InsertText(TextToInsert:string):string;                                    //kt
     procedure UpdateTreeView(DocList: TStringList; Tree: TORTreeView);                  //kt moved from private 5/15
     procedure ReloadNotes;                                                              //kt added 4/15
@@ -2121,6 +2123,63 @@ begin
   Saved := false; //kt added to have a defined value if EditingIndex < 0
   if not EditingNoteActive then exit; //kt
   SaveEditedNote(Saved, AltMode);
+end;
+
+function TfrmNotes.CanReleaseEditedNote(const DFN: string; NoteIEN: Int64): Boolean;
+//kt //codex added entire function 11/29/26
+begin
+  Result := Assigned(Patient) and (Patient.DFN = DFN) and (NoteIEN > 0)
+    and (ActiveEditIEN = NoteIEN) and not FLoadingNotes and not TMGLoadingForEdit
+    and not boolAutosaving and not NonModalEncounterDialogActive(False);
+end;
+
+function TfrmNotes.ReleaseEditedNote(const DFN: string; NoteIEN: Int64): Boolean;
+//kt //codex added entire function 11/29/26
+var
+  Saved: Boolean;
+  DocID: string;
+  UnlockReply: TStringList;
+  WasSelected: Boolean;
+begin
+  Result := False;
+  if not CanReleaseEditedNote(DFN, NoteIEN) then begin
+    Exit;
+  end;
+  // The normal save path can offer to delete an empty plain-text note.
+  if (FHTMLEditMode <> emHTML) and not ContainsVisibleChar(memNewNote.Text) then begin
+    MessageDlg('This note is empty. It will stay open for you to handle.',
+      mtInformation, [mbOK], 0);
+    Exit;
+  end;
+
+  DocID := NoteIDAt(EditingIndex);
+  SaveCurrentNote(Saved, True); // Keep the editor open until VistA confirms the unlock.
+  if not Saved or not CanReleaseEditedNote(DFN, NoteIEN) then begin
+    Exit;
+  end;
+
+  UnlockReply := TStringList.Create;
+  try
+    tCallV(UnlockReply, 'TIU UNLOCK RECORD', [NoteIEN], True);
+    if (UnlockReply.Count = 0) or (UnlockReply[0] <> '0') then begin
+      MessageDlg('The note was saved, but VistA did not confirm the unlock.',
+        mtWarning, [mbOK], 0);
+      Exit;
+    end;
+  finally
+    UnlockReply.Free;
+  end;
+
+  Changes.Remove(CH_DOC, DocID, False); // The unlock has already succeeded.
+  if Assigned(Patient) and (Patient.DFN = DFN) and (ActiveEditIEN = NoteIEN) then begin
+    FLastNoteID := DocID;
+    WasSelected := EditingNoteSelected;
+    EditingIndex := -1;
+    if WasSelected then begin
+      DisplaySelectedNote;
+    end;
+  end;
+  Result := True;
 end;
 
 function TfrmNotes.GetEditorHTMLText : string;

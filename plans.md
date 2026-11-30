@@ -1,106 +1,54 @@
 # Development plans
 
-## CPRS client messaging and queued background RPCs
+## CPRS client messaging
 
-### Goal and server baseline
+### Implemented and tested
 
-Allow CPRS instances to check in through a server RPC and receive messages. The
-motivating workflow is for CPRS in an exam room to ask the same user's office
-instance to release a note. Preserving unsaved work and confirming the lock has
-actually been released require separate design and verification; the initial
-client integration should only receive and display or otherwise expose test
-messages, without automatically closing a note or releasing a lock.
+CPRS checks in every 15 seconds on a dedicated timer using an IP address and
+process ID as its client ID. The heartbeat skips a tick when the broker is busy,
+the client is disconnected, or a modal dialog is open. The schedule timer runs
+independently. `rTMGMsg` calls `TMG CPRS MSG` through the guarded ORNet wrapper.
+`uTMGMsg` dispatches incoming messages.
 
-The user maintains `/opt/worldvista/EHR/p/TMGMSG02.m`, with RPC entry point
-`CPRSMSG` for `TMG CPRS MSG`. It uses `^XTMP("TMG CPRS MSG",...)` and supports
-`POST`, `LIST`, and `GET`; `TEST^TMGMSG02` provides an interactive direct-mode
-menu. Direct messages are removed when retrieved and broadcasts persist until
-expiration. The user accepts that a direct message can be lost if the RPC
-response fails. Reread the current routine and confirm it has been compiled
-before using it; do not assume the source or RPC registration is unchanged.
-Follow the server-edit and M-compilation constraints in HANDOFF.md.
+The VistA routine `TMGMSG02` provides `POST`, `LIST`, and `GET`. The board
+removes direct messages on retrieval and records broadcast retrieval once per
+client ID. A broadcast stays available to other clients until expiration,
+which removes the message and its delivery records together. The board records
+retrieval when building the response, so a lost response can lose delivery.
+The default message lifetime is 60 seconds and client status expires after
+120 seconds without a check-in.
 
-### Existing client behavior
+### Note closure requests
 
-- `TfrmFrame.timScheduleTimer` in `CPRS-Chart/fFrame.pas` calls
-  `GetCurrentPatientLoad` every second by default; the interval is configurable
-  as `Appt Timer Interval`. An initial synchronous load also occurs at startup.
-- `GetCurrentPatientLoad` in `CPRS-Chart/TMG_Extra/uTMGUtil.pas` skips its
-  `TMG CPRS GET PATIENT LOAD` call when `RPCBrokerBusy` is true, and otherwise
-  uses `tCallV` and updates the schedule progress bars.
-- `RPCBrokerBusy` in `CPRS-Lib/ORNet.pas` stays true from before wrapper
-  parameter and context setup through scalar or list reply capture and cleanup.
-  A nested wrapper call raises a broker error before changing the active
-  request. Callers that read the shared `RPCBrokerV.Results` after `CallV`
-  still do so after the flag is cleared.
-- Existing `CallRPCWhenIdle` uses the idle caller in `CPRS-Lib/ORFn.pas` but
-  its dispatch does not check the Broker busy flag or provide the desired RPC
-  result callback; do not assume it already supplies the needed protection.
-- Some code configures the shared Broker directly. The anticoagulation RPC unit
-  contains direct `RPCBrokerV.Call` calls. Image upload temporarily disables
-  the schedule timer around sensitive work. Audit these paths before deciding
-  where background calls can safely dispatch; the current busy flag alone does
-  not cover every possible shared-Broker critical section.
+```text
+NEED NOTE ACCESS:<DFN>,<TIUIEN>,<DUZ>,<USER NAME>
+RELEASED NOTE:<DFN>,<TIUIEN>
+```
 
-### Proposed implementation
+`TEST^TMGMSG02` can target a specific CPRS session or broadcast to `*` for
+30 seconds. It supplies the VistA user's DUZ and display name. The user confirmed
+plain-message delivery and direct and broadcast note closure from the server test.
 
-1. Add a main-thread queue for deferred RPC requests. A request contains the RPC
-   name, owned copies of parameters, and a completion callback receiving an
-   independent result list plus a clear success/error indication. Do not retain
-   an `array of const` or its potentially temporary pointers; copy supported
-   parameter types, including list parameters if needed. Preserve the existing
-   byte-oriented Broker payload behavior.
-2. Use a timer or posted message to attempt one queued request at a time. When
-   the Broker is busy or background calls are suspended, leave the request queued
-   and retry later. A separate dispatch guard prevents queue reentry. Keep Broker
-   use and callbacks on the UI thread: deferred execution is still a
-   synchronous network call and may block the UI while it runs.
-3. Establish safe Broker dispatch boundaries. Audit direct Broker use, context
-   changes, parameter setup, result consumption, message pumping, and existing
-   idle callbacks. Do not dispatch synchronously merely because the existing
-   busy flag was cleared: an outer caller may still need shared results. Add an
-   appropriate background-RPC suspension/guard for sensitive workflows, including
-   image upload, and verify nested calls cannot overwrite parameters or results.
-   Avoid assuming the current flag is a complete lock or converting all existing
-   foreground RPCs without a demonstrated need.
-4. Convert schedule refresh to enqueue the request and update the progress bars
-   in a callback. Preserve initial startup behavior and upload suspension. Permit
-   at most one queued or running schedule refresh so the one-second timer cannot
-   create an unbounded backlog. Guard against callbacks after their target is
-   destroyed.
-5. Add a heartbeat request to `TMG CPRS MSG`, using `GET`, and pass the returned
-   lines to a message handler. Permit at most one queued or running heartbeat.
-   Choose the interval and retry behavior with the server's current 120-second
-   stale-client threshold in mind; recheck the live routine. Start only after
-   login and RPC context are ready. Initially expose messages for testing; do
-   not implement remote note release until its behavior is explicitly designed.
-6. Investigate client identity. `DottedIPStr` in `CPRS-Lib/ORNet.pas` uses
-   hostname resolution and may choose an address from the wrong adapter. Verify
-   its behavior on the actual workstations and whether to use the Broker
-   connection's local address. The user initially prefers the LAN IP address;
-   discuss how to distinguish multiple CPRS instances on one workstation before
-   relying on IP alone. Authenticate and authorize future commands against the
-   logged-in server identity rather than trusting a supplied address alone.
-7. Define shutdown and failure handling: stop accepting and dispatching work
-   during shutdown, cancel or safely ignore callbacks whose owner is gone, clear
-   in-flight state even if callbacks or RPCs fail, and permit later retries.
-   Distinguish disconnected/failed calls from successful empty responses. Do not
-   let repeated failures or a long foreground RPC cause an unbounded queue.
+CPRS prompts only when both IDs match the note it is editing. The prompt shows
+the requester and a five-second countdown. **OK To Close** and countdown expiry
+start the save-and-unlock sequence. **Deny Close** or dismissing the dialog
+leaves the editor open. CPRS sends `RELEASED NOTE` directly to the requester
+after a successful save and unlock.
 
-### Verification
+### Remaining work
 
-- Queue both poll types behind a deliberately slow foreground RPC; verify no
-  shared Broker parameters or results are corrupted and queued work eventually
-  runs. Test repeated timer ticks and queue reentry.
-- Test image upload and other direct-Broker paths, including any calls that pump
-  Windows messages, without allowing the heartbeat to interfere.
-- Test server errors, disconnection/reconnection, callback exceptions, form
-  destruction and shutdown while work is pending, and schedule refresh startup.
-- After the server routine is compiled and the RPC is registered and accessible,
-  use `TEST^TMGMSG02` to send a message to the running CPRS. Check targeted and
-  broadcast messages, expiration, sender identity, and repeated broadcasts.
-- Build in the licensed Windows Delphi IDE and verify runtime behavior there.
-
+- Add the CPRS-side action for requesting access when a note is locked. Use a
+  direct request when the holding client ID is known and a 30-second broadcast
+  otherwise. Handle the release reply by checking the normal VistA note lock
+  before trying to edit again.
+- Bind the requesting user's identity to the authenticated VistA session before
+  relying on it for authorization. The generic POST currently transports the
+  caller's message text, including the DUZ and name fields.
+- Exercise two CPRS sessions under different users. Cover denial across another
+  heartbeat, a fresh request with identical fields, expiration, an unrelated
+  active note, and save or unlock failure. Check that polling resumes after a
+  dropped tick during a guarded RPC. Remaining direct broker paths are tracked
+  in [rpc-refactor-remaining.md](rpc-refactor-remaining.md).
 
 ## Remaining snapshot and pane verification
 

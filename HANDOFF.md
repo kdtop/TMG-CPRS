@@ -80,7 +80,7 @@ Important Git workflow:
 
 1. Before a new work session, run `git -c safe.directory=/mnt/WinPublic/vista/TMGCPRS_v30A_Delphi12 status --short`.
 2. Review the current modified/untracked files before assuming anything is accidental.
-3. When the user asks for a Git snapshot, review the current branch/upstream, stage intentional source/checkpoint changes, commit them locally, then push the active branch to GitHub. A requested snapshot explicitly means both the local commit and remote push; preserve `master` and use `delphi12` for this port.
+3. When the user asks for a Git snapshot, review the current branch/upstream and stage all tracked changes and unignored new files in the CPRS repository. Commit the full working tree snapshot locally, then push `delphi12` to GitHub. Preserve `master`.
 4. Expect normal future edits to show as `M`/modified until they are committed; do not assume a dirty tree means a bad state.
 5. Do not use `git reset --hard` or revert broad generated-file changes unless the user explicitly asks.
 6. For commits made outside a requested snapshot, do not assume they have been pushed; local commits remain local until `git push`.

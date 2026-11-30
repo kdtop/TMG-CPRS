@@ -373,6 +373,8 @@ uses
   fTMGServerSearch in 'TMG_Extra\fTMGServerSearch.pas' {frmTMGServerSearch},
   fSearchResults in 'TMG_Extra\fSearchResults.pas' {frmSrchResults},
   rTMGRPCs in 'TMG_Extra\rTMGRPCs.pas',
+  rTMGMsg in 'TMG_Extra\rTMGMsg.pas', //kt //codex 11/29/26
+  uTMGMsg in 'TMG_Extra\uTMGMsg.pas', //kt //codex 11/29/26
   PostU in 'TMG_Extra\PostU.pas' {PostForm},
   fProbEdt in 'fProbEdt.pas' {frmdlgProb},
   fProbLex in 'fProbLex.pas' {frmPLLex},

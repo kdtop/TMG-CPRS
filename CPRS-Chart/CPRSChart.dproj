@@ -1028,6 +1028,8 @@
             <Form>frmSrchResults</Form>
         </DCCReference>
         <DCCReference Include="TMG_Extra\rTMGRPCs.pas"/>
+        <DCCReference Include="TMG_Extra\rTMGMsg.pas"/>
+        <DCCReference Include="TMG_Extra\uTMGMsg.pas"/>
         <DCCReference Include="TMG_Extra\PostU.pas">
             <Form>PostForm</Form>
         </DCCReference>

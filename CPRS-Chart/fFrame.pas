@@ -221,6 +221,7 @@ type
     mnuLabText: TMenuItem;
     pnlSchedule: TKeyClickPanel;
     timSchedule: TTimer;
+    timMessageHeartbeat: TTimer; //kt //codex 11/29/26
     mnuAnticoagulationTool: TMenuItem;
     timCheckSequel: TTimer;
     lblLoadSequelPat: TLabel;
@@ -301,6 +302,7 @@ type
     procedure mnuAnticoagulationToolClick(Sender: TObject);
     procedure pnlScheduleClick(Sender: TObject);
     procedure timScheduleTimer(Sender: TObject);
+    procedure timMessageHeartbeatTimer(Sender: TObject); //kt //codex 11/29/26
     procedure mnuLabTextClick(Sender: TObject);
     procedure mnuTMGTempClick(Sender: TObject);
     procedure mnuChangeESClick(Sender: TObject);
@@ -694,6 +696,7 @@ uses
   fMessageDemo,     //tmg 9/20/22
   fTaskEvents,      //tmg 11/1/22
   fMailbox,         //kt
+  uTMGMsg,          //kt //codex 11/29/26
   fUploadImages,    //kt
   fEncounterFrame,  //kt 4/2/23
   fDashboard,     //TMG   4/19/24
@@ -811,6 +814,16 @@ procedure TfrmFrame.timScheduleTimer(Sender: TObject);
 begin
   inherited;
   GetCurrentPatientLoad(pnlSchedule);
+end;
+
+procedure TfrmFrame.timMessageHeartbeatTimer(Sender: TObject);
+//kt //codex added entire procedure 11/29/26
+begin
+  if FClosing or (csDestroying in ComponentState) or Application.Terminated
+    or DLLActive or COMObjectActive then begin
+    Exit;
+  end;
+  uTMGMsg.MessageHeartbeat;
 end;
 
 procedure TfrmFrame.timUpdateNoPatTimer(Sender: TObject);
@@ -1983,6 +1996,7 @@ begin
   //Application.OnMessage := AppMessage;
   //self.OnResize := FormResize;  //kt 11/26/22  <-- is this needed??
   //kt end mod ------------------- /
+  timMessageHeartbeat.Enabled := not FClosing; //kt //codex 11/29/26
 end;
 
 procedure TfrmFrame.PanelWindowProc(var Msg: TMessage);        //kt   4/16/14
@@ -2455,6 +2469,9 @@ end;
 
 procedure TfrmFrame.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
+  if Assigned(timMessageHeartbeat) then begin //kt //codex 11/29/26
+    timMessageHeartbeat.Enabled := False; //kt //codex 11/29/26
+  end; //kt //codex 11/29/26
   if bTimerOn then btnTimerResetClick(nil);  //tmg   11/2/20
   FClosing := TRUE;
   SetFormMonitoring(false);

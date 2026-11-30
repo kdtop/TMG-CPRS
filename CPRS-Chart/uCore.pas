@@ -306,7 +306,7 @@ type
     function Exist(ItemType: Integer; const AnID: string): Boolean;
     function ExistForOrder(const AnID: string): Boolean;
     function Locate(ItemType: Integer; const AnID: string): TChangeItem;
-    procedure Remove(ItemType: Integer; const AnID: string);
+    procedure Remove(ItemType: Integer; const AnID: string; ReleaseLock: Boolean = True); //kt //codex 11/29/26
     procedure ReplaceID(ItemType: Integer; const OldID, NewID: string);
     procedure ReplaceSignState(ItemType: Integer; const AnID: string; NewState: Integer);
     procedure ReplaceText(ItemType: Integer; const AnID, NewText: string);
@@ -1585,7 +1585,7 @@ begin
     end;
 end;
 
-procedure TChanges.Remove(ItemType: Integer; const AnID: string);
+procedure TChanges.Remove(ItemType: Integer; const AnID: string; ReleaseLock: Boolean); //kt //codex 11/29/26
 { remove a change item from the appropriate list of changes (depending on type)
   this doesn't check groupnames, may leave a groupname without any associated items }
 var
@@ -1624,6 +1624,9 @@ begin
         OrderGrp.Delete(i);
     end;
   end;
+  if not ReleaseLock then begin //kt //codex 11/29/26
+    Exit; //kt //codex 11/29/26
+  end; //kt //codex 11/29/26
   if ItemType = CH_ORD then UnlockOrder(AnID);
   if ItemType = CH_DOC then UnlockDocument(StrToIntDef(AnID, 0));
   if ItemType = CH_CON then UnlockDocument(StrToIntDef(AnID, 0));

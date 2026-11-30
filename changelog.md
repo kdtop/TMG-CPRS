@@ -2,6 +2,13 @@
 
 Dated status updates, milestones, compile history, and local checkpoints belong here. Keep [HANDOFF.md](HANDOFF.md) focused on current context and standing instructions. Add new dated entries above the archived history.
 
+## 2026-11-29 — CPRS messaging and remote note release
+
+- Added a dedicated 15-second messaging heartbeat, guarded RPC wrapper, and message dispatcher. The heartbeat skips busy broker ticks independently of the schedule timer.
+- Added direct and broadcast note-closure requests with a five-second countdown. CPRS matches the patient and note in edit mode and replies to the requester after saving and unlocking.
+- Added the VistA `TMGMSG02` message board and `TEST^TMGMSG02` note-request option. Test broadcasts expire after 30 seconds and are delivered once per client ID.
+- The user confirmed that a plain message appeared once and that direct and broadcast note closure worked from the server test. The CPRS-side request action and automatic handling of the release reply are pending.
+
 ## 2026-11-29 — Complete the move to guarded ORNet RPC functions
 
 - Routed `CallV`, `sCallV`, and both `tCallV` overloads through `RunRPC` for shared parameter setup and execution. Preserved shared and direct reply behavior and restore the cursor when a call raises.

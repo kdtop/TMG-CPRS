@@ -539,9 +539,12 @@ type
     procedure InsertAddendum;
     procedure InsertNewNote(IsIDChild: boolean; AnIDParent: integer);
     function LacksRequiredForCreate: Boolean;
-    procedure LoadForEdit;
+    //kt //codex original --> procedure LoadForEdit;
+    function LoadForEdit(OfferTakeover: Boolean): Boolean; //kt //codex 11/30/26
     function LockConsultRequest(AConsult: Integer): Boolean;
-    function LockConsultRequestAndNote(AnIEN: Int64): Boolean;
+    function LockConsultRequestAndNote(AnIEN: Int64; OfferTakeover: Boolean = False): Boolean; //kt //codex 11/30/26
+    function TryLockConsultRequestAndNote(AnIEN: Int64; out LockMsg: string; //kt //codex 11/30/26
+      out LockedByAnotherSession: Boolean): Boolean; //kt //codex 11/30/26
     procedure RemovePCEFromChanges(IEN: Int64; AVisitStr: string = '');
     procedure SaveEditedNote(var Saved: Boolean; AltMode : boolean = false);  //kt added AltMode param  4/7/23
     procedure SetEditingIndex(const Value: Integer);
@@ -753,7 +756,7 @@ uses fFrame, fVisit, fEncnt, rCore, uCore, fNoteBA, fNoteBD, fSignItem, fEncount
      MDMHelper,       //kt 12/21/20
      fMultiTIUSign,    //6/5/26
 //kt //codex original -->      VAUtils;
-     VAUtils, uHTMLNoteAnalysis, System.JSON; //kt //codex 11/3/26
+     VAUtils, uHTMLNoteAnalysis, System.JSON, uTMGMsg; //kt //codex 11/30/26
 
 const
 
@@ -1355,12 +1358,51 @@ begin
   if not Result then FOrderID := '';
 end;
 
-function TfrmNotes.LockConsultRequestAndNote(AnIEN: Int64): Boolean;
+function TfrmNotes.LockConsultRequestAndNote(AnIEN: Int64; OfferTakeover: Boolean): Boolean;
+//kt //codex 11/30/26 -- begin mod --
 { returns true if note and associated request successfully locked }
 var
-  AConsult: Integer;
-  LockMsg, x: string;
+  LockMsg, DFN: string;
+  LockedByAnotherSession: Boolean;
+  ActionSts: TActionRec;
 begin
+  Result := TryLockConsultRequestAndNote(AnIEN, LockMsg, LockedByAnotherSession);
+  if Result or (LockMsg = '') then begin
+    Exit;
+  end;
+  if not OfferTakeover or not LockedByAnotherSession then begin
+    InfoBox(LockMsg, TC_NO_LOCK, MB_OK);
+    Exit;
+  end;
+
+  DFN := Patient.DFN;
+  if not RequestNoteAccess(DFN, AnIEN, LockMsg) then begin
+    Exit;
+  end;
+  ActOnDocument(ActionSts, AnIEN, 'EDIT RECORD');
+  if not NoteAccessContextValid(DFN, AnIEN) then begin
+    Exit;
+  end;
+  if not ActionSts.Success then begin
+    InfoBox(ActionSts.Reason, TX_IN_AUTH, MB_OK);
+    Exit;
+  end;
+
+  Result := TryLockConsultRequestAndNote(AnIEN, LockMsg, LockedByAnotherSession);
+  if not Result and (LockMsg <> '') then begin
+    InfoBox(LockMsg, TC_NO_LOCK, MB_OK);
+  end;
+end; //kt //codex 11/30/26 -- end mod --
+
+function TfrmNotes.TryLockConsultRequestAndNote(AnIEN: Int64; out LockMsg: string;
+  out LockedByAnotherSession: Boolean): Boolean;
+//kt //codex added entire function 11/30/26
+var
+  AConsult: Integer;
+  x: string;
+begin
+  LockMsg := '';
+  LockedByAnotherSession := False;
   Result := True;
   AConsult := 0;
   if frmConsults.ActiveEditOf(AnIEN) then begin
@@ -1368,7 +1410,9 @@ begin
     Result := False;
     Exit;
   end;
-  if Changes.Exist(CH_DOC, IntToStr(AnIEN)) then Exit;  // already locked
+  if Changes.Exist(CH_DOC, IntToStr(AnIEN)) then begin
+    Exit;  // already locked
+  end;
   // try to lock the consult request first, if there is one
   if IsConsultTitle(TitleForNote(AnIEN)) then begin
     //original -->     x := GetPackageRefForNote(lstNotes.ItemIEN);
@@ -1376,17 +1420,17 @@ begin
     AConsult := PieceAsIntDef(x, ';', 1, 0); //kt //codex 8/18/26
     Result := LockConsultRequest(AConsult);
   end;
-  // now try to lock the note
-  if Result then begin
-    LockDocument(AnIEN, LockMsg);
-    if LockMsg <> '' then begin
-      Result := False;
-      // if can't lock the note, unlock the consult request that was just locked
-      if AConsult > 0 then begin
-        UnlockOrderIfAble(FOrderID);
-        FOrderID := '';
-      end;
-      InfoBox(LockMsg, TC_NO_LOCK, MB_OK);
+  if not Result then begin
+    Exit;
+  end;
+  Result := False;
+  try
+    LockDocument(AnIEN, LockMsg, LockedByAnotherSession);
+    Result := LockMsg = '';
+  finally
+    if not Result and (AConsult > 0) then begin
+      UnlockOrderIfAble(FOrderID);
+      FOrderID := '';
     end;
   end;
 end;
@@ -1923,7 +1967,8 @@ begin
   if not HaveRequired then ClearEditControls;
 end;
 
-procedure TfrmNotes.LoadForEdit;
+//kt //codex original --> procedure TfrmNotes.LoadForEdit;
+function TfrmNotes.LoadForEdit(OfferTakeover: Boolean): Boolean; //kt //codex 11/30/26
 { retrieves an existing note and places the data in the fields of pnlWrite }
 var
   tmpNode: TTreeNode;
@@ -1935,6 +1980,7 @@ var
   RestoreHTMLPosition, RestoreTextPosition: Boolean; //kt //codex 11/21/26
   CaretPoint: TPoint; //kt //codex 11/21/26
 begin
+  Result := False; //kt //codex 11/30/26
   SavedViewScroll := 0; //kt //codex 11/21/26
   SavedViewLine := 0; //kt //codex 11/21/26
   RestoreHTMLPosition := (vmView in FViewMode) and (vmHTML in FViewMode) and Assigned(HtmlViewer.DOC) and Assigned(HtmlViewer.DOC.body); //kt //codex 11/21/26
@@ -1949,7 +1995,9 @@ begin
   SelectedNoteIDStr := SelectedNoteID;
   SelectedNoteText := SelectedNoteRecord;
   //original -->   if not LockConsultRequestAndNote(lstNotes.ItemIEN) then Exit;
-  if not LockConsultRequestAndNote(SelectedNoteIENVal) then Exit;
+  if not LockConsultRequestAndNote(SelectedNoteIENVal, OfferTakeover) then begin //kt //codex 11/30/26
+    Exit; //kt //codex 11/30/26
+  end; //kt //codex 11/30/26
   TMGLoadingForEdit := true;  //kt added 11/15  Signal used in tvNotesDblClick()
   EditingIndex := SelectedNoteIndex;
   //original -->   GetNoteForEdit(FEditNote, lstNotes.ItemIEN);  //kt moved. Was right below Changes.Add() before.
@@ -2029,6 +2077,7 @@ begin
     end; //kt //codex 11/21/26
   end; //kt //codex 11/21/26
   TMGLoadingForEdit := false;
+  Result := True; //kt //codex 11/30/26
 end;
 
 procedure TfrmNotes.SaveEditedNote(var Saved: Boolean; AltMode : boolean = false);
@@ -4554,14 +4603,18 @@ end;
 
 procedure TfrmNotes.mnuActEditClick(Sender: TObject);
 { load the selected progress note for editing }
+const //kt //codex 11/30/26
+  EditLockConflict = 'Another session is editing this entry.'; //kt //codex 11/30/26
 var
   ActionSts: TActionRec;
-  ANoteID: string;
+  ANoteID, DFN: string; //kt //codex 11/30/26
   ChangingSaved : boolean;  //kt
+  OfferTakeover: Boolean; //kt //codex 11/30/26
   SelectedNoteIENVal: Int64;
 begin
   inherited;
   if EditingNoteSelected then Exit;  //kt
+  DFN := Patient.DFN; //kt //codex 11/30/26
   SelectedNoteIENVal := SelectedNoteIEN;
   ANoteID := SelectedNoteID;
   if not StartNewEdit(NT_ACT_EDIT_NOTE) then Exit;
@@ -4571,11 +4624,25 @@ begin
   with tvNotes do Selected := FindPieceNode(ANoteID, 1, U, nil); //kt //codex 9/8/26
   uChanging := ChangingSaved; //kt
   ActOnDocument(ActionSts, SelectedNoteIENVal, 'EDIT RECORD');
+  OfferTakeover := ActionSts.Success; //kt //codex 11/30/26 -- begin mod --
+  // TIU AUTHORIZATION probes the note lock before it evaluates edit permissions.
+  if not ActionSts.Success and SameText(Trim(ActionSts.Reason), EditLockConflict) then begin
+    if not RequestNoteAccess(DFN, SelectedNoteIENVal, ActionSts.Reason) then begin
+      Exit;
+    end;
+    ActOnDocument(ActionSts, SelectedNoteIENVal, 'EDIT RECORD');
+    if not NoteAccessContextValid(DFN, SelectedNoteIENVal) then begin
+      Exit;
+    end;
+  end; //kt //codex 11/30/26 -- end mod --
   if not ActionSts.Success then begin
     InfoBox(ActionSts.Reason, TX_IN_AUTH, MB_OK);
     Exit;
   end;
-  LoadForEdit;
+  //kt //codex original --> LoadForEdit;
+  if not LoadForEdit(OfferTakeover) then begin //kt //codex 11/30/26
+    Exit; //kt //codex 11/30/26
+  end; //kt //codex 11/30/26
   if AutoOpenTOC=True then begin
     btnOpenTOCClick(Sender);
   end;

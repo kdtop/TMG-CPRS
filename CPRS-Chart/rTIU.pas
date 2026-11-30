@@ -95,7 +95,8 @@ procedure GetCurrentSigners(IEN: Integer; Dest: TStrings); //kt //codex 11/27/26
 function TitleForNote(IEN: Int64): Integer;
 function GetConsultIENforNote(NoteIEN: integer): Integer;
 function GetPackageRefForNote(NoteIEN: integer): string;
-procedure LockDocument(IEN: Int64; var AnErrMsg: string);
+procedure LockDocument(IEN: Int64; var AnErrMsg: string); overload; //kt //codex 11/30/26
+procedure LockDocument(IEN: Int64; var AnErrMsg: string; out LockedByAnotherSession: Boolean); overload; //kt //codex 11/30/26
 procedure UnlockDocument(IEN: Int64);
 function LastSaveClean(IEN: Int64): Boolean;
 function NoteHasText(NoteIEN: integer): boolean;
@@ -901,10 +902,30 @@ end;
 
 procedure LockDocument(IEN: Int64; var AnErrMsg: string);
 var
-  x: string;
+  //kt //codex original --> x: string;
+  LockedByAnotherSession: Boolean; //kt //codex 11/30/26
 begin
-  x := sCallV('TIU LOCK RECORD', [IEN]);
-  if CharAt(x, 1) = '0' then AnErrMsg := '' else AnErrMsg := Piece(x, U, 2);
+  //kt //codex original --> x := sCallV('TIU LOCK RECORD', [IEN]);
+  //kt //codex original --> if CharAt(x, 1) = '0' then AnErrMsg := '' else AnErrMsg := Piece(x, U, 2);
+  LockDocument(IEN, AnErrMsg, LockedByAnotherSession); //kt //codex 11/30/26
+end;
+
+procedure LockDocument(IEN: Int64; var AnErrMsg: string; out LockedByAnotherSession: Boolean);
+//kt //codex added entire procedure 11/30/26
+var
+  Reply, Status: string;
+begin
+  Reply := sCallV('TIU LOCK RECORD', [IEN]);
+  Status := Piece(Reply, U, 1);
+  LockedByAnotherSession := Status = '1';
+  AnErrMsg := '';
+  if Status = '0' then begin
+    Exit;
+  end;
+  AnErrMsg := Trim(Piece(Reply, U, 2));
+  if AnErrMsg = '' then begin
+    AnErrMsg := 'VistA did not confirm the note lock.';
+  end;
 end;
 
 procedure UnlockDocument(IEN: Int64);

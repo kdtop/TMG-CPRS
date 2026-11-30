@@ -1517,7 +1517,7 @@ inherited frmSplash: TfrmSplash
         Top = 6
         Width = 104
         Height = 13
-        Caption = 'Delphi12 CPRS v0.10'
+        Caption = 'Delphi12 CPRS v0.12'
       end
       object lblCopyright: TStaticText
         Left = 160

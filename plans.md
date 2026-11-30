@@ -35,20 +35,29 @@ start the save-and-unlock sequence. **Deny Close** or dismissing the dialog
 leaves the editor open. CPRS sends `RELEASED NOTE` directly to the requester
 after a successful save and unlock.
 
+### Note takeover from CPRS
+
+When the edit authorization check or note lock reports another session, Notes
+offers to request takeover. CPRS broadcasts `NEED NOTE ACCESS` for 30 seconds
+because the lock response does not identify the holding session. The progress
+dialog polls for a matching direct `RELEASED NOTE` reply for up to 45 seconds.
+After the reply, CPRS rechecks edit permission and acquires the standard VistA
+note lock before opening the editor. **Stop Waiting** closes the dialog. A
+request already on the board expires on its original schedule.
+
+The user confirmed that the complete takeover flow worked across two desktops
+using Kevin's and Dee's CPRS sessions.
+
 ### Remaining work
 
-- Add the CPRS-side action for requesting access when a note is locked. Use a
-  direct request when the holding client ID is known and a 30-second broadcast
-  otherwise. Handle the release reply by checking the normal VistA note lock
-  before trying to edit again.
 - Bind the requesting user's identity to the authenticated VistA session before
   relying on it for authorization. The generic POST currently transports the
   caller's message text, including the DUZ and name fields.
-- Exercise two CPRS sessions under different users. Cover denial across another
-  heartbeat, a fresh request with identical fields, expiration, an unrelated
-  active note, and save or unlock failure. Check that polling resumes after a
-  dropped tick during a guarded RPC. Remaining direct broker paths are tracked
-  in [rpc-refactor-remaining.md](rpc-refactor-remaining.md).
+- Verify denial across another heartbeat, a fresh request with identical
+  fields, stopping the wait, expiration, an unrelated active note, and save or
+  unlock failure. Check that polling resumes after a dropped tick during a
+  guarded RPC. Remaining direct broker paths are tracked in
+  [rpc-refactor-remaining.md](rpc-refactor-remaining.md).
 
 ## Remaining snapshot and pane verification
 

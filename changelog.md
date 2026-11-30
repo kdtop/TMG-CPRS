@@ -2,12 +2,18 @@
 
 Dated status updates, milestones, compile history, and local checkpoints belong here. Keep [HANDOFF.md](HANDOFF.md) focused on current context and standing instructions. Add new dated entries above the archived history.
 
+## 2026-11-30 — Request a locked note from another CPRS session
+
+- Notes offers to request takeover when either the edit authorization check or the document lock attempt reports that another session holds the lock.
+- The requesting session broadcasts `NEED NOTE ACCESS` for 30 seconds and polls for a matching `RELEASED NOTE` reply in a progress dialog with a 45-second wait. CPRS rechecks edit permission and acquires the standard VistA lock before opening the editor.
+- The user confirmed end-to-end takeover across two desktops using Kevin's and Dee's CPRS sessions after a successful Delphi build.
+
 ## 2026-11-29 — CPRS messaging and remote note release
 
 - Added a dedicated 15-second messaging heartbeat, guarded RPC wrapper, and message dispatcher. The heartbeat skips busy broker ticks independently of the schedule timer.
 - Added direct and broadcast note-closure requests with a five-second countdown. CPRS matches the patient and note in edit mode and replies to the requester after saving and unlocking.
 - Added the VistA `TMGMSG02` message board and `TEST^TMGMSG02` note-request option. Test broadcasts expire after 30 seconds and are delivered once per client ID.
-- The user confirmed that a plain message appeared once and that direct and broadcast note closure worked from the server test. The CPRS-side request action and automatic handling of the release reply are pending.
+- The user confirmed that a plain message appeared once and that direct and broadcast note closure worked from the server test.
 
 ## 2026-11-29 — Complete the move to guarded ORNet RPC functions
 

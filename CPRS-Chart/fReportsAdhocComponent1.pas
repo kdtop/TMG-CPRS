@@ -812,7 +812,8 @@ begin
           sComponents.Strings[i] := s;
         end;
     end;
-  QuickCopy(sComponents,Dest);
+  //kt //codex original --> QuickCopy(sComponents,Dest);
+  FastAssign(sComponents, Dest); //kt //codex 12/1/26
   sComponents.Free;
 end;
 

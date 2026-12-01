@@ -473,7 +473,8 @@ begin
     tCallV(TmpList, 'TIU REMINDER DIALOGS', []);
     SortByPiece(TmpList, U, 2);
     MixedCaseList(TmpList);
-    QuickCopy(TmpList, Dest);
+    //kt //codex QuickCopy(TmpList, Dest);
+    FastAssign(TmpList, Dest); //kt //codex 12/1/26
   finally
     TmpList.Free;
   end;

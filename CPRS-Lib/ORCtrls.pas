@@ -1529,6 +1529,7 @@ end;
 
 constructor TORStrings.Create(PlainText: TStrings; Translator: TTranslator);
 begin
+  inherited Create; //kt //codex 12/1/26
   MList := TStringList.Create;
   FPlainText := PlainText;
   FTranslator := Translator;

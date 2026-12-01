@@ -1217,19 +1217,22 @@ begin
 end; //kt //codex 11/27/26 -- end mod --
 
 procedure HSComponentFiles(Dest: TStrings; aComponent: String);
-var //kt //codex 11/27/26
-  BrokerResults: TStringList; //kt //codex 11/27/26
-begin
+//kt //codex 12/1/26 -- prior code below --
+//kt //codex original --> var //kt //codex 11/27/26
+//kt //codex original -->   BrokerResults: TStringList; //kt //codex 11/27/26
+//kt //codex original --> begin
   //kt //codex original --> CallV('ORWRP2 HS COMP FILES', [aComponent]);
   //kt //codex original --> QuickCopy(RPCBrokerV.Results,Dest);
-  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
-  try
-    tCallV(BrokerResults, 'ORWRP2 HS COMP FILES', [aComponent]);
-    QuickCopy(BrokerResults,Dest);
-  finally
-    BrokerResults.Free;
-  end; //kt //codex 11/27/26 -- end mod --
-end;
+//kt //codex original -->   BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+//kt //codex original -->   try
+//kt //codex original -->     tCallV(BrokerResults, 'ORWRP2 HS COMP FILES', [aComponent]);
+//kt //codex original -->     QuickCopy(BrokerResults,Dest);
+//kt //codex original -->   finally
+//kt //codex original -->     BrokerResults.Free;
+//kt //codex original -->   end; //kt //codex 11/27/26 -- end mod --
+begin //kt //codex 12/1/26 -- begin mod --
+  tCallV(Dest, 'ORWRP2 HS COMP FILES', [aComponent]);
+end; //kt //codex 12/1/26 -- end mod --
 
 procedure HSSubItems(Dest: TStrings; aItem: String);
 var //kt //codex 11/27/26
@@ -1242,7 +1245,8 @@ begin
   try
     tCallV(BrokerResults, 'ORWRP2 HS SUBITEMS', [aItem]);
     MixedCaseList(BrokerResults);
-    QuickCopy(BrokerResults,Dest);
+    //kt //codex original --> QuickCopy(BrokerResults,Dest);
+    FastAssign(BrokerResults, Dest); //kt //codex 12/1/26
   finally
     BrokerResults.Free;
   end; //kt //codex 11/27/26 -- end mod --
@@ -1264,49 +1268,58 @@ begin
 end;
 
 procedure HSComponents(Dest: TStrings);
-var //kt //codex 11/27/26
-  BrokerResults: TStringList; //kt //codex 11/27/26
-begin
+//kt //codex 12/1/26 -- prior code below --
+//kt //codex original --> var //kt //codex 11/27/26
+//kt //codex original -->   BrokerResults: TStringList; //kt //codex 11/27/26
+//kt //codex original --> begin
   //kt //codex original --> CallV('ORWRP2 HS COMPONENTS', [nil]);
   //kt //codex original --> QuickCopy(RPCBrokerV.Results,Dest);
-  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
-  try
-    tCallV(BrokerResults, 'ORWRP2 HS COMPONENTS', [nil]);
-    QuickCopy(BrokerResults,Dest);
-  finally
-    BrokerResults.Free;
-  end; //kt //codex 11/27/26 -- end mod --
-end;
+//kt //codex original -->   BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+//kt //codex original -->   try
+//kt //codex original -->     tCallV(BrokerResults, 'ORWRP2 HS COMPONENTS', [nil]);
+//kt //codex original -->     QuickCopy(BrokerResults,Dest);
+//kt //codex original -->   finally
+//kt //codex original -->     BrokerResults.Free;
+//kt //codex original -->   end; //kt //codex 11/27/26 -- end mod --
+begin //kt //codex 12/1/26 -- begin mod --
+  tCallV(Dest, 'ORWRP2 HS COMPONENTS', [nil]);
+end; //kt //codex 12/1/26 -- end mod --
 
 procedure HSABVComponents(Dest: TStrings);
-var //kt //codex 11/27/26
-  BrokerResults: TStringList; //kt //codex 11/27/26
-begin
+//kt //codex 12/1/26 -- prior code below --
+//kt //codex original --> var //kt //codex 11/27/26
+//kt //codex original -->   BrokerResults: TStringList; //kt //codex 11/27/26
+//kt //codex original --> begin
   //kt //codex original --> CallV('ORWRP2 COMPABV', [nil]);
   //kt //codex original --> QuickCopy(RPCBrokerV.Results,Dest);
-  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
-  try
-    tCallV(BrokerResults, 'ORWRP2 COMPABV', [nil]);
-    QuickCopy(BrokerResults,Dest);
-  finally
-    BrokerResults.Free;
-  end; //kt //codex 11/27/26 -- end mod --
-end;
+//kt //codex original -->   BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+//kt //codex original -->   try
+//kt //codex original -->     tCallV(BrokerResults, 'ORWRP2 COMPABV', [nil]);
+//kt //codex original -->     QuickCopy(BrokerResults,Dest);
+//kt //codex original -->   finally
+//kt //codex original -->     BrokerResults.Free;
+//kt //codex original -->   end; //kt //codex 11/27/26 -- end mod --
+begin //kt //codex 12/1/26 -- begin mod --
+  tCallV(Dest, 'ORWRP2 COMPABV', [nil]);
+end; //kt //codex 12/1/26 -- end mod --
 
 procedure HSDispComponents(Dest: TStrings);
-var //kt //codex 11/27/26
-  BrokerResults: TStringList; //kt //codex 11/27/26
-begin
+//kt //codex 12/1/26 -- prior code below --
+//kt //codex original --> var //kt //codex 11/27/26
+//kt //codex original -->   BrokerResults: TStringList; //kt //codex 11/27/26
+//kt //codex original --> begin
   //kt //codex original --> CallV('ORWRP2 COMPDISP', [nil]);
   //kt //codex original --> QuickCopy(RPCBrokerV.Results,Dest);
-  BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
-  try
-    tCallV(BrokerResults, 'ORWRP2 COMPDISP', [nil]);
-    QuickCopy(BrokerResults,Dest);
-  finally
-    BrokerResults.Free;
-  end; //kt //codex 11/27/26 -- end mod --
-end;
+//kt //codex original -->   BrokerResults := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
+//kt //codex original -->   try
+//kt //codex original -->     tCallV(BrokerResults, 'ORWRP2 COMPDISP', [nil]);
+//kt //codex original -->     QuickCopy(BrokerResults,Dest);
+//kt //codex original -->   finally
+//kt //codex original -->     BrokerResults.Free;
+//kt //codex original -->   end; //kt //codex 11/27/26 -- end mod --
+begin //kt //codex 12/1/26 -- begin mod --
+  tCallV(Dest, 'ORWRP2 COMPDISP', [nil]);
+end; //kt //codex 12/1/26 -- end mod --
 
 procedure HSComponentSubs(Dest: TStrings; aItem: String);
 var //kt //codex 11/27/26
@@ -1319,7 +1332,8 @@ begin
   try
     tCallV(BrokerResults, 'ORWRP2 HS COMPONENT SUBS',[aItem]);
     MixedCaseList(BrokerResults);
-    QuickCopy(BrokerResults,Dest);
+    //kt //codex original --> QuickCopy(BrokerResults,Dest);
+    FastAssign(BrokerResults, Dest); //kt //codex 12/1/26
   finally
     BrokerResults.Free;
   end; //kt //codex 11/27/26 -- end mod --

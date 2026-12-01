@@ -2,6 +2,13 @@
 
 Dated status updates, milestones, compile history, and local checkpoints belong here. Keep [HANDOFF.md](HANDOFF.md) focused on current context and standing instructions. Add new dated entries above the archived history.
 
+## 2026-12-01 — Fix the Template Editor reminder-dialog crash
+
+- Added `inherited Create` to `TORStrings.Create` so Delphi initializes `FDefaultEncoding`. The missing initialization caused `QuickCopy` to call `Encoding.GetString` with a nil encoding when loading reminder dialogs into the combo box.
+- The user confirmed in the Windows Delphi debugger that `FDefaultEncoding` was initialized and the original `QuickCopy` path completed without an access violation. The reminder-dialog loader now uses `FastAssign` for the sorted and formatted list.
+- Routed four Health Summary lookup routines directly through `tCallV`. Two subitem lookups now use `FastAssign` after applying mixed case, and the ad hoc component picker uses `FastAssign` to populate its combo box.
+- Updated the splash screen version to Delphi12 CPRS v0.13.
+
 ## 2026-11-30 — Request a locked note from another CPRS session
 
 - Notes offers to request takeover when either the edit authorization check or the document lock attempt reports that another session holds the lock.

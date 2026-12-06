@@ -7,7 +7,7 @@ Dated status updates, milestones, compile history, and local checkpoints belong 
 - Fixed partial reminder dates in note text by replacing the UTF-8 en dash with an ASCII hyphen for both year-only and month-and-year dates.
 - Lightened the reminder dialog background to `clWhiteSmoke` and made its owner-drawn checkboxes fill their full client area with their background color. The user confirmed the checkbox background fix.
 - Preserved the Notes tree width by removing the editor resize handler's assignment to the tree pane width. The user confirmed the width now survives a restart. Added a Sign Note button to the edit toolbar, moved Delete Note to the far left, and narrowed the font-name dropdown from 145 to 109 pixels.
-- Replaced the splash JPEG with a transparent PNG embedded in the form so the panel background shows through. The user confirmed the splash displays as intended.
+- Replaced the splash JPEG with a transparent PNG embedded in the form so the panel background shows through. The user confirmed the splash displays as intended. Updated the splash version to Delphi12 CPRS v0.15.
 - Batched redraws during page switches. Labs now loads its default report once on normal first display and queues redraws during report layout changes. The user reported less flicker. The native Most Recent grid now skips the unnecessary blank-page navigation when leaving an HTML report. Retest that transition and measure VistA round trips if the remaining delay persists.
 - Reviewed complex reminder-dialog startup and redraw. Further performance work is deferred. The review identified serial TIU calls, repeated scans of dialog records, and full control rebuilds after checkbox or width changes.
 

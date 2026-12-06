@@ -1963,7 +1963,37 @@ begin
 end;
 
 procedure TfrmDrawers.RemindersChanged(Sender: TObject);
+
+//kt //codex 12/6/26 -- begin mod --
+  function UpdateReminderBold(Reminder: TReminder): Boolean;
+  //kt //codex added entire function 12/6/26
+  var
+    Node: TORTreeNode;
+    NodeID: string;
+    ShouldBold: Boolean;
+  begin
+    NodeID := RemCode + Reminder.IEN;
+    Node := tvReminders.FindPieceNode(NodeID, 1);
+    Result := Assigned(Node);
+    if not Result then begin
+      Exit;
+    end;
+    ShouldBold := Reminder.Processing;
+    while Assigned(Node) do begin
+      if Node.Bold <> ShouldBold then begin
+        Node.Bold := ShouldBold;
+      end;
+      Node := tvReminders.FindPieceNode(NodeID, 1, #0, Node);
+    end;
+  end;
+//kt //codex 12/6/26 -- end mod --
+
 begin
+  //kt //codex 12/6/26 -- begin mod --
+  if (Sender is TReminder) and UpdateReminderBold(TReminder(Sender)) then begin
+    Exit;
+  end;
+  //kt //codex 12/6/26 -- end mod --
   inc(FHoldResize);
   try
     if(EnableDrawer(odReminders, (GetReminderStatus <> rsNone))) then

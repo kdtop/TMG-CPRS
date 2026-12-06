@@ -355,11 +355,12 @@ end;
 
 function FMNow: TFMDateTime;
 { return the current date/time in Fileman format }
-var
-  x: string;
+//kt //codex original --> var
+//kt //codex original -->   x: string;
 begin
-  x := sCallV('ORWU DT', ['NOW']);
-  Result := StrToFloatDef(x, 0.0);
+  //kt //codex original -->   x := sCallV('ORWU DT', ['NOW']);
+  //kt //codex original -->   Result := StrToFloatDef(x, 0.0);
+  Result := BrokerFMNow; //kt //codex 12/6/26
 end;
 
 function MakeRelativeDateTime(FMDateTime: TFMDateTime): string;
@@ -386,6 +387,11 @@ function StrToFMDateTime(const AString: string): TFMDateTime;
 var
   x: string;
 begin
+  //kt //codex 12/6/26 -- begin mod --
+  if BrokerConnected and SameText(Trim(AString), 'NOW') then begin
+    Exit(BrokerFMNow);
+  end;
+  //kt //codex 12/6/26 -- end mod --
   x := sCallV('ORWU DT', [AString]);
   Result := StrToFloat(x);
 end;

@@ -36,11 +36,14 @@ var
   MessageDemo:TfrmMessageDemo;
 begin
   MessageDemo := TfrmMessageDemo.create(nil);
-  MessageDemo.Memo1.Lines.Clear;
-  MessageDemo.Memo1.Lines.Add(InitialMsg);
-  MessageDemo.LoadUsers;
-  MessageDemo.ShowModal;
-  MessageDemo.free;
+  try //kt //codex 12/5/26
+    MessageDemo.Memo1.Lines.Clear; //kt //codex 12/5/26
+    MessageDemo.Memo1.Lines.Add(InitialMsg); //kt //codex 12/5/26
+    MessageDemo.LoadUsers; //kt //codex 12/5/26
+    MessageDemo.ShowModal; //kt //codex 12/5/26
+  finally //kt //codex 12/5/26
+    MessageDemo.Free; //kt //codex 12/5/26
+  end; //kt //codex 12/5/26
 end;
 
 procedure TfrmMessageDemo.LoadUsers;

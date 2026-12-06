@@ -866,15 +866,16 @@ function TXWBWinsock.tCall(hSocket: integer; api, apVer: String; Parameters: TPa
          var Sec , App: PAnsiChar; TimeOut: integer ): PAnsiChar; //kt //codex 7/24/26
 var
  tmp: AnsiString; //kt //codex 8/30/26
- ChangeCursor: Boolean;
+ //kt //codex original -->  ChangeCursor: Boolean;
 begin
      HookTimeOut := TimeOut;
-     if (string(Api) <> 'XWB IM HERE') and (Screen.Cursor = crDefault) then
-       ChangeCursor  := True
-     else
-       ChangeCursor := False;
-     if ChangeCursor then
-       Screen.Cursor := crHourGlass;  //P6
+     //kt //codex 12/6/26 -- prior code below --
+     //kt //codex original -->      if (string(Api) <> 'XWB IM HERE') and (Screen.Cursor = crDefault) then
+     //kt //codex original -->        ChangeCursor := True
+     //kt //codex original -->      else
+     //kt //codex original -->        ChangeCursor := False;
+     //kt //codex original -->      if ChangeCursor then
+     //kt //codex original -->        Screen.Cursor := crHourGlass;  //P6
 
      if Prefix = '[XWB]' then
        tmp := BuildPar(hSocket, api, apVer, Parameters)
@@ -885,8 +886,8 @@ begin
      Result := NetCall(hSocket, tmp);
      AnsiStrings.StrPCopy(Sec, PAnsiChar(AnsiString(SecuritySegment))); //kt //codex 7/24/26
      AnsiStrings.StrPCopy(App, PAnsiChar(AnsiString(ApplicationSegment))); //kt //codex 7/24/26
-     if ChangeCursor then
-       Screen.Cursor := crDefault;
+     //kt //codex original -->      if ChangeCursor then
+     //kt //codex original -->        Screen.Cursor := crDefault;
 end;
 
 

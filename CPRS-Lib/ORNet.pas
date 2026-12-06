@@ -42,8 +42,12 @@ interface
 
 uses SysUtils, Windows, Classes, Forms, Controls, ORFn, TRPCB, RPCConf1, Dialogs
 {$IFDEF CCOWBROKER}, CCOWRPCBroker {$ENDIF} ;  //, SharedRPCBroker;
-        //, SharedRPCBroker;
 
+type //kt //codex 12/6/26
+  // Runs on the VCL thread. Copy any results needed after the callback returns. //kt //codex 12/6/26
+  // Results is nil if retrieval failed. ErrorMessage also reports cleanup failures. //kt //codex 12/6/26
+  TDeferredRPCCallback = reference to procedure(Results: TStrings; const ErrorMessage: string); //kt //codex 12/6/26
+  TDeferredRPCScalarCallback = reference to procedure(const Value, ErrorMessage: string); //kt //codex 12/6/26
 
 procedure SetBrokerServer(const AName: string; APort: Integer; WantDebug: Boolean);
 function AuthorizedOption(const OptionName: string): Boolean;
@@ -53,6 +57,13 @@ procedure CallV(const RPCName: string; const AParam: array of const);  // call t
 function sCallV(const RPCName: string; const AParam: array of const): string;  // Call the broker and return a scalar value.
 procedure tCallV(ReturnData: TStrings; const RPCName: string; const AParam: array of const); overload;  //kt //codex 11/29/26
 procedure tCallV(ReturnData: TStrings; const RPCName: string; const AParam: array of const; RaiseBrokerErrors: Boolean); overload;  //kt //codex 11/29/26
+
+// Call on the VCL thread. Submission errors are raised before a callback is registered. //kt //codex 12/6/26
+procedure Async_tCallV(const RPCName: string; const AParam: array of const;                          //kt //codex 12/6/26
+                       const Callback: TDeferredRPCCallback; PollIntervalMS: Cardinal = 500);        //kt //codex 12/6/26
+procedure Async_sCallV(const RPCName: string; const AParam: array of const;                          //kt //codex 12/6/26
+                       const Callback: TDeferredRPCScalarCallback; PollIntervalMS: Cardinal = 500);  //kt //codex 12/6/26
+
 function UpdateContext(NewContext: string; Force: Boolean = False): boolean;  //kt //codex 11/29/26
 function IsBaseContext: boolean;
 procedure CallBrokerInContext;
@@ -77,6 +88,7 @@ function RPCBrokerBusy : boolean; //kt added 11/4/21
 procedure EnsureBroker;
 function BrokerConnected: Boolean;  //kt //codex 11/28/26
 function BrokerUserName: string;  //kt //codex 11/28/26
+function BrokerFMNow: TFMDateTime; //kt //codex 12/6/26
 
 (*
 function pCallV(const RPCName: string; const AParam: array of const): PChar;
@@ -106,13 +118,14 @@ var
 {$ENDIF}
   RPCLastCall: string;
 
-  AppStartedCursorForm: TForm = nil;
+  //kt //codex original -->   AppStartedCursorForm: TForm = nil;
   FilteredRPCCalls : TStringList;  //kt 9/11 Any RPC calls with names held in this list held will not be logged
 
 implementation
 
 uses
   DateUtils, //kt 9/11
+  ExtCtrls, Generics.Collections, //kt //codex 12/6/26
   Winsock;
 
 type
@@ -144,6 +157,29 @@ type
       property LastID : integer read FLastID;
   end;
 
+//kt //codex 12/6/26 -- begin mod --
+  TDeferredRPCCall = class
+    Handle: string;
+    Callback: TDeferredRPCCallback;
+    PollIntervalMS: Cardinal;
+    NextPoll: UInt64;
+  end;
+
+  TDeferredRPCPoller = class
+  private
+    FTimer: TTimer;
+    FCalls: TObjectList<TDeferredRPCCall>;
+    FPolling: Boolean;
+    procedure SchedulePoll;
+    procedure PollTimer(Sender: TObject);
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure Submit(const RPCName: string; const AParam: array of const;
+      const Callback: TDeferredRPCCallback; PollIntervalMS: Cardinal);
+  end;
+//kt //codex 12/6/26 -- end mod --
+
 const
   // *** these are constants from RPCBErr.pas, will broker document them????
   XWB_M_REJECT =  20000 + 2;  // M error
@@ -152,6 +188,16 @@ const
 var
   //kt uCallList: TList;
   TMGCallList : TRPCCallList; //kt 9/9/23
+  //kt //codex 12/6/26 -- begin mod --
+  ServerClock: record
+    Valid: Boolean;
+    Socket: Integer;
+    ClientTime: TDateTime;
+    ClientTick: UInt64;
+    Offset: TDateTime;
+  end;
+  //kt //codex 12/6/26 -- end mod --
+  DeferredRPCPoller: TDeferredRPCPoller; //kt //codex 12/6/26
   uMaxCalls: Integer;
   uShowRPCs: Boolean;
   uBaseContext: string = '';
@@ -674,6 +720,7 @@ end;
 procedure SetBrokerServer(const AName: string; APort: Integer; WantDebug: Boolean);
 { makes the initial connection to a server }
 begin
+  ServerClock.Valid := False; //kt //codex 12/6/26
   EnsureBroker;
   with RPCBrokerV do
   begin
@@ -743,18 +790,19 @@ begin
   Result := #1 + glvn;
 end;
 
-function GetRPCCursor: TCursor;
-var
-  pt: TPoint;
-begin
-  Result := crHourGlass;
-  if assigned(AppStartedCursorForm) and (AppStartedCursorForm.Visible) then
-  begin
-    pt := Mouse.CursorPos;
-    if PtInRect(AppStartedCursorForm.BoundsRect, pt) then
-      Result := crAppStart;
-  end;
-end;
+//kt //codex 12/6/26 -- prior code below --
+//kt //codex original --> function GetRPCCursor: TCursor;
+//kt //codex original --> var
+//kt //codex original -->   pt: TPoint;
+//kt //codex original --> begin
+//kt //codex original -->   Result := crHourGlass;
+//kt //codex original -->   if assigned(AppStartedCursorForm) and (AppStartedCursorForm.Visible) then
+//kt //codex original -->   begin
+//kt //codex original -->     pt := Mouse.CursorPos;
+//kt //codex original -->     if PtInRect(AppStartedCursorForm.BoundsRect, pt) then
+//kt //codex original -->       Result := crAppStart;
+//kt //codex original -->   end;
+//kt //codex original --> end;
 
 //============= CORE RPC CALLING ROUTINES ==============================
 
@@ -763,52 +811,53 @@ function RunRPC(const RPCName: string; const AParam: array of const;
                 ReadScalar: Boolean = False): string;
 //kt //codex added entire function 11/29/26
 var
-  SavedCursor: TCursor;
+  //kt //codex original -->   SavedCursor: TCursor;
   SavedClearParameters: Boolean;
   DirectReply: TStrings;
 begin
   BeginBrokerCall(RPCName);
   try
     Result := '';
-    SavedCursor := Screen.Cursor;
-    try
-      Screen.Cursor := GetRPCCursor;
-      DirectReply := nil;
-      SavedClearParameters := False;
-      if RaiseBrokerErrors then begin
-        ReturnData.Clear;
-        EnsureBroker;
-        if not BrokerConnected then begin
-          raise EBrokerError.Create('The RPC Broker is disconnected.');
-        end;
-        if not UpdateContext(uBaseContext) then begin
-          raise EBrokerError.Create('Unable to restore the CPRS RPC context.');
-        end;
-        SavedClearParameters := RPCBrokerV.ClearParameters;
-        DirectReply := ReturnData;
+    //kt //codex 12/6/26 -- prior code below --
+    //kt //codex original -->     SavedCursor := Screen.Cursor;
+    //kt //codex original -->     try
+    //kt //codex original -->       Screen.Cursor := GetRPCCursor;
+    DirectReply := nil; //kt //codex 12/6/26 -- begin mod --
+    SavedClearParameters := False;
+    if RaiseBrokerErrors then begin
+      ReturnData.Clear;
+      EnsureBroker;
+      if not BrokerConnected then begin
+        raise EBrokerError.Create('The RPC Broker is disconnected.');
       end;
-      try
-        if RaiseBrokerErrors then begin
-          RPCBrokerV.Param.Clear;
-        end;
-        SetParams(RPCName, AParam);
-        if not RaiseBrokerErrors then begin
-          UpdateContext(uBaseContext);
-        end;
-        ExecuteBrokerCall(DirectReply);
-        if ReadScalar and (RPCBrokerV.Results.Count > 0) then begin
-          Result := RPCBrokerV.Results[0];
-        end else if Assigned(ReturnData) and not RaiseBrokerErrors then begin
-          FastAssign(RPCBrokerV.Results, ReturnData);
-        end;
-      finally
-        if RaiseBrokerErrors then begin
-          RPCBrokerV.ClearParameters := SavedClearParameters;
-        end;
+      if not UpdateContext(uBaseContext) then begin
+        raise EBrokerError.Create('Unable to restore the CPRS RPC context.');
+      end;
+      SavedClearParameters := RPCBrokerV.ClearParameters;
+      DirectReply := ReturnData;
+    end;
+    try
+      if RaiseBrokerErrors then begin
+        RPCBrokerV.Param.Clear;
+      end;
+      SetParams(RPCName, AParam);
+      if not RaiseBrokerErrors then begin
+        UpdateContext(uBaseContext);
+      end;
+      ExecuteBrokerCall(DirectReply);
+      if ReadScalar and (RPCBrokerV.Results.Count > 0) then begin
+        Result := RPCBrokerV.Results[0];
+      end else if Assigned(ReturnData) and not RaiseBrokerErrors then begin
+        FastAssign(RPCBrokerV.Results, ReturnData);
       end;
     finally
-      Screen.Cursor := SavedCursor;
-    end;
+      if RaiseBrokerErrors then begin
+        RPCBrokerV.ClearParameters := SavedClearParameters;
+      end;
+    end; //kt //codex 12/6/26 -- end mod --
+    //kt //codex original -->     finally
+    //kt //codex original -->       Screen.Cursor := SavedCursor;
+    //kt //codex original -->     end;
   finally
     //kt //codex original --> TMGRPCCallInProcess := False;
     EndBrokerCall; //kt //codex 11/29/26
@@ -819,6 +868,51 @@ function sCallV(const RPCName: string; const AParam: array of const): string;
 // calls the broker and returns a scalar value.
 begin
   Result := RunRPC(RPCName, AParam, nil, False, True); //kt //codex 11/29/26
+end;
+
+
+function BrokerFMNow: TFMDateTime;
+//kt //codex added entire function 12/6/26
+const
+  ClockChangeTolerance = 5 / SecsPerDay;
+var
+  LocalTime: TDateTime;
+  Elapsed: TDateTime;
+  StartTick, EndTick: UInt64;
+  Socket: Integer;
+begin
+  Result := 0;
+  if not BrokerConnected then begin
+    ServerClock.Valid := False;
+    Exit;
+  end;
+
+  Socket := RPCBrokerV.Socket;
+  if ServerClock.Valid and (ServerClock.Socket = Socket) then begin
+    LocalTime := Now;
+    Elapsed := (GetTickCount64 - ServerClock.ClientTick) / MSecsPerDay;
+    // Recheck the offset after a wall-clock jump, including a local DST change.
+    if RPCBrokerBusy or
+       (Abs(LocalTime - ServerClock.ClientTime - Elapsed) <= ClockChangeTolerance) then begin
+      Exit(DateTimeToFMDateTime(ServerClock.ClientTime + ServerClock.Offset + Elapsed));
+    end;
+  end;
+
+  ServerClock.Valid := False;
+  StartTick := GetTickCount64;
+  Result := StrToFloatDef(sCallV('ORWU DT', ['NOW']), 0);
+  EndTick := GetTickCount64;
+  LocalTime := Now;
+  if (Result <= 0) or not BrokerConnected or (RPCBrokerV.Socket <> Socket) then begin
+    Exit;
+  end;
+  // Use the midpoint of the round trip as the time of the server sample.
+  ServerClock.ClientTick := EndTick;
+  ServerClock.ClientTime := LocalTime;
+  ServerClock.Offset := FMDateTimeToDateTime(Result) - LocalTime +
+    (EndTick - StartTick) / (2 * MSecsPerDay);
+  ServerClock.Socket := Socket;
+  ServerClock.Valid := True;
 end;
 
 
@@ -844,6 +938,224 @@ begin
   end;
   RunRPC(RPCName, AParam, ReturnData, RaiseBrokerErrors);
 end;
+
+constructor TDeferredRPCPoller.Create;
+//kt //codex 12/6/26
+begin
+  inherited Create;
+  FCalls := TObjectList<TDeferredRPCCall>.Create;
+  FTimer := TTimer.Create(nil);
+  FTimer.Enabled := False;
+  FTimer.OnTimer := PollTimer;
+end;
+
+destructor TDeferredRPCPoller.Destroy;
+//kt //codex 12/6/26
+begin
+  FTimer.Free;
+  FCalls.Free;
+  inherited Destroy;
+end;
+
+procedure TDeferredRPCPoller.SchedulePoll;
+//kt //codex added entire procedure 12/6/26
+var
+  Call: TDeferredRPCCall;
+  Earliest, NowTick: UInt64;
+begin
+  if FPolling or Application.Terminated or (FCalls.Count = 0) then begin
+    Exit;
+  end;
+  Earliest := High(UInt64);
+  for Call in FCalls do begin
+    if Call.NextPoll < Earliest then begin
+      Earliest := Call.NextPoll;
+    end;
+  end;
+  NowTick := GetTickCount64;
+  if Earliest > NowTick then begin
+    FTimer.Interval := Cardinal(Earliest - NowTick);
+  end else begin
+    FTimer.Interval := 1;
+  end;
+  FTimer.Enabled := True;
+end;
+
+procedure TDeferredRPCPoller.Submit(const RPCName: string; const AParam: array of const;
+  const Callback: TDeferredRPCCallback; PollIntervalMS: Cardinal);
+//kt //codex added entire procedure 12/6/26
+var
+  Args: TArray<TVarRec>;
+  Reply: TStringList;
+  Call: TDeferredRPCCall;
+  I: Integer;
+begin
+  // The local starter expects the RPC name followed by the target's parameters.
+  // Borrow TVarRec values only for the synchronous submission.
+  SetLength(Args, Length(AParam) + 1);
+  Args[0].VType := vtUnicodeString;
+  Args[0].VUnicodeString := Pointer(RPCName);
+  for I := 0 to High(AParam) do begin
+    Args[I + 1] := AParam[I];
+  end;
+
+  Reply := TStringList.Create;
+  try
+    tCallV(Reply, 'XWB DEFERRED RPC', Args, True);
+    for I := 0 to Reply.Count - 1 do begin
+      if Piece(Reply[I], '^', 1) = '-1' then begin
+        raise EBrokerError.Create(Reply[I]);
+      end;
+    end;
+    if (Reply.Count = 0) or (Reply[0] = '') then begin
+      raise EBrokerError.Create('The deferred RPC returned no handle.');
+    end;
+    Call := TDeferredRPCCall.Create;
+    Call.Handle := Reply[0];
+    Call.Callback := Callback;
+    Call.PollIntervalMS := PollIntervalMS;
+    Call.NextPoll := GetTickCount64 + PollIntervalMS;
+    FCalls.Add(Call);
+  finally
+    Reply.Free;
+  end;
+  SchedulePoll;
+end;
+
+procedure TDeferredRPCPoller.PollTimer(Sender: TObject);
+//kt //codex added entire procedure 12/6/26
+var
+  Call, Candidate: TDeferredRPCCall;
+  Reply, Results: TStringList;
+  NowTick: UInt64;
+  Status, ErrorMessage: string;
+begin
+  FTimer.Enabled := False;
+  if FPolling or Application.Terminated then begin
+    Exit;
+  end;
+  if RPCBrokerBusy then begin
+    FTimer.Interval := 50;
+    FTimer.Enabled := True;
+    Exit;
+  end;
+
+  NowTick := GetTickCount64;
+  Call := nil;
+  for Candidate in FCalls do begin
+    if Candidate.NextPoll <= NowTick then begin
+      Call := Candidate;
+      Break;
+    end;
+  end;
+  if Call = nil then begin
+    SchedulePoll;
+    Exit;
+  end;
+
+  Reply := TStringList.Create;
+  Results := nil;
+  FPolling := True;
+  try
+    try
+      tCallV(Reply, 'XWB DEFERRED STATUS', [Call.Handle], True);
+      if Reply.Count = 0 then begin
+        raise EBrokerError.Create('The deferred RPC returned no status.');
+      end;
+      Status := Piece(Reply[0], '^', 1);
+      if Status = '0' then begin
+        Call.NextPoll := GetTickCount64 + Call.PollIntervalMS;
+        Exit;
+      end;
+      if Status <> '1' then begin
+        raise EBrokerError.Create('Deferred RPC status: ' + Reply[0]);
+      end;
+      tCallV(Reply, 'XWB DEFERRED GETDATA', [Call.Handle], True);
+      Results := Reply;
+      Reply := nil;
+    except
+      on E: Exception do begin
+        ErrorMessage := E.Message;
+      end;
+    end;
+
+    try
+      if Reply = nil then begin
+        Reply := TStringList.Create;
+      end;
+      tCallV(Reply, 'XWB DEFERRED CLEAR', [Call.Handle], True);
+      if (Reply.Count = 0) or (Reply[0] <> '1') then begin
+        raise EBrokerError.Create('The server did not confirm cleanup.');
+      end;
+    except
+      on E: Exception do begin
+        if ErrorMessage <> '' then begin
+          ErrorMessage := ErrorMessage + sLineBreak;
+        end;
+        ErrorMessage := ErrorMessage + 'Deferred RPC cleanup: ' + E.Message;
+      end;
+    end;
+
+    FCalls.Extract(Call);
+    try
+      if not Application.Terminated then begin
+        Call.Callback(Results, ErrorMessage);
+      end;
+    finally
+      Call.Free;
+    end;
+  finally
+    Reply.Free;
+    Results.Free;
+    FPolling := False;
+    SchedulePoll;
+  end;
+end;
+
+procedure Async_tCallV(const RPCName: string; const AParam: array of const; //kt //codex 12/6/26
+  const Callback: TDeferredRPCCallback; PollIntervalMS: Cardinal);
+//kt //codex added entire procedure 12/6/26
+begin
+  if GetCurrentThreadId <> MainThreadID then begin
+    raise EArgumentException.Create('Async_tCallV requires the VCL thread.'); //kt //codex 12/6/26
+  end;
+  if (Trim(RPCName) = '') or (Length(AParam) > 10) then begin
+    raise EArgumentException.Create('Async_tCallV requires an RPC name and at most ten parameters.'); //kt //codex 12/6/26
+  end;
+  if (PollIntervalMS = 0) or not Assigned(Callback) then begin
+    raise EArgumentException.Create('Async_tCallV requires a callback and a positive poll interval.'); //kt //codex 12/6/26
+  end;
+  if DeferredRPCPoller = nil then begin
+    DeferredRPCPoller := TDeferredRPCPoller.Create;
+  end;
+  DeferredRPCPoller.Submit(RPCName, AParam, Callback, PollIntervalMS);
+end;
+
+
+procedure Async_sCallV(const RPCName: string; const AParam: array of const;
+  const Callback: TDeferredRPCScalarCallback; PollIntervalMS: Cardinal);
+//kt //codex added entire procedure 12/6/26
+var
+  ScalarCallback: TDeferredRPCScalarCallback;
+begin
+  if not Assigned(Callback) then begin
+    raise EArgumentException.Create('Async_sCallV requires a callback.');
+  end;
+  ScalarCallback := Callback;
+  Async_tCallV(RPCName, AParam,
+    procedure(Results: TStrings; const ErrorMessage: string)
+    var
+      Value: string;
+    begin
+      Value := '';
+      if Assigned(Results) and (Results.Count > 0) then begin
+        Value := Results[0];
+      end;
+      ScalarCallback(Value, ErrorMessage);
+    end,
+    PollIntervalMS);
+end;
+
 
 (*  uncomment if these are needed -
 
@@ -1053,6 +1365,7 @@ initialization
   FilteredRPCCalls.Add('TMG CPRS CHANGE ES'); //kt //codex 11/28/26
 
 finalization
+  DeferredRPCPoller.Free; //kt //codex 12/6/26
   { //kt 9/9/23
   while uCallList.Count > 0 do
   begin

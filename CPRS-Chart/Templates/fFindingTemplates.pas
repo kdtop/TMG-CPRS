@@ -35,7 +35,8 @@ function FindTemplate(SearchString: string; Tree: TTreeView; OwningForm: TForm;
 
 implementation
 
-uses uTemplates, VAUtils, ORNet;
+//kt //codex original --> uses uTemplates, VAUtils, ORNet;
+uses uTemplates, VAUtils; //kt //codex 12/6/26
 
 {$R *.dfm}
 
@@ -130,7 +131,7 @@ begin
           if MilliSecondsBetween(Now, StartTime) > DELAY_TIME then
           begin
             WindowList := DisableTaskWindows(0);
-            AppStartedCursorForm := Self;
+            //kt //codex original --> AppStartedCursorForm := Self;
             Show;
             NeedToShow := False;
           end;
@@ -142,7 +143,7 @@ begin
   finally
     if not NeedToShow then
     begin
-      AppStartedCursorForm := nil;
+      //kt //codex original --> AppStartedCursorForm := nil;
       EnableTaskWindows(WindowList);
       Hide;
     end;

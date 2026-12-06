@@ -58,6 +58,8 @@ type
     FWHReviewIEN: string;  // AGP CHANGE 23.13 Allow for multiple processing of WH Review of Result Reminders
     FRemWipe: integer;
     FMHTestArray: TORStringList;
+    FPromptPrefetchToken: IInterface; //kt //codex 12/6/26
+    FPromptPrefetchAttempts: TStringList; //kt //codex 12/6/26
   protected
     function GetIEN: string; virtual;
     function GetPrintName: string; virtual;
@@ -79,6 +81,8 @@ type
     function BuildControls(ParentWidth: integer; AParent, AOwner: TWinControl): TWinControl;
     function Processing: boolean;
     procedure AddText(Lst: TStrings);
+    //kt //codex original -->     procedure PrefetchPromptData(const ElementIEN: string);
+    procedure PrefetchPromptData; //kt //codex 12/6/26
     //procedure ClearMHTest(RIEN: String);  AGP Not needed leaving this code in just in case
     property PrintName: string read GetPrintName;
     property IEN: string read GetIEN;
@@ -419,6 +423,7 @@ var
   RemindersStarted: boolean = FALSE;
   ProcessedReminders: TORStringList = nil;
   ReminderDialogInfo: TStringList = nil;
+  ReminderPromptPrefetchEnabled: Boolean = True; //kt //codex 12/6/26  SET TO FALSE TO DISABLE PREFETCHING REMINDER INFO.
 
 const
   CatCode = 'C';
@@ -449,7 +454,7 @@ implementation
 uses rCore, uCore, rReminders, fRptBox, uConst, fReminderDialog, fNotes, rMisc,
      fMHTest, rPCE, rTemplates, dShared, uTemplateFields, fIconLegend, fReminderTree, uInit,
      VAUtils, VA508AccessibilityRouter, VA508AccessibilityManager, uDlgComponents,
-     fBase508Form;
+     fBase508Form, Trpcb; //kt //codex 12/6/26
 
 type
   TRemFolder = (rfUnknown, rfDue, rfApplicable, rfNotApplicable, rfEvaluated, rfOther);
@@ -2567,6 +2572,146 @@ const
   RPCCalled = '99';
   DlgCalled = RPCCalled + U + 'DLG';
 
+var
+  PromptPrefetchPending: Boolean; //kt //codex 12/6/26
+
+procedure CacheDialogPromptRows(Rows, Cache: TStrings; const ElementIEN, TaxID: string);
+//kt //codex added entire procedure 12/6/26
+var
+  I: Integer;
+  Line: string;
+begin
+  for I := 0 to Rows.Count - 1 do begin
+    Line := Rows[I];
+    SetPiece(Line, U, 2, ElementIEN);
+    SetPiece(Line, U, 3, TaxID);
+    Cache.Add(Line);
+  end;
+  Cache.Add(RPCCalled + U + ElementIEN + U + TaxID);
+end;
+
+function CanCachePrefetchedPromptRows(Rows: TStrings; const ElementIEN, TaxID: string): Boolean;
+//kt //codex added entire function 12/6/26
+var
+  Line, RecordType, Code: string;
+  HasPrompt: Boolean;
+begin
+  Result := False;
+  if not Assigned(Rows) or (Rows.Count = 0) then begin
+    Exit;
+  end;
+  // A regular finding is returned before its prompts. A Women's Health review
+  // can lose its primary finding in TaskMan because it uses broker-session state.
+  if (TaxID = '') and (Piece(Rows[0], U, 1) <> '3') then begin
+    Exit;
+  end;
+  HasPrompt := False;
+  for Line in Rows do begin
+    RecordType := Piece(Line, U, 1);
+    Code := Piece(Line, U, 4);
+    if (Piece(Line, U, 2) <> ElementIEN) or
+       (Length(RecordType) <> 1) or
+       not CharInSet(CharAt(RecordType, 1), ['3', '4', '5', '6']) then begin
+      Exit;
+    end;
+    if (RecordType = '4') then begin
+      HasPrompt := True;
+      if (Code = RemPromptCodes[ptWHPapResult]) or (Code = RemPromptCodes[ptWHNotPurp]) then begin
+        Exit;
+      end;
+    end else if (RecordType = '3') or (RecordType = '5') then begin
+      if (Code = RemDataCodes[dtWHPapResult]) or (Code = RemDataCodes[dtWHNotPurp]) then begin
+        Exit;
+      end;
+    end;
+  end;
+  // A finding-only reply can contain just the additional findings of a review.
+  Result := HasPrompt or (TaxID <> '');
+end;
+
+procedure TReminderDialog.PrefetchPromptData;
+//kt //codex added entire procedure 12/6/26
+var
+  I: Integer;
+  Element: TRemDlgElement;
+  RequestedIEN, TaxID, PatientDFN, Visit, CacheKey: string;
+  Token: IInterface;
+  Cache: TORStringList;
+begin
+  if not ReminderPromptPrefetchEnabled or
+     PromptPrefetchPending or RPCBrokerBusy or not Assigned(FElements) or
+     not Assigned(frmRemDlg) or not frmRemDlg.Visible or not Visible then begin
+    Exit;
+  end;
+  if FPromptPrefetchAttempts = nil then begin
+    FPromptPrefetchAttempts := TStringList.Create;
+    FPromptPrefetchToken := TInterfacedObject.Create;
+  end;
+  Cache := GetDlgSL;
+  for I := 0 to FElements.Count - 1 do begin
+    Element := TRemDlgElement(FElements.Objects[I]);
+    // Children of an unchecked parent can be displayed but cannot be selected.
+    if (Element.ElemType = etDisplayOnly) or not Element.Enabled or Element.FHaveData then begin
+      Continue;
+    end;
+    CacheKey := Element.FID + U + Element.FTaxID;
+    if (FPromptPrefetchAttempts.IndexOf(CacheKey) >= 0) or
+       (Cache.IndexOfPieces([RPCCalled, Element.FID, Element.FTaxID]) >= 0) then begin
+      Continue;
+    end;
+    RequestedIEN := Element.FID;
+    TaxID := Element.FTaxID;
+    PatientDFN := Patient.DFN;
+    Visit := Encounter.VisitStr;
+    Token := FPromptPrefetchToken;
+    FPromptPrefetchAttempts.Add(CacheKey);
+    PromptPrefetchPending := True;
+    try
+      Async_tCallV('ORQQPXRM DIALOG PROMPTS',
+        [RequestedIEN, Element.Historical, Element.FindingType],
+        procedure(Results: TStrings; const ErrorMessage: string)
+        var
+          ActiveReminder: TReminderDialog;
+          DialogCache: TORStringList;
+          //kt //codex original -->           ValidRows: Boolean;
+          //kt //codex original -->           J: Integer;
+        begin
+          // Break here to compare the raw response with the synchronous broker log.
+          PromptPrefetchPending := False;
+          if ErrorMessage <> '' then begin
+            OutputDebugString(PChar('Reminder prompt prefetch: ' + ErrorMessage));
+            Exit;
+          end;
+          if not ReminderPromptPrefetchEnabled or not Assigned(frmRemDlg) or
+             not frmRemDlg.Visible then begin
+            Exit;
+          end;
+          ActiveReminder := CurrentReminderInDialog;
+          if not Assigned(ActiveReminder) then begin
+            Exit;
+          end;
+          //kt //codex original -->              (ActiveReminder.IEN = ReminderPromptPrefetchIEN) and
+          if (ActiveReminder.FPromptPrefetchToken = Token) and
+             (Patient.DFN = PatientDFN) and (Encounter.VisitStr = Visit) and
+             CanCachePrefetchedPromptRows(Results, RequestedIEN, TaxID) then begin //kt //codex 12/6/26
+            DialogCache := ActiveReminder.GetDlgSL; //kt //codex 12/6/26
+            if DialogCache.IndexOfPieces([RPCCalled, RequestedIEN, TaxID]) < 0 then begin //kt //codex 12/6/26
+              CacheDialogPromptRows(Results, DialogCache, RequestedIEN, TaxID); //kt //codex 12/6/26
+            end; //kt //codex 12/6/26
+          end;
+          // Recheck the open branches before submitting another request.
+          ActiveReminder.PrefetchPromptData;
+        end, 100); //kt //codex 12/6/26
+    except
+      on E: EBrokerError do begin
+        PromptPrefetchPending := False;
+        OutputDebugString(PChar('Reminder prompt prefetch: ' + E.Message));
+      end;
+    end;
+    Exit;
+  end;
+end;
+
 constructor TReminderDialog.BaseCreate;
 var
   idx, eidx, i: integer;
@@ -2647,6 +2792,7 @@ end;
 
 destructor TReminderDialog.Destroy;
 begin
+  FPromptPrefetchAttempts.Free; //kt //codex 12/6/26
   KillObj(@FElements, TRUE);
   inherited;
 end;
@@ -3141,8 +3287,8 @@ end;
 procedure TRemDlgElement.GetData;
 var
   TempSL: TStrings;
-  i: integer;
-  Tmp: string;
+  //kt //codex original -->   i: integer;
+  //kt //codex original -->   Tmp: string;
 
 begin
   if FHaveData then exit;
@@ -3162,15 +3308,17 @@ begin
     TempSL := TStringList.Create; //kt //codex 11/27/26 -- begin mod --
     try
       GetDialogPrompts(FID, Historical, FindingType, TempSL);
-      TempSL.Add(RPCCalled);
-      for i := 0 to TempSL.Count-1 do
-      begin
-        Tmp := TempSL[i];
-        SetPiece(Tmp,U,2,FID);
-        SetPiece(Tmp,U,3,FTaxID);
-        TempSL[i] := Tmp;
-      end;
-      FastAddStrings(TempSL, FReminder.GetDlgSL);
+      //kt //codex 12/6/26 -- prior code below --
+      //kt //codex original -->       TempSL.Add(RPCCalled);
+      //kt //codex original -->       for i := 0 to TempSL.Count-1 do
+      //kt //codex original -->       begin
+      //kt //codex original -->         Tmp := TempSL[i];
+      //kt //codex original -->         SetPiece(Tmp,U,2,FID);
+      //kt //codex original -->         SetPiece(Tmp,U,3,FTaxID);
+      //kt //codex original -->         TempSL[i] := Tmp;
+      //kt //codex original -->       end;
+      //kt //codex original -->       FastAddStrings(TempSL, FReminder.GetDlgSL);
+      CacheDialogPromptRows(TempSL, FReminder.GetDlgSL, FID, FTaxID); //kt //codex 12/6/26
     finally
       TempSL.Free;
     end; //kt //codex 11/27/26 -- end mod --
@@ -3579,7 +3727,8 @@ begin
   finally
     FReminder.EndTextChanged(Sender);
   end;
-  RemindersInProcess.Notifier.Notify;
+  //kt //codex original -->   RemindersInProcess.Notifier.Notify;
+  RemindersInProcess.Notifier.Notify(FReminder); //kt //codex 12/6/26
   if assigned(TORCheckBox(Sender).Associate) and (not ScreenReaderSystemActive) then
     TDlgFieldPanel(TORCheckBox(Sender).Associate).SetFocus;
 end;

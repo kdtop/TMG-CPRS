@@ -2230,7 +2230,7 @@ begin
   LoadUserPreferences;
   UserStyle := uTMGOptions.ReadString('CPRS Style', '');
   if UserStyle <> '' then
-    TStyleManager.SetStyle(UserStyle);
+   //kt temporarily removing to see underlying appearanceTStyleManager.SetStyle(UserStyle);  //temporarily removing to see underlying appearance
   TMGInitialFontSize := MainFontSize;  //kt 4/28/21
   GetBAStatus(User.DUZ,Patient.DFN);
   mnuFileOpenClick(Self);

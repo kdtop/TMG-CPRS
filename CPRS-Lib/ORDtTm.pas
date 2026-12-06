@@ -253,8 +253,8 @@ const
   AdjVertSize = 8;
   FontHeightText = 'BEFHILMSTVWXZfgjmpqtyk';
 
-var
-  uServerToday: TFMDateTime;
+//kt //codex original --> var
+//kt //codex original -->   uServerToday: TFMDateTime;
 
 { Server-dependent functions ---------------------------------------------------------------- }
 
@@ -267,9 +267,15 @@ end;
 
 function ServerFMNow: TFMDateTime;
 begin
-  if ActiveBroker
-    then Result := StrToFloat(sCallV('ORWU DT', ['NOW']))
-    else Result := DateTimeToFMDateTime(Now);
+  //kt //codex 12/6/26 -- prior code below --
+  //kt //codex original -->   if ActiveBroker
+  //kt //codex original -->     then Result := StrToFloat(sCallV('ORWU DT', ['NOW']))
+  //kt //codex original -->     else Result := DateTimeToFMDateTime(Now);
+  if ActiveBroker then begin //kt //codex 12/6/26 -- begin mod --
+    Result := BrokerFMNow;
+  end else begin
+    Result := DateTimeToFMDateTime(Now);
+  end; //kt //codex 12/6/26 -- end mod --
 end;
 
 function ServerNow: TDateTime;
@@ -281,8 +287,9 @@ end;
 
 function ServerToday: TDateTime;
 begin
-  if uServerToday = 0 then uServerToday := Int(ServerFMNow);
-  Result := FMDateTimeToDateTime(uServerToday);
+  //kt //codex original -->   if uServerToday = 0 then uServerToday := Int(ServerFMNow);
+  //kt //codex original -->   Result := FMDateTimeToDateTime(uServerToday);
+  Result := Int(ServerNow); //kt //codex 12/6/26
 end;
 
 (*
@@ -295,9 +302,17 @@ end;
 
 function ServerParseFMDate(const AString: string): TFMDateTime;
 begin
-  if ActiveBroker
-    then Result := StrToFloat(sCallV('ORWU DT', [AString, 'TSX']))
-    else Result := 0;
+  //kt //codex 12/6/26 -- prior code below --
+  //kt //codex original -->   if ActiveBroker
+  //kt //codex original -->     then Result := StrToFloat(sCallV('ORWU DT', [AString, 'TSX']))
+  //kt //codex original -->     else Result := 0;
+  if not ActiveBroker then begin //kt //codex 12/6/26 -- begin mod --
+    Exit(0);
+  end;
+  if SameText(Trim(AString), 'NOW') then begin
+    Exit(BrokerFMNow);
+  end;
+  Result := StrToFloat(sCallV('ORWU DT', [AString, 'TSX'])); //kt //codex 12/6/26 -- end mod --
 end;
 
 function RelativeDateTime(ADateTime: TDateTime): string;
@@ -1460,7 +1475,7 @@ begin
   end;
 end;
 
-initialization
-  uServerToday := 0;
+//kt //codex original --> initialization
+//kt //codex original -->   uServerToday := 0;
 
 end.

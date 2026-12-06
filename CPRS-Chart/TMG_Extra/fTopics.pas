@@ -257,7 +257,8 @@ type
     function FindTopicDataTable(const TableName: string): TTopicDataTable;
     function FindTopicDataTableByIEN(const TableIEN: string): TTopicDataTable;
     function HasPendingPushSync: Boolean;
-    function BuildPendingTopicEntryHTML(const SelectedKeys, SelectedTableKeys, SelectedCuratedIDs: TStrings; out ErrorText: string): string;
+    function BuildPendingTopicEntryHTML(const SelectedKeys, SelectedTableKeys, SelectedCuratedIDs, SelectedSavedKeys: TStrings;
+    SavedEntries: TObjectDictionary<string, TTopicEntryPushData>; out ErrorText: string): string;
     function SyncPendingTopicEntriesToCurrentNote(const SelectedKeys, SelectedCuratedIDs, SelectedSavedKeys: TStrings; SavedEntries: TObjectDictionary<string, TTopicEntryPushData>; out ErrorText: string; ForceDiagnostic: Boolean): Boolean;
     function CurrentPushSyncMode: TPushSyncMode;
     function TopicEntryPushKey(const PropertyID, EntryFMDate: string): string;
@@ -630,21 +631,78 @@ begin
   Result := Result + Suffix;
 end;
 
+function TopicTableRowIsBlank(const Line: string): Boolean;
+begin
+  if Trim(Line) = '' then begin
+    Exit(True);
+  end;
+  Result := Trim(StringReplace(HTMLDecode(Line), #$00A0, ' ', [rfReplaceAll])) = '';
+end;
+
+procedure GetTopicTableContentBounds(const Lines: TStrings; out FirstLine, LastLine: Integer);
+begin
+  FirstLine := 0;
+  LastLine := Lines.Count - 1;
+  while FirstLine <= LastLine do begin
+    if not TopicTableRowIsBlank(Lines[FirstLine]) then begin
+      Break;
+    end;
+    Inc(FirstLine);
+  end;
+  while LastLine >= FirstLine do begin
+    if not TopicTableRowIsBlank(Lines[LastLine]) then begin
+      Break;
+    end;
+    Dec(LastLine);
+  end;
+end;
+
+procedure TrimTopicTableEdges(Lines: TStrings);
+var
+  FirstLine, LastLine, Index: Integer;
+begin
+  GetTopicTableContentBounds(Lines, FirstLine, LastLine);
+  for Index := Lines.Count - 1 downto LastLine + 1 do begin
+    Lines.Delete(Index);
+  end;
+  for Index := FirstLine - 1 downto 0 do begin
+    Lines.Delete(Index);
+  end;
+end;
+
+function TopicTableValidationError(TopicTable: TTopicDataTable): string;
+var
+  FirstLine, LastLine, Index: Integer;
+begin
+  Result := '';
+  GetTopicTableContentBounds(TopicTable.Lines, FirstLine, LastLine);
+  for Index := FirstLine to LastLine do begin
+    if TopicTableRowIsBlank(TopicTable.Lines[Index]) then begin
+      Result := Format('Table "%s" contains a blank line at line %d. ' +
+        'Remove it before pushing because blank lines mark the end of a note table.',
+        [TopicTable.TableName, Index + 1]);
+      Exit;
+    end;
+  end;
+end;
+
 function TopicTableHTML(TopicTable: TTopicDataTable): string;
 var
-  Index: Integer;
+  FirstLine, LastLine, Index: Integer;
   Modified: Boolean;
 begin
   Modified := False;
   Result := '-- [' + HTMLEncode(TopicTable.TableName, Modified) + '] ---------';
-  for Index := 0 to TopicTable.Lines.Count - 1 do begin
+  GetTopicTableContentBounds(TopicTable.Lines, FirstLine, LastLine);
+  for Index := FirstLine to LastLine do begin
     Result := Result + '<BR>' + StringReplace(TopicTable.Lines[Index], ' ', '&nbsp;', [rfReplaceAll]);
   end;
 end;
 
 function RemoveCuratedNoteTables(const HTML: string): string; forward;
 
-function TfrmTopics.BuildPendingTopicEntryHTML(const SelectedKeys, SelectedTableKeys, SelectedCuratedIDs: TStrings; out ErrorText: string): string;
+function TfrmTopics.BuildPendingTopicEntryHTML(const SelectedKeys, SelectedTableKeys, SelectedCuratedIDs, SelectedSavedKeys: TStrings;
+    SavedEntries: TObjectDictionary<string, TTopicEntryPushData>; out ErrorText: string): string;
 var
   EntryDate: TFMDateTime;
   EntryDateText, PropertyID, TopicName, Content, MergedEntries, Status, LinkedHTML: string;
@@ -737,11 +795,9 @@ var
                 Exit;
               end;
             end;
-            for LineIndex := 0 to CurrentTable.Lines.Count - 1 do begin
-              if Trim(HTMLDecode(CurrentTable.Lines[LineIndex])) = '' then begin
-                ErrorText := 'Table "' + Name + '" contains a blank line. Remove blank lines before pushing because they mark the end of a note table.';
-                Exit;
-              end;
+            ErrorText := TopicTableValidationError(CurrentTable);
+            if ErrorText <> '' then begin
+              Exit;
             end;
             TableHTML := TableHTML + '<BR><BR>' + TopicTableHTML(CurrentTable);
           finally
@@ -775,6 +831,11 @@ begin
   try
     for Pair in FPendingTopicEntries do begin
       if SelectedKeys.IndexOf(Pair.Key) >= 0 then begin
+        EntryList.Add(Pair.Value);
+      end;
+    end;
+    for Pair in SavedEntries do begin
+      if SelectedSavedKeys.IndexOf(Pair.Key) >= 0 then begin
         EntryList.Add(Pair.Value);
       end;
     end;
@@ -1769,7 +1830,7 @@ var
   CuratedPair: TPair<string, TPendingTopicNoteChanges>;
   TopicData: TTopicListItemData;
   CuratedHTML: string;
-  Index, RowIndex, LineIndex: Integer;
+  Index, RowIndex: Integer;
   TextPushed: Boolean;
   SavedEntries: TObjectDictionary<string, TTopicEntryPushData>;
   SavedKeys, UncheckedRows, TopicLines, EntryLines: TStringList;
@@ -1833,40 +1894,48 @@ begin
         MessageDlg('The active note does not have a valid date and time.', mtError, [mbOK], 0);
         Exit;
       end;
-      Sequence := FNextPendingTopicEntrySequence;
-      for TopicIndex := 0 to FTopicListModel.Count - 1 do begin
-        TopicData := TTopicListItemData(FTopicListModel.Objects[TopicIndex]);
-        TopicLines.Clear;
-        Status := Get1Topic(TopicLines, TopicData.PropertyID, Trunc(NoteDate), Trunc(NoteDate) + 0.99999999);
-        if Piece(Status, '^', 1) <> '1' then begin
-          MessageDlg('Could not retrieve saved entries for "' + TopicData.TopicName + '".' + sLineBreak + Piece(Status, '^', 2), mtError, [mbOK], 0);
-          Exit;
-        end;
-        DataIndex := 0;
-        while DataIndex < TopicLines.Count do begin
-          if Piece(TopicLines[DataIndex], '^', 1) <> '1' then begin
-            Inc(DataIndex);
-            Continue;
-          end;
-          EntryDateText := Piece(TopicLines[DataIndex], '^', 2);
-          EntryDate := MakeFMDateTime(EntryDateText);
-          EntryLines.Clear;
+    end else begin
+      NoteDate := FMToday;
+      if NoteDate <= 0 then begin
+        MessageDlg('Could not determine today''s date to retrieve saved topic entries.', mtError, [mbOK], 0);
+        Exit;
+      end;
+    end;
+    Sequence := FNextPendingTopicEntrySequence;
+    for TopicIndex := 0 to FTopicListModel.Count - 1 do begin
+      TopicData := TTopicListItemData(FTopicListModel.Objects[TopicIndex]);
+      TopicLines.Clear;
+      Status := Get1Topic(TopicLines, TopicData.PropertyID, Trunc(NoteDate), Trunc(NoteDate) + 0.99999999);
+      if Piece(Status, '^', 1) <> '1' then begin
+        MessageDlg('Could not retrieve saved entries for "' + TopicData.TopicName + '".' + sLineBreak + Piece(Status, '^', 2), mtError, [mbOK], 0);
+        Exit;
+      end;
+      DataIndex := 0;
+      while DataIndex < TopicLines.Count do begin
+        if Piece(TopicLines[DataIndex], '^', 1) <> '1' then begin
           Inc(DataIndex);
-          while (DataIndex < TopicLines.Count) and (Piece(TopicLines[DataIndex], '^', 1) = '2') do begin
-            EntryLines.Add(Copy(TopicLines[DataIndex], 3, MaxInt));
-            Inc(DataIndex);
+          Continue;
+        end;
+        EntryDateText := Piece(TopicLines[DataIndex], '^', 2);
+        EntryDate := MakeFMDateTime(EntryDateText);
+        EntryLines.Clear;
+        Inc(DataIndex);
+        while (DataIndex < TopicLines.Count) and (Piece(TopicLines[DataIndex], '^', 1) = '2') do begin
+          EntryLines.Add(Copy(TopicLines[DataIndex], 3, MaxInt));
+          Inc(DataIndex);
+        end;
+        if (EntryDate <= 0) or (Trunc(EntryDate) <> Trunc(NoteDate)) then begin
+          Continue;
+        end;
+        SameEntry := False;
+        for Pair in FPendingTopicEntries do begin
+          if (Pair.Value.PropertyID = TopicData.PropertyID) and
+             (MakeFMDateTime(Pair.Value.EntryFMDate) = EntryDate) then begin
+            SameEntry := True;
+            Break;
           end;
-          if (EntryDate <= 0) or (Trunc(EntryDate) <> Trunc(NoteDate)) then begin
-            Continue;
-          end;
-          SameEntry := False;
-          for Pair in FPendingTopicEntries do begin
-            if (Pair.Value.PropertyID = TopicData.PropertyID) and
-               (MakeFMDateTime(Pair.Value.EntryFMDate) = EntryDate) then begin
-              SameEntry := True;
-              Break;
-            end;
-          end;
+        end;
+        if (FPushSyncMode = psmCurrentNote) and not SameEntry then begin
           for Pair in FModifiedTopicEntries do begin
             if (Pair.Value.PropertyID = TopicData.PropertyID) and
                (MakeFMDateTime(Pair.Value.EntryFMDate) = EntryDate) then begin
@@ -1874,34 +1943,33 @@ begin
               Break;
             end;
           end;
-          if SameEntry then begin
-            Continue;
-          end;
-          SavedKey := TopicEntryPushKey(TopicData.PropertyID, EntryDateText);
-          if SavedEntries.ContainsKey(SavedKey) then begin
-            MessageDlg('Multiple saved entries have the same topic and exact date/time. They cannot be distinguished for syncing.', mtError, [mbOK], 0);
-            Exit;
-          end;
-          SavedEntry := TTopicEntryPushData.Create;
-          SavedEntry.PropertyID := TopicData.PropertyID;
-          SavedEntry.TopicName := TopicData.TopicName;
-          SavedEntry.EntryFMDate := EntryDateText;
-          SavedEntry.Sequence := Sequence;
-          Inc(Sequence);
-          if IsHTML(EntryLines) then begin
-            SavedEntry.HTMLText := EntryLines.Text;
-          end else begin
-            SavedEntry.HTMLText := Text2HTML(EntryLines);
-          end;
-          SavedEntries.Add(SavedKey, SavedEntry);
         end;
+        if SameEntry then begin
+          Continue;
+        end;
+        SavedKey := TopicEntryPushKey(TopicData.PropertyID, EntryDateText);
+        if SavedEntries.ContainsKey(SavedKey) then begin
+          MessageDlg('Multiple saved entries have the same topic and exact date/time. They cannot be distinguished for syncing.', mtError, [mbOK], 0);
+          Exit;
+        end;
+        SavedEntry := TTopicEntryPushData.Create;
+        SavedEntry.PropertyID := TopicData.PropertyID;
+        SavedEntry.TopicName := TopicData.TopicName;
+        SavedEntry.EntryFMDate := EntryDateText;
+        SavedEntry.Sequence := Sequence;
+        Inc(Sequence);
+        if IsHTML(EntryLines) then begin
+          SavedEntry.HTMLText := EntryLines.Text;
+        end else begin
+          SavedEntry.HTMLText := Text2HTML(EntryLines);
+        end;
+        SavedEntries.Add(SavedKey, SavedEntry);
       end;
     end;
     for Pair in FPendingTopicEntries do begin
       AddEntryRow(Pair.Key, Pair.Value);
     end;
     if FPushSyncMode = psmCurrentNote then begin
-      NoteDate := frmNotes.ActiveEditDateTime;
       for Pair in FModifiedTopicEntries do begin
         EntryDate := MakeFMDateTime(Pair.Value.EntryFMDate);
         if (NoteDate > 0) and (EntryDate > 0) and
@@ -1992,12 +2060,10 @@ begin
         MessageDlg('The associated topic for table "' + Table.TableName + '" is not available.', mtError, [mbOK], 0);
         Exit;
       end;
-      for LineIndex := 0 to Table.Lines.Count - 1 do begin
-        if Trim(HTMLDecode(Table.Lines[LineIndex])) = '' then begin
-          MessageDlg('Table "' + Table.TableName + '" contains a blank line. ' +
-            'Remove blank lines before syncing because they mark the end of a note table.', mtWarning, [mbOK], 0);
-          Exit;
-        end;
+      ErrorText := TopicTableValidationError(Table);
+      if ErrorText <> '' then begin
+        MessageDlg(ErrorText, mtWarning, [mbOK], 0);
+        Exit;
       end;
       TableTopics.Add(Table.TopicName);
       TableNames.Add(Table.TableName);
@@ -2005,7 +2071,8 @@ begin
     end;
     case FPushSyncMode of
       psmNewNote: begin
-        TopicHTML := BuildPendingTopicEntryHTML(SelectedKeys, SelectedTableKeys, SelectedCuratedIDs, ErrorText);
+        TopicHTML := BuildPendingTopicEntryHTML(SelectedKeys, SelectedTableKeys, SelectedCuratedIDs,
+          SavedKeys, SavedEntries, ErrorText);
         if TopicHTML = '' then begin
           if ErrorText <> '' then begin
             MessageDlg(ErrorText, mtError, [mbOK], 0);
@@ -2037,6 +2104,13 @@ begin
             RemoveAddedTopicEntry(PropertyID, EntryDateText);
           end;
         end;
+        for Index := 0 to SavedKeys.Count - 1 do begin
+          if SavedEntries.TryGetValue(SavedKeys[Index], Entry) then begin
+            MergePushedEntryIntoPendingCurated(Entry, SelectedCuratedIDs);
+            FPushedTopicEntries.AddOrSetValue(SavedKeys[Index], Entry.PropertyID);
+          end;
+        end;
+        ClearPushedModifiedTopicEntries(NoteDate, SavedKeys);
         ClearSelectedCuratedChanges(SelectedCuratedIDs);
         ClearSelectedTableChanges(SelectedTableKeys);
         if FCurrentTopicPropertyID <> '' then begin
@@ -4706,6 +4780,9 @@ begin
       CurrentTable.Lines.Add(Copy(TableData[Index], 3, MaxInt));
     end;
   end;
+  for CurrentTable in FTopicDataTables do begin
+    TrimTopicTableEdges(CurrentTable.Lines);
+  end;
 end;
 
 procedure TfrmTopics.DeleteTopicDataTable(const TableIEN: string);
@@ -4756,6 +4833,7 @@ begin
   try
     if Editor.ShowModal = mrOk then begin
       Editor.CopyEditedLines(EditedLines);
+      TrimTopicTableEdges(EditedLines);
       Status := SetTopicTableData(TableIEN, EditedLines);
       if Piece(Status, '^', 1) = '1' then begin
         TopicTable.Lines.Assign(EditedLines);

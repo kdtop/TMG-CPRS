@@ -181,6 +181,10 @@ var
 const
   REQ_TXT = 'The following required items must be entered:' + CRLF;
   REQ_HDR = 'Required Items Missing';
+  //kt //codex 12/6/26 -- begin mod --
+  //kt //codex original -->   EKGPrefetchReminderIEN = '266';
+  //kt //codex original -->   EKGPrefetchElementIEN = '3571';
+  //kt //codex 12/6/26 -- end mod --
 
 function ClinRemText: string;
 begin
@@ -379,11 +383,14 @@ var
   TmpList: TStringList;
   Msg: string;
   Flds, Abort: boolean;
+  ReminderChanged: Boolean; //kt //codex 12/6/26
 
 begin
   FProcessingTemplate := FALSE;
   Rem := GetReminder(ARemData);
-  if (FReminder <> Rem) then begin
+  ReminderChanged := FReminder <> Rem; //kt //codex 12/6/26
+  //kt //codex original -->   if (FReminder <> Rem) then begin
+  if ReminderChanged then begin //kt //codex 12/6/26
     if (assigned(FReminder)) then begin
       Abort := FALSE;
       Flds := FALSE;
@@ -414,6 +421,11 @@ begin
   PositionTrees(NodeID);
   UpdateButtons;
   Show;
+  //kt //codex 12/6/26 -- begin mod --
+  if ReminderChanged and (FReminder = Rem) and Assigned(Rem) then begin
+    Rem.PrefetchPromptData;
+  end;
+  //kt //codex 12/6/26 -- end mod --
   Application.ProcessMessages; //kt added 7/16/15
 end;
 
@@ -819,6 +831,11 @@ procedure TfrmRemDlg.UMResyncRem(var Message: TMessage);
 begin
   if uRemDlgStarting then exit; //kt added.  I was getting weird re-enterant problems... 7/16
   BuildControls;
+  //kt //codex 12/6/26 -- begin mod --
+  if not FProcessingTemplate and Assigned(FReminder) then begin
+    FReminder.PrefetchPromptData;
+  end;
+  //kt //codex 12/6/26 -- end mod --
 end;
 
 procedure TfrmRemDlg.sbResize(Sender: TObject);

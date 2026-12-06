@@ -491,15 +491,12 @@ begin
     frmSplash.Show;                             //         "
     frmSplash.Refresh;                          //         "
   end;
-  TStyleManager.TrySetStyle('Windows10');
+  ///kt   temporarily removing to see underlying appearance    TStyleManager.TrySetStyle('Windows10');
   Application.Title := 'CPRS - Patient Chart';
   Application.HelpFile := 'cprs.hlp';
   Application.CreateForm(TdmodShared, dmodShared);
   Application.CreateForm(TfrmFrame, frmFrame);
   Application.CreateForm(TfrmPatientPhotoID, frmPatientPhotoID);
-  Application.CreateForm(TfrmSnapshotTab, frmSnapshotTab);
-  //kt //codex original --> Application.CreateForm(TfrmRxHistory, frmRxHistory);
-  Application.CreateForm(TfrmMessageDemo, frmMessageDemo);
   if assigned(frmSplash) then frmSplash.Free;   // close & free splash screen
     Application.Run;
   end;

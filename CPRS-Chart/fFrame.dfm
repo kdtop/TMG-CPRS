@@ -1091,8 +1091,6 @@ inherited frmFrame: TfrmFrame
           Font.Style = []
           ParentFont = False
           TabOrder = 0
-          ExplicitLeft = -2
-          ExplicitTop = 1
           object lstCIRNLocations: TORListBox
             Left = 422
             Top = 5

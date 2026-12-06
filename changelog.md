@@ -2,6 +2,20 @@
 
 Dated status updates, milestones, compile history, and local checkpoints belong here. Keep [HANDOFF.md](HANDOFF.md) focused on current context and standing instructions. Add new dated entries above the archived history.
 
+## 2026-12-06 — Deferred reminder prompts and steadier redraws
+
+- Added `Async_tCallV` and `Async_sCallV` for VistA deferred RPCs. A shared VCL timer polls submitted handles, fetches completed replies, and clears server-side results. List callbacks receive a private result buffer that is valid for the duration of the callback. The default poll interval is 500 ms.
+- Enabled reminder prompt prefetch at 100 ms. It queues selectable checkboxes one level ahead and starts on newly available children as their parent expands. Foreground and deferred requests share a cache marker to avoid duplicate entries. The user confirmed the EKG response matched the synchronous rows and rendered without a second prompt RPC, and confirmed that the Influenza prefetch worked after enabling the test flag.
+- Centralized `ORWU DT ['NOW']` in a broker clock helper. It samples the server once, advances the sample locally, and refreshes after a reconnect or detected desktop clock jump. The user reported normal operation during testing.
+- Changed the Notes reminder drawer to update the selected reminder's bold state in place when its checkbox changes. Removed the automatic wait cursor from routine calls in both ORNet and the socket broker. The user reported less flicker and a steadier cursor.
+
+## 2026-12-05 — Topics push and on-demand forms
+
+- Push to New Note now offers saved topic entries dated today, even after restarting CPRS. Recovered entries start unchecked. Sync to Current Note continues to use the active note date.
+- Topics trims leading and trailing blank table rows before saving and ignores those rows in previously saved tables when loading or pushing them. A blank line between data rows still stops the push and reports its line number. The updated table and saved-entry paths still need Windows runtime verification.
+- Removed startup creation of the snapshot tab and messenger dialog. Both already create instances on demand. The messenger now frees its dialog even if loading the recipient list fails.
+- The user reported access violations when switching CPRS styles. Startup style calls were temporarily commented out to inspect the native appearance. The darker patient information panel was traced to the follow-up status color, which the user confirmed explained the test patient’s appearance.
+
 ## 2026-12-05 — Reminder dialog, Notes, splash, and tab repaint updates
 
 - Fixed partial reminder dates in note text by replacing the UTF-8 en dash with an ASCII hyphen for both year-only and month-and-year dates.

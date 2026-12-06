@@ -2,6 +2,19 @@
 
 Dated status updates, milestones, compile history, and local checkpoints belong here. Keep [HANDOFF.md](HANDOFF.md) focused on current context and standing instructions. Add new dated entries above the archived history.
 
+## 2026-12-05 — Reminder dialog, Notes, splash, and tab repaint updates
+
+- Fixed partial reminder dates in note text by replacing the UTF-8 en dash with an ASCII hyphen for both year-only and month-and-year dates.
+- Lightened the reminder dialog background to `clWhiteSmoke` and made its owner-drawn checkboxes fill their full client area with their background color. The user confirmed the checkbox background fix.
+- Preserved the Notes tree width by removing the editor resize handler's assignment to the tree pane width. The user confirmed the width now survives a restart. Added a Sign Note button to the edit toolbar, moved Delete Note to the far left, and narrowed the font-name dropdown from 145 to 109 pixels.
+- Replaced the splash JPEG with a transparent PNG embedded in the form so the panel background shows through. The user confirmed the splash displays as intended.
+- Batched redraws during page switches. Labs now loads its default report once on normal first display and queues redraws during report layout changes. The user reported less flicker. The native Most Recent grid now skips the unnecessary blank-page navigation when leaving an HTML report. Retest that transition and measure VistA round trips if the remaining delay persists.
+- Reviewed complex reminder-dialog startup and redraw. Further performance work is deferred. The review identified serial TIU calls, repeated scans of dialog records, and full control rebuilds after checkbox or width changes.
+
+## 2026-12-04 — Billable Items report display
+
+- Routed both Billable Items report buttons through a shared loader that displays RTF in the rich-edit control and accepts plain-text replies.
+
 ## 2026-12-01 — Fix the Template Editor reminder-dialog crash
 
 - Added `inherited Create` to `TORStrings.Create` so Delphi initializes `FDefaultEncoding`. The missing initialization caused `QuickCopy` to call `Encoding.GetString` with a nil encoding when loading reminder dialogs into the combo box.

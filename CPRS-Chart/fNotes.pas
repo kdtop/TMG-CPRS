@@ -241,6 +241,7 @@ type
     pnlHTMLWrite: TPanel;                            //kt 9/11
     pnlHTMLEdit: TPanel;                             //kt 9/11
     ToolBar: TToolBar;                               //kt 9/11
+    btnSignEditedNote: TSpeedButton; //kt //codex 12/4/26
     cbFontNames: TComboBox;                          //kt 9/11
     cbFontSize: TComboBox;                           //kt 9/11
     btnFonts: TSpeedButton;                          //kt 9/11
@@ -3500,9 +3501,10 @@ begin
   //CQ7012 Added test for nil
   if memNewNote <> nil then
      memNewNote.Constraints.MinWidth := TextWidthByFont(memNewNote.Font.Handle, StringOfChar('X', MAX_PROGRESSNOTE_WIDTH)) + (LEFT_MARGIN * 2) + ScrollBarWidth;
-  //CQ7012 Added test for nil
-   if (Self <> nil) and (pnlLeft <> nil) and (pnlWrite <> nil) and (sptHorz <> nil) then
-     pnlLeft.Width := self.ClientWidth - pnlWrite.Width - sptHorz.Width;
+  // Let the splitter and saved settings own pnlLeft.Width. The client-aligned editor can have stale bounds during resize. //kt //codex 12/5/26
+  //kt //codex original --> //CQ7012 Added test for nil
+  //kt //codex original --> if (Self <> nil) and (pnlLeft <> nil) and (pnlWrite <> nil) and (sptHorz <> nil) then
+  //kt //codex original -->   pnlLeft.Width := self.ClientWidth - pnlWrite.Width - sptHorz.Width;
   UpdateFormForInput;
 end;
 
@@ -4652,7 +4654,13 @@ procedure TfrmNotes.NoteToolbarActionClick(Sender: TObject);
 //kt //codex added entire procedure 11/21/26
 var
   ParentText: string;
+  SignRequested: Boolean; //kt //codex 12/4/26
 begin
+  if (Sender = btnSignEditedNote) and (not EditingNoteActive or not EditingNoteSelected) then begin //kt //codex 12/4/26
+    InfoBox('Select the note being edited before signing.', TX_SIGN, MB_OK or MB_ICONWARNING); //kt //codex 12/4/26
+    Exit; //kt //codex 12/4/26
+  end; //kt //codex 12/4/26
+  SignRequested := (Sender = btnSignDocument) or (Sender = btnSignEditedNote); //kt //codex 12/4/26
   if not Assigned(tvNotes.Selected) or IsNonSelectableGroupNode(tvNotes.Selected) or (SelectedNoteIEN <= 0) then begin
     InfoBox('Please select a progress note first.', 'Note action', MB_OK or MB_ICONWARNING);
     Exit;
@@ -4665,7 +4673,8 @@ begin
     InfoBox('This action is not available for the selected document.', 'Note action', MB_OK or MB_ICONWARNING);
     Exit;
   end;
-  if (Sender = btnSignDocument) and ContainsText(ParentText, 'Loose notes') then begin
+  //kt //codex original --> if (Sender = btnSignDocument) and ContainsText(ParentText, 'Loose notes') then begin
+  if SignRequested and ContainsText(ParentText, 'Loose notes') then begin //kt //codex 12/4/26
     InfoBox('This action is not available for a loose note.', 'Note action', MB_OK or MB_ICONWARNING);
     Exit;
   end;
@@ -4679,7 +4688,8 @@ begin
     mnuActEditClick(Sender);
   end else if Sender = btnAddSigner then begin
     mnuActIdentifyAddlSignersClick(Sender);
-  end else if Sender = btnSignDocument then begin
+  //kt //codex original --> end else if Sender = btnSignDocument then begin
+  end else if SignRequested then begin //kt //codex 12/4/26
     mnuActSignClick(Sender);
   end;
 end;

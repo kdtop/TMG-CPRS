@@ -794,6 +794,7 @@ type
     FCanvas: TCanvas;
     FGrayedToChecked: boolean;
     FCustomImagesOwned: boolean;
+    FFillClientBackground: Boolean; //kt //codex 12/5/26
     FCustomImages: TORCBImageIndexes;
     FGrayedStyle: TGrayedStyle;
     FWordWrap: boolean;
@@ -849,6 +850,7 @@ type
     destructor Destroy; override;
     procedure AutoAdjustSize;
     procedure SetBlackColorMode(Value: boolean);
+    property FillClientBackground: Boolean read FFillClientBackground write FFillClientBackground; //kt //codex 12/5/26
     property SingleLine: boolean read FSingleLine;
     property StringData: string read FStringData write FStringData;
   published
@@ -6268,9 +6270,13 @@ begin
         begin
           Brush.Color := Self.Color;
           Brush.Style := bsSolid;
-          InflateRect(R, 1, 1);
-          FillRect(R);
-          InflateRect(R, -1, -1);
+          if FFillClientBackground then begin //kt //codex 12/5/26
+            FillRect(Self.ClientRect); //kt //codex 12/5/26
+          end else begin //kt //codex 12/5/26
+            InflateRect(R, 1, 1); //kt //codex 12/5/26
+            FillRect(R); //kt //codex 12/5/26
+            InflateRect(R, -1, -1); //kt //codex 12/5/26
+          end; //kt //codex 12/5/26
 
           Brush.Style := bsClear;
           Font := Self.Font;

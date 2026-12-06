@@ -1097,37 +1097,44 @@ inherited frmNotes: TfrmNotes
           object btnDelete: TSpeedButton
             Left = 0
             Top = 0
-            Width = 23
+            Width = 18
             Height = 18
             Hint = 'Delete Note'
             Glyph.Data = {
-              3E020000424D3E0200000000000036000000280000000D0000000D0000000100
-              18000000000008020000130B0000130B00000000000000000000D8E9ECD8E9EC
-              DBECEDCFE0EB75757D76767F76767F76767F76767F8D8F8ED7E8EAD6E7EAD8E9
-              EC00D9EAEDCAD9E39CA9C60708A50000A80000A80000A80000A80000A85D5C77
-              605E70A9B0AED6E7EA00CFDFE72F33AF0000C30101D20101D20101D20101D201
-              01D20101D20000C90D0DAD605E70D7E8EA00D4E4E80000980101D20101D20101
-              D20101D20101D20101D20101D20101D20000C95D5C778D8F8E000000880101D2
-              0101D2DEDEFFFEFEFF0101D20101D2CBCBFFFFFFFF0101D20101D20000A87676
-              7F0000008A0101D20101D2A5A5FFFFFFFFDCDCFF9898FFFFFFFFCBCBFF0101D2
-              0101D20000A876767F0000008A0101D20101D20101D27575FFFFFFFFFFFFFF98
-              98FF0101D20101D20101D20000A876767F0000008A0101D20101D20101D2C4C4
-              FFFFFFFFFFFFFFDCDCFF0101D20101D20101D20000A876767F0000008A0101D2
-              0101D2D5D5FFFFFFFFC4C4FF7575FFFFFFFFFEFEFF0101D20101D20000A87575
-              7D001D1F970101D20101D2BBBBFFD5D5FF0101D20101D2A5A5FFDEDEFF0101D2
-              0101D20708A5CFE0EB00D5E5E90000960101D20101D20101D20101D20101D201
-              01D20101D20101D20000C39CA9C6DBECED00D4E5EA5C64BB0000960101D20101
-              D20101D20101D20101D20101D20000982F33AFCAD9E3D8E9EC00D8E9ECD4E5EA
-              D5E5E91D1F9700008A00008A00008A00008A000088D4E4E8CFDFE7D9EAEDD8E9
-              EC00}
+              36030000424D3603000000000000360000002800000010000000100000000100
+              18000000000000030000130B0000130B00000000000000000000D3D3D3D3D3D3
+              D3D3D3D3D3D3D3D3D38387888286876869695858585455566F7273828686D3D3
+              D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3676A6AABABABEAEAEAC5C4C4D5
+              D5D5B2B2B28E8D8D646464242424444444787B7BD3D3D3D3D3D3D3D3D3D3D3D3
+              D3D3D3949494D4D4D4D3D3D39D9D9DD9D9D97777778888888686864040402727
+              273E3E3E6A6C6CD3D3D3D3D3D3D3D3D3D3D3D3868686ABABABCFCFCF9C9C9CD9
+              D9D97272728585857B7B7B353535272727383838444444D3D3D3D3D3D3D3D3D3
+              D3D3D3848383A9A9A9CFCFCF9C9C9CD8D8D87373738686867878783434342727
+              273F3E3E5E5E5ED3D3D3D3D3D3D3D3D3D3D3D3848484A8A8A8CFCFCF9D9D9DD8
+              D8D8727272858585797979333333454444D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3
+              D3D3D3848484A8A8A8CFCFCF9C9C9CD8D8D87272728686867979792B2A2AD3D3
+              D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3848484A7A7A7D0D0D09B9B9BD8
+              D8D87373738585857979792C2C2CD3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3
+              D3D3D38E8E8EB2B2B2E7E7E7ADADADBEBEBE9393938888888888882D2C2CD3D3
+              D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D36F6E6E8A8A8AC8C8C8B8B8B897
+              97977E7E7E5F5F5F414141212121D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3
+              8185859C9B9BEBEBEBE2E2E2D5D5D5AEAEAE9292926E6E6E6C6C6C3939395457
+              58D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3494C4DAFAFAFEBEBEBF2F2F2F3F3F3DD
+              DDDDC4C4C4A3A3A38383835656563C3E3FD3D3D3D3D3D3D3D3D3D3D3D3D3D3D3
+              535757DDDDDDFDFDFDFDFDFDFEFEFEC9C9C9494949616161919191929292474A
+              4AD3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D37E7E7ED3D3D3D4D4D460606080
+              80806060604B4B4B8F8F8F4645457D8182D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3
+              D3D3D3D3D3D38186877375754A4A4A4141418585854D4F4F6F7273969FA0D3D3
+              D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D39AA3A46A
+              6C6DD3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3D3}
             ParentShowHint = False
             ShowHint = True
             OnClick = mnuActDeleteClick
           end
           object cbFontNames: TComboBox
-            Left = 23
+            Left = 18
             Top = 0
-            Width = 145
+            Width = 109
             Height = 21
             ParentShowHint = False
             ShowHint = True
@@ -1135,7 +1142,7 @@ inherited frmNotes: TfrmNotes
             OnClick = cbFontNamesChange
           end
           object cbFontSize: TComboBox
-            Left = 168
+            Left = 127
             Top = 0
             Width = 75
             Height = 21
@@ -1154,7 +1161,7 @@ inherited frmNotes: TfrmNotes
               '7 (36 pt)')
           end
           object btnFonts: TSpeedButton
-            Left = 243
+            Left = 202
             Top = 0
             Width = 23
             Height = 18
@@ -1186,7 +1193,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnFontsClick
           end
           object btnItalic: TSpeedButton
-            Left = 266
+            Left = 225
             Top = 0
             Width = 23
             Height = 18
@@ -1216,7 +1223,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnItalicClick
           end
           object btnBold: TSpeedButton
-            Left = 289
+            Left = 248
             Top = 0
             Width = 23
             Height = 18
@@ -1246,7 +1253,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnBoldClick
           end
           object btnUnderline: TSpeedButton
-            Left = 312
+            Left = 271
             Top = 0
             Width = 23
             Height = 18
@@ -1276,7 +1283,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnUnderlineClick
           end
           object btnBullets: TSpeedButton
-            Left = 335
+            Left = 294
             Top = 0
             Width = 23
             Height = 18
@@ -1306,7 +1313,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnBulletsClick
           end
           object btnNumbers: TSpeedButton
-            Left = 358
+            Left = 317
             Top = 0
             Width = 23
             Height = 18
@@ -1336,7 +1343,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnNumbersClick
           end
           object btnLeftAlign: TSpeedButton
-            Left = 381
+            Left = 340
             Top = 0
             Width = 23
             Height = 18
@@ -1366,7 +1373,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnLeftAlignClick
           end
           object btnCenterAlign: TSpeedButton
-            Left = 404
+            Left = 363
             Top = 0
             Width = 23
             Height = 18
@@ -1396,7 +1403,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnCenterAlignClick
           end
           object btnRightAlign: TSpeedButton
-            Left = 427
+            Left = 386
             Top = 0
             Width = 23
             Height = 18
@@ -1426,7 +1433,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnRightAlignClick
           end
           object btnMoreIndent: TSpeedButton
-            Left = 450
+            Left = 409
             Top = 0
             Width = 23
             Height = 18
@@ -1456,7 +1463,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnMoreIndentClick
           end
           object btnLessIndent: TSpeedButton
-            Left = 473
+            Left = 432
             Top = 0
             Width = 23
             Height = 18
@@ -1486,7 +1493,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnLessIndentClick
           end
           object btnShiftEnter: TSpeedButton
-            Left = 496
+            Left = 455
             Top = 0
             Width = 23
             Height = 18
@@ -1523,7 +1530,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnShiftEnterClick
           end
           object btnTextColor: TSpeedButton
-            Left = 519
+            Left = 478
             Top = 0
             Width = 23
             Height = 18
@@ -1553,7 +1560,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnTextColorClick
           end
           object btnBackColor: TSpeedButton
-            Left = 542
+            Left = 501
             Top = 0
             Width = 23
             Height = 18
@@ -1589,7 +1596,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnBackColorClick
           end
           object btnImage: TSpeedButton
-            Left = 565
+            Left = 524
             Top = 0
             Width = 23
             Height = 18
@@ -1608,7 +1615,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnImageClick
           end
           object btnEditZoomOut: TSpeedButton
-            Left = 588
+            Left = 547
             Top = 0
             Width = 18
             Height = 18
@@ -1655,7 +1662,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnEditZoomOutClick
           end
           object btnEditNormalZoom: TSpeedButton
-            Left = 606
+            Left = 565
             Top = 0
             Width = 18
             Height = 18
@@ -1702,7 +1709,7 @@ inherited frmNotes: TfrmNotes
             OnClick = btnEditZoomNormalClick
           end
           object btnEditZoomIn: TSpeedButton
-            Left = 624
+            Left = 583
             Top = 0
             Width = 18
             Height = 18
@@ -1747,6 +1754,44 @@ inherited frmNotes: TfrmNotes
             ParentShowHint = False
             ShowHint = True
             OnClick = btnEditZoomInClick
+          end
+          object btnSignEditedNote: TSpeedButton
+            Left = 601
+            Top = 0
+            Width = 18
+            Height = 18
+            Hint = 'Sign Note'
+            Flat = True
+            Glyph.Data = {
+              36030000424D3603000000000000360000002800000010000000100000000100
+              18000000000000030000C40E0000C40E00000000000000000000FFFFFFFFFFFF
+              FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+              FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+              FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFB4B6AC
+              83817B83817B83817B83817B83817B83817B83817B83817B83817B83817B8381
+              7B83817B837D7BFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+              FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF000000
+              9C9594D5CECD000000FFFFFFFFFFFFFFFFFFFFFFFFC5C6BD5A55525A5D5A9C99
+              94DEDAD552504AFFFFFFFFFFFFE6E6DE626162313431B4B2ACFFFFFFC5C2BDC5
+              C2BDACAAA4414441B4B2ACBDBEB49C99946A6D6AA4A19CFFFFFFFFFFFFD5D2CD
+              00000052555294918BFFFFFF94918B6A696A0000005A5952E6E2DEFFFFFFFFFF
+              FFFFFFFFFFFFFFFFFFFFFFFFFF000000BDBAB4EEEAE6000000FFFFFFFFFFFFDE
+              DED5393C39837D7B414041CDCAC5FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+              FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFD5D6CD000000F6F2EEC5BEBD4A4441D5D2
+              CDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFD5
+              D6CD4A4C4AFFFFFFFFFFFF7B797B8B898BFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+              FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFD5D6D5202420E6E2DEFFFFFFEEEEE62020
+              20FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+              FFFF7B7573B4AEACFFFFFFFFFFFF292C29F6F6F6FFFFFFFFFFFFFFFFFFFFFFFF
+              FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBDBAB4525052E6E6DEF6F2EE0000
+              00F6F6F6FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+              FFFFFFFFFF9C9D9C52504A626162737573FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+              FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFB4B2B4A4A19CE6E2
+              DEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+              FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF}
+            ParentShowHint = False
+            ShowHint = True
+            OnClick = NoteToolbarActionClick
           end
         end
       end

@@ -698,24 +698,30 @@ begin
     uMaxOcc := '';
     LoadTreeView;
   end;
-  if InitPatient and not (CallingContext = CC_NOTIFICATION) then
-  begin
-    uColChange := '';
-    if Patient.Inpatient then lstDates.ItemIndex := 2 else lstDates.ItemIndex := 4;
-    if not SelectUserDefaultReport then begin  //tmg added wrapper to this preexisting bloc  11/9/23
-      with tvReports do begin
-        if Items.Count > 0 then begin
-          tvReports.Selected := tvReports.Items.GetFirstNode;
-          tvReportsClick(self);
-        end;
-      end;
-    end;
-    //tvReports.Selected := tvReports.Items.GetFirstNode;
-    //tvReportsClick(self);
-  end;
+  //kt //codex 12/5/26 -- prior code below --
+  //kt //codex original -->   if InitPatient and not (CallingContext = CC_NOTIFICATION) then
+  //kt //codex original -->   begin
+  //kt //codex original -->     uColChange := '';
+  //kt //codex original -->     if Patient.Inpatient then lstDates.ItemIndex := 2 else lstDates.ItemIndex := 4;
+  //kt //codex original -->     if not SelectUserDefaultReport then begin  //tmg added wrapper to this preexisting bloc  11/9/23
+  //kt //codex original -->       with tvReports do begin
+  //kt //codex original -->         if Items.Count > 0 then begin
+  //kt //codex original -->           tvReports.Selected := tvReports.Items.GetFirstNode;
+  //kt //codex original -->           tvReportsClick(self);
+  //kt //codex original -->         end;
+  //kt //codex original -->       end;
+  //kt //codex original -->     end;
+  //kt //codex original -->     //tvReports.Selected := tvReports.Items.GetFirstNode;
+  //kt //codex original -->     //tvReportsClick(self);
+  //kt //codex original -->   end;
   if InitPatient and not (CallingContext = CC_NOTIFICATION) then
     begin
       uColChange := '';
+      if Patient.Inpatient then begin //kt //codex 12/5/26
+        lstDates.ItemIndex := 2; //kt //codex 12/5/26
+      end else begin //kt //codex 12/5/26
+        lstDates.ItemIndex := 4; //kt //codex 12/5/26
+      end; //kt //codex 12/5/26
       lstQualifier.Clear;
       lvReports.SmallImages := nil; //kt //codex 7/30/26
       lvReports.Items.Clear;
@@ -1243,7 +1249,9 @@ begin
                   currentNode := tvReports.Items.AddChildObject(parentNode,Piece(x,'^',2),MakeReportTreeObject(x));
           end;
     end;
-  if tvReports.Items.Count > 0 then begin
+  // The normal first display selects its report after resetting the view. //kt //codex 12/5/26
+  //kt //codex original --> if tvReports.Items.Count > 0 then begin
+  if (CallingContext = CC_NOTIFICATION) and (tvReports.Items.Count > 0) then begin //kt //codex 12/5/26
       if not SelectUserDefaultReport then begin  //tmg added wrapper to this preexisting bloc  11/9/23
         with tvReports do begin
           if Items.Count > 0 then begin
@@ -2549,7 +2557,8 @@ begin
         if (grdLab.VisibleRowCount + 1) < grdLab.RowCount then
           grdLab.ColWidths[4] := grdLab.ColWidths[4] - 18;
         memLab.Align := alClient;
-        memLab.Repaint;
+        //kt //codex original --> memLab.Repaint;
+        memLab.Invalidate; //kt //codex 12/5/26
       end;
       if Piece(tmpList[0], '^', 2) = 'MI' then
       begin
@@ -2564,7 +2573,8 @@ begin
         memLab.Height := pnlRight.Height - (lblHeading.Height + lblTitle.Height + pnlHeader.Height);
         pnlRightTop.Visible := true;
         memLab.Align := alClient;
-        memLab.Repaint;
+        //kt //codex original --> memLab.Repaint;
+        memLab.Invalidate; //kt //codex 12/5/26
       end;
     end
     else
@@ -2793,7 +2803,8 @@ end;
 procedure TfrmLabs.pnlRightResize(Sender: TObject);
 begin
   inherited;
-  pnlRight.Refresh;
+  //kt //codex original --> pnlRight.Refresh;
+  pnlRight.Invalidate; //kt //codex 12/5/26
   lblFooter.Height := lblHeading.Height;
 end;
 
@@ -3968,7 +3979,11 @@ begin
       ShowTabControl;
   StatusText('');
   uHTMLDoc := '';
-  BlankWeb;
+  //kt //codex original --> BlankWeb;
+  // The native Most Recent grid is about to hide the browser. //kt //codex 12/5/26
+  if (uReportType = 'H') or (aID <> '1:MOST RECENT') or (StrToIntDef(aRptCode, 0) <> QT_OTHER) then begin //kt //codex 12/5/26
+    BlankWeb; //kt //codex 12/5/26
+  end; //kt //codex 12/5/26
   memLab.Lines.Clear;
   memLab.Parent := pnlRightBottom;
   memLab.Align := alClient;
@@ -4373,7 +4388,8 @@ begin
                          end;
                       1: begin
                           CommonComponentVisible(false,false,false,true,true,false,false,false,false,false,false,false);
-                          memLab.Repaint;
+                          //kt //codex original --> memLab.Repaint;
+                          memLab.Invalidate; //kt //codex 12/5/26
                           lstDatesClick(self);
                          end;
                       2: begin
@@ -4584,7 +4600,8 @@ begin
             memLab.Lines.Clear;
             lvReports.SmallImages := nil; //kt //codex 7/30/26
             lvReports.Items.Clear;
-            memLab.Repaint;
+            //kt //codex original --> memLab.Repaint;
+            memLab.Invalidate; //kt //codex 12/5/26
             if (length(piece(aHSTag,';',2)) > 0) then
               begin
                 if aCategory <> '0' then

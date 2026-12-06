@@ -41,7 +41,7 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  ExtCtrls, StdCtrls, fBase508Form, VA508AccessibilityManager, jpeg;
+  ExtCtrls, StdCtrls, fBase508Form, VA508AccessibilityManager, jpeg, Vcl.Imaging.pngimage;
 
 type
   TfrmSplash = class(TfrmBase508Form)

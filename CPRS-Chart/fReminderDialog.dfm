@@ -1,12 +1,13 @@
 inherited frmRemDlg: TfrmRemDlg
   Left = 310
   Top = 154
-  Width = 545
-  Height = 407
+  Width = 250
+  Height = 250
   HelpContext = 11100
   VertScrollBar.Range = 162
   BorderIcons = [biSystemMenu]
   Caption = 'Reminder Dialog'
+  Color = clWhitesmoke
   Constraints.MinHeight = 250
   Constraints.MinWidth = 250
   FormStyle = fsStayOnTop
@@ -16,14 +17,13 @@ inherited frmRemDlg: TfrmRemDlg
   OnDestroy = FormDestroy
   OnMouseWheel = FormMouseWheel
   OnShow = FormShow
-  ExplicitWidth = 545
-  ExplicitHeight = 407
-  PixelsPerInch = 96
+  ExplicitWidth = 250
+  ExplicitHeight = 250
   TextHeight = 13
   object splTxtData: TSplitter [0]
     Left = 0
-    Top = 211
-    Width = 537
+    Top = 49
+    Width = 234
     Height = 3
     Cursor = crVSplit
     Align = alBottom
@@ -33,8 +33,8 @@ inherited frmRemDlg: TfrmRemDlg
   object sb1: TScrollBox [1]
     Left = 0
     Top = 0
-    Width = 537
-    Height = 211
+    Width = 234
+    Height = 49
     HorzScrollBar.Tracking = True
     VertScrollBar.Tracking = True
     Align = alClient
@@ -51,8 +51,8 @@ inherited frmRemDlg: TfrmRemDlg
   object sb2: TScrollBox [2]
     Left = 0
     Top = 0
-    Width = 537
-    Height = 211
+    Width = 234
+    Height = 49
     HorzScrollBar.Tracking = True
     VertScrollBar.Tracking = True
     Align = alClient
@@ -67,8 +67,8 @@ inherited frmRemDlg: TfrmRemDlg
   end
   object pnlFrmBottom: TPanel [3]
     Left = 0
-    Top = 214
-    Width = 537
+    Top = 52
+    Width = 234
     Height = 159
     Align = alBottom
     BevelOuter = bvNone
@@ -76,7 +76,7 @@ inherited frmRemDlg: TfrmRemDlg
     object lblFootnotes: TLabel
       Left = 0
       Top = 144
-      Width = 537
+      Width = 234
       Height = 15
       Align = alBottom
       AutoSize = False
@@ -86,14 +86,14 @@ inherited frmRemDlg: TfrmRemDlg
     object pnlBottom: TPanel
       Left = 0
       Top = 0
-      Width = 537
+      Width = 234
       Height = 144
       Align = alClient
       TabOrder = 0
       object splText: TSplitter
         Left = 1
         Top = 94
-        Width = 535
+        Width = 232
         Height = 3
         Cursor = crVSplit
         Align = alBottom
@@ -102,11 +102,17 @@ inherited frmRemDlg: TfrmRemDlg
       object reData: TRichEdit
         Left = 1
         Top = 97
-        Width = 535
+        Width = 232
         Height = 46
         Align = alBottom
         Color = clCream
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'MS Sans Serif'
+        Font.Style = []
         Constraints.MinHeight = 30
+        ParentFont = False
         ReadOnly = True
         ScrollBars = ssVertical
         TabOrder = 1
@@ -115,7 +121,7 @@ inherited frmRemDlg: TfrmRemDlg
       object reText: TRichEdit
         Left = 1
         Top = 25
-        Width = 535
+        Width = 232
         Height = 69
         Align = alClient
         Color = clCream
@@ -135,7 +141,7 @@ inherited frmRemDlg: TfrmRemDlg
       object gpButtons: TGridPanel
         Left = 1
         Top = 1
-        Width = 535
+        Width = 232
         Height = 24
         Align = alTop
         ColumnCollection = <
@@ -204,7 +210,7 @@ inherited frmRemDlg: TfrmRemDlg
         object btnClear: TButton
           Left = 1
           Top = 1
-          Width = 66
+          Width = 29
           Height = 22
           Hint = 'Clear Reminder Resolutions for this Reminder'
           Align = alClient
@@ -213,9 +219,9 @@ inherited frmRemDlg: TfrmRemDlg
           OnClick = btnClearClick
         end
         object btnClinMaint: TButton
-          Left = 67
+          Left = 30
           Top = 1
-          Width = 110
+          Width = 47
           Height = 22
           Hint = 'View the Clinical Maintenance Component'
           Align = alClient
@@ -224,9 +230,9 @@ inherited frmRemDlg: TfrmRemDlg
           OnClick = btnClinMaintClick
         end
         object btnVisit: TButton
-          Left = 177
+          Left = 77
           Top = 1
-          Width = 67
+          Width = 29
           Height = 22
           Align = alClient
           Caption = '&Visit Info'
@@ -234,9 +240,9 @@ inherited frmRemDlg: TfrmRemDlg
           OnClick = btnVisitClick
         end
         object btnBack: TButton
-          Left = 244
+          Left = 106
           Top = 1
-          Width = 69
+          Width = 30
           Height = 22
           Hint = 'Go back to the Previous Reminder Dialog'
           Align = alClient
@@ -245,9 +251,9 @@ inherited frmRemDlg: TfrmRemDlg
           OnClick = btnBackClick
         end
         object btnNext: TButton
-          Left = 313
+          Left = 136
           Top = 1
-          Width = 71
+          Width = 31
           Height = 22
           Hint = 'Go on to the Next Reminder Dialog'
           Align = alClient
@@ -256,9 +262,9 @@ inherited frmRemDlg: TfrmRemDlg
           OnClick = btnNextClick
         end
         object btnFinish: TButton
-          Left = 384
+          Left = 167
           Top = 1
-          Width = 73
+          Width = 32
           Height = 22
           Hint = 'Finish Processing'
           Align = alClient
@@ -267,9 +273,9 @@ inherited frmRemDlg: TfrmRemDlg
           OnClick = btnFinishClick
         end
         object btnCancel: TButton
-          Left = 457
+          Left = 199
           Top = 1
-          Width = 77
+          Width = 32
           Height = 22
           Hint = 'Cancel All Reminder Dialog Processing'
           Align = alClient

@@ -72,6 +72,7 @@ type
     procedure btnGetReportClick(Sender: TObject);
   private
     { Private declarations }
+    procedure LoadBillableReport(RichEdit: TRichEdit; const Filter: string); //kt //codex 12/4/26
   public
     { Public declarations }
     procedure PrintRichEdit(RichEdit: TRichEdit; const Caption: string; const PrinterMargin: Integer);
@@ -86,6 +87,8 @@ implementation
 {$R *.dfm}
 uses uReports,rReports;
 
+//kt //codex 12/4/26 -- prior code below --
+(*
 procedure TfrmBillableItems.btnGetICDsClick(Sender: TObject);
 var //RPCResults: TStrings;
     ReportText: TStringList;
@@ -112,6 +115,47 @@ TCallV(ReportText,'TMG CPRS GET BILLABLE ITEMS',[datetostr(dateBeginning.Date),d
 reBillableReport.Lines.Clear;
 reBillableReport.Text := ReportText.text;
 ReportText.Free;
+end;
+*)
+
+procedure TfrmBillableItems.btnGetICDsClick(Sender: TObject); //kt //codex 12/4/26 -- begin mod --
+begin
+  LoadBillableReport(reICDs, '3');
+end;
+
+procedure TfrmBillableItems.btnGetReportClick(Sender: TObject);
+begin
+  LoadBillableReport(reBillableReport, IntToStr(radFilter.ItemIndex));
+end; //kt //codex 12/4/26 -- end mod --
+
+procedure TfrmBillableItems.LoadBillableReport(RichEdit: TRichEdit; const Filter: string);
+//kt //codex added entire procedure 12/4/26
+var
+  ReportLines: TStringList;
+  ReportText: string;
+  ReportStream: TStringStream;
+begin
+  ReportLines := TStringList.Create;
+  try
+    TCallV(ReportLines, 'TMG CPRS GET BILLABLE ITEMS',
+      [DateToStr(dateBeginning.Date), DateToStr(dateEnding.Date), Filter]);
+    ReportText := ReportLines.Text;
+  finally
+    ReportLines.Free;
+  end;
+
+  RichEdit.Lines.Clear;
+  if Copy(ReportText, 1, 5) = '{\rtf' then begin
+    ReportStream := TStringStream.Create(ReportText, TEncoding.Default, False);
+    try
+      RichEdit.PlainText := False;
+      RichEdit.Lines.LoadFromStream(ReportStream);
+    finally
+      ReportStream.Free;
+    end;
+  end else begin
+    RichEdit.Text := ReportText;
+  end;
 end;
 
 procedure TfrmBillableItems.CreateReportHeader(var HeaderList: TStringList; PageTitle: string);

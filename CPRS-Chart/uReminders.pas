@@ -1,4 +1,4 @@
-unit uReminders;
+﻿unit uReminders;
  (*
  NOTE: The original version of this file may be obtained freely from the VA.
 
@@ -3981,6 +3981,7 @@ var
                   Y := ctrl.btn.Top + Ctrl.btn.Height;
                   NextLine(Y);
                   Ctrl.WHChk := TWHCheckBox.Create(AOwner);
+                  Ctrl.WHChk.FillClientBackground := True; //kt //codex 12/5/26
                   Ctrl.ctrl.Parent := AParent;
                   ProcessLabel(Prompt.Required, TRUE, Ctrl.WHChk.Parent, Ctrl.WHChk);
                   if lblCtrl is TWinControl then
@@ -4001,10 +4002,12 @@ var
                   Ctrl.WHChk.RadioStyle:=true;
                   Ctrl.WHChk.GroupIndex:=1;
                   Ctrl.WHChk.Check2 := TWHCheckBox.Create(AOwner);
+                  Ctrl.WHChk.Check2.FillClientBackground := True; //kt //codex 12/5/26
                   Ctrl.WHChk.Check2.Parent := Ctrl.WHChk.Parent;
                   Ctrl.WHChk.Check2.RadioStyle:=true;
                   Ctrl.WHChk.Check2.GroupIndex:=1;
                   Ctrl.WHChk.Check3 := TWHCheckBox.Create(AOwner);
+                  Ctrl.WHChk.Check3.FillClientBackground := True; //kt //codex 12/5/26
                   Ctrl.WHChk.Check3.Parent := Ctrl.WHChk.Parent;
                   Ctrl.WHChk.Check3.RadioStyle:=true;
                   Ctrl.WHChk.Check3.GroupIndex:=1;
@@ -4063,6 +4066,7 @@ var
             ptWHNotPurp: begin
               NextLine(Y);
               Ctrl.WHChk := TWHCheckBox.Create(AOwner);
+              Ctrl.WHChk.FillClientBackground := True; //kt //codex 12/5/26
               Ctrl.ctrl.Parent := AParent;
               ProcessLabel(Prompt.Required, TRUE, Ctrl.WHChk.Parent, Ctrl.WHChk);
               Ctrl.WHChk.Flbl := lblCtrl;
@@ -4079,8 +4083,10 @@ var
 //                  TExposedComponent(Ctrl.WHChk.Flbl).Caption)+4;
               LineWidth := WrapLeft + Ctrl.WHChk.Flbl.Width+10;
               Ctrl.WHChk.Check2 := TWHCheckBox.Create(AOwner);
+              Ctrl.WHChk.Check2.FillClientBackground := True; //kt //codex 12/5/26
               Ctrl.WHChk.Check2.Parent := Ctrl.WHChk.Parent;
               Ctrl.WHChk.Check3 := TWHCheckBox.Create(AOwner);
+              Ctrl.WHChk.Check3.FillClientBackground := True; //kt //codex 12/5/26
               Ctrl.WHChk.Check3.Parent := Ctrl.WHChk.Parent;
               Ctrl.WHChk.ShowHint := true;
               Ctrl.WHChk.Hint := 'Letter will print with next WH batch run';
@@ -4145,6 +4151,7 @@ var
               LineWidth := Ctrl.WHChk.FButton.Left + Ctrl.WHChk.FButton.Width;
               if piece(Prompt.FRec4,u,12)='1' then begin
                 Ctrl.WHChk.FPrintNow :=TCPRSDialogCheckBox.Create(AOwner);
+                Ctrl.WHChk.FPrintNow.FillClientBackground := True; //kt //codex 12/5/26
                 Ctrl.WHChk.FPrintNow.Parent := Ctrl.WHChk.Parent;
                 Ctrl.WHChk.FPrintNow.ShowHint := true;
                 Ctrl.WHChk.FPrintNow.Hint := 'Letter will print after "Finish" button is clicked';
@@ -4197,6 +4204,7 @@ var
 
             ptPrimaryDiag, ptAdd2PL, ptContraindicated: begin
               Ctrl.cb := TCPRSDialogCheckBox.Create(AOwner);
+              Ctrl.cb.FillClientBackground := True; //kt //codex 12/5/26
               Ctrl.ctrl.Parent := AParent;
               Ctrl.cb.Checked := (Prompt.Value = '1');
               Ctrl.cb.Caption := Prompt.Caption;
@@ -4214,6 +4222,7 @@ var
             else begin  //else of CASE
               if(pt = ptSubComment) then begin
                 Ctrl.cb := TCPRSDialogCheckBox.Create(AOwner);
+                Ctrl.cb.FillClientBackground := True; //kt //codex 12/5/26
                 Ctrl.ctrl.Parent := AParent;
                 Ctrl.cb.Checked := (Prompt.Value = '1');
                 Ctrl.cb.Caption := Prompt.Caption;
@@ -4538,6 +4547,7 @@ begin  //TRemDlgElement.BuildControls()
   end else begin
     inc(Y,Gap);
     cb := TCPRSDialogParentCheckBox.Create(AOwner);
+    cb.FillClientBackground := True; //kt //codex 12/5/26
     cb.Parent := BaseParent;
     cb.Left := X;
     cb.Top := Y;
@@ -5984,10 +5994,12 @@ begin
             else begin
               if(copy(tmp,4,4) = '0000') then begin
                 fmt := 'YYYY';
-                dateStr := ' – Exact date is unknown';
+                //kt //codex original --> dateStr := ' – Exact date is unknown';   // <-- this is en dash unicode
+                dateStr := '- Exact date is unknown'; //kt //codex 12/5/26
               end else if(copy(tmp,6,2) = '00') then begin
                 fmt := 'MMMM, YYYY';
-                dateStr := ' – Exact date is unknown';
+                //kt //codex original --> dateStr := ' – Exact date is unknown';    // <-- this is en dash unicode
+                dateStr := '- Exact date is unknown'; //kt //codex 12/5/26
               end else begin
                  fmt := 'MMMM D, YYYY';
               end;

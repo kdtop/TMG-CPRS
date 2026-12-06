@@ -2627,6 +2627,7 @@ var
   PriorForm : TfrmPage;
   SnapshotMoved: Boolean; //kt //codex 11/22/26
   ShowPageID: TPageID; //kt //codex 11/22/26
+  PageHandle: HWND; //kt //codex 12/5/26
 begin
   APnlPage := PnlPages[ASide];
   SnapshotMoved := Assigned(NewForm) and (NewForm is TfrmSnapshotTab) and (NewForm.Parent <> APnlPage); //kt //codex 11/22/26
@@ -2649,35 +2650,48 @@ begin
     end; //kt //codex 11/20/26
     Exit;
   end;
-//kt //codex original -->   if Assigned(PriorForm) then begin
-  if Assigned(PriorForm) and (PriorForm.Parent = APnlPage) then begin //kt //codex 11/24/26
-    //kt //codex original --> mnuFrame.Unmerge(FLastPages[ASide].Menu);
-//kt //codex original -->     if Assigned(FLastPages[ASide].Menu) then begin //kt //codex 11/20/26
-    if Assigned(PriorForm.Menu) then begin //kt //codex 11/24/26
-//kt //codex original -->       mnuFrame.Unmerge(FLastPages[ASide].Menu); //kt //codex 11/20/26
-      mnuFrame.Unmerge(PriorForm.Menu); //kt //codex 11/24/26
-    end; //kt //codex 11/20/26
-    PriorForm.Align := alNone;
-    PriorForm.Hide;
-  end;
-  if Assigned(NewForm) then begin
-    {if ((FLastPage = frmOrders) and (NewForm.Name <> frmMeds.Name))
-      or ((FLastPage = frmMeds) and (NewForm.Name <> frmOrders.Name)) then
-    begin
-      if not CloseOrdering then
-        Exit;
-    end;}
-    NewForm.Parent := APnlPage;  //kt-tabs.  This will set it to appear on right vs left side
-    //kt //codex original --> mnuFrame.Merge(NewForm.Menu);
-    if Assigned(NewForm.Menu) then begin //kt //codex 11/20/26
-      mnuFrame.Merge(NewForm.Menu); //kt //codex 11/20/26
-    end; //kt //codex 11/20/26
-    NewForm.Align := alClient; //kt-tabs
-    NewForm.Show;
-    if SnapshotMoved then begin //kt //codex 11/22/26
-      TfrmSnapshotTab(NewForm).LoadSnapshot; //kt //codex 11/22/26
-    end; //kt //codex 11/22/26
-  end;
+  // Suppress painting of the visible pane while its page is replaced. //kt //codex 12/5/26
+  PageHandle := 0; //kt //codex 12/5/26
+  if Assigned(NewForm) and APnlPage.HandleAllocated and IsWindowVisible(APnlPage.Handle) then begin //kt //codex 12/5/26
+    PageHandle := APnlPage.Handle; //kt //codex 12/5/26
+    RedrawSuspend(PageHandle); //kt //codex 12/5/26
+  end; //kt //codex 12/5/26
+  try //kt //codex 12/5/26
+  //kt //codex original -->   if Assigned(PriorForm) then begin
+    if Assigned(PriorForm) and (PriorForm.Parent = APnlPage) then begin //kt //codex 11/24/26
+      //kt //codex original --> mnuFrame.Unmerge(FLastPages[ASide].Menu);
+  //kt //codex original -->     if Assigned(FLastPages[ASide].Menu) then begin //kt //codex 11/20/26
+      if Assigned(PriorForm.Menu) then begin //kt //codex 11/24/26
+  //kt //codex original -->       mnuFrame.Unmerge(FLastPages[ASide].Menu); //kt //codex 11/20/26
+        mnuFrame.Unmerge(PriorForm.Menu); //kt //codex 11/24/26
+      end; //kt //codex 11/20/26
+      PriorForm.Align := alNone;
+      PriorForm.Hide;
+    end;
+    if Assigned(NewForm) then begin
+      {if ((FLastPage = frmOrders) and (NewForm.Name <> frmMeds.Name))
+        or ((FLastPage = frmMeds) and (NewForm.Name <> frmOrders.Name)) then
+      begin
+        if not CloseOrdering then
+          Exit;
+      end;}
+      NewForm.Parent := APnlPage;  //kt-tabs.  This will set it to appear on right vs left side
+      //kt //codex original --> mnuFrame.Merge(NewForm.Menu);
+      if Assigned(NewForm.Menu) then begin //kt //codex 11/20/26
+        mnuFrame.Merge(NewForm.Menu); //kt //codex 11/20/26
+      end; //kt //codex 11/20/26
+      NewForm.Align := alClient; //kt-tabs
+      NewForm.Show;
+      if SnapshotMoved then begin //kt //codex 11/22/26
+        TfrmSnapshotTab(NewForm).LoadSnapshot; //kt //codex 11/22/26
+      end; //kt //codex 11/22/26
+    end;
+  finally //kt //codex 12/5/26
+    if (PageHandle <> 0) and APnlPage.HandleAllocated and (APnlPage.Handle = PageHandle) then begin //kt //codex 12/5/26
+      SendMessage(PageHandle, WM_SETREDRAW, 1, 0); //kt //codex 12/5/26
+      RedrawWindow(PageHandle, nil, 0, RDW_INVALIDATE or RDW_ERASE or RDW_FRAME or RDW_ALLCHILDREN); //kt //codex 12/5/26
+    end; //kt //codex 12/5/26
+  end; //kt //codex 12/5/26
   lstCIRNLocations.Visible := False;
   pnlCIRN.BevelOuter := bvRaised;
   lstCIRNLocations.SendToBack;
@@ -2732,7 +2746,8 @@ begin
   NewForm.BringToFront;                    // to cause tab switch to happen immediately
 //CQ12232 NewForm.FocusFirstControl;
   ShowPageID := NewForm.PageID; //kt //codex 11/22/26
-  Application.ProcessMessages;
+  //kt //codex original --> Application.ProcessMessages;
+  // Let the message loop paint after the page switch completes. //kt //codex 12/5/26
   //kt //codex original --> PostMessage(Handle, UM_SHOWPAGE, 0, 0);  // this calls DisplayPage for the form
   PostMessage(Handle, UM_SHOWPAGE, Ord(ASide), ShowPageID); //kt //codex 11/22/26
 end;

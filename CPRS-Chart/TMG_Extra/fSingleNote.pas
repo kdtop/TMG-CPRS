@@ -122,6 +122,7 @@ type
     { Private declarations }
     FHTMLEditorWarmedUp : boolean;
     FEditIEN : Int64;
+    FNoteDFN: string; //kt //codex 12/7/26
     FEditNote: TEditNoteRec;
     FVerifyNoteTitle: Integer;
     FMode: tSNModes;
@@ -208,6 +209,7 @@ uses System.StrUtils, fImages, fSignItem, uConst, rSurgery, uTMGUtil, uCore,
 {$R *.dfm}
 
 const
+  QUICK_NOTE_MODES = [snmNurse, snmMessenger, snmRecordsRequest, snmReminder]; //kt //codex 12/7/26
   DEFAULT_NOTE_TYPE : array[snmNone .. snmReminder] of string = (
     '',
     'SINGLE NOTE LAB DEFAULT TYPE^1397|LAB/XRAYS/STUDIES RESULTS',
@@ -549,11 +551,14 @@ end;
 function TfrmSingleNote.HandleClosing(FormClosing : boolean):boolean;   //changed to function in case of cancel response from user
 var Response:integer;
     EmptyNote : boolean;
-    Signed : boolean;
+//kt //codex original -->     Signed : boolean;
+    Saved, QuickNote: Boolean; //kt //codex 12/7/26
     AddlSigners : TStringList;
     AddlUser : string;
 begin
   result := True;
+  Saved := False; //kt //codex 12/7/26
+  QuickNote := FMode in QUICK_NOTE_MODES; //kt //codex 12/7/26
   if (FSaveAndCloseTriggered) and (not chkSavewosignature.checked) then begin
     if (chkCopyToClipboard.visible=True)and(chkCopyToClipboard.Checked=True) then    //11/2/23
         CopyHTMLToClipboard('', HtmlEditor.HTMLText); //kt //codex 8/30/26
@@ -569,8 +574,10 @@ begin
       end;
       AddlSigners.Free;
     end;
-    Signed := SignNote;
-    if Signed=false then begin
+//kt //codex original -->     Signed := SignNote;
+//kt //codex original -->     if Signed=false then begin
+    Saved := SignNote; //kt //codex 12/7/26
+    if not Saved then begin //kt //codex 12/7/26
       result := false;
       exit;
     end;
@@ -590,14 +597,31 @@ begin
       result := False;
       exit;
     end else if Response=mrYes then begin
-      DoAutoSave(0);
+      //kt //codex original -->       DoAutoSave(0);
+      if QuickNote then begin //kt //codex 12/7/26 -- begin mod --
+        if not fFrame.frmFrame.DLLActive then begin
+          SaveCurrentNote(Saved, True);
+        end;
+        if not Saved then begin
+          Result := False;
+          Exit;
+        end;
+      end else begin
+        DoAutoSave(0);
+      end; //kt //codex 12/7/26 -- end mod --
       UnlockDocument(FEditIEN);
     end else begin
       DoDeleteDocument(true);
     end;
   end;
   if (cmbUsers.Visible) and (UserParamName<>'') then uTMGOptions.WriteInteger(UserParamName,cmbUsers.ItemIndex);
-  if frmNotes.tvNotes.Items.Count > 0 then begin
+//kt //codex original -->   if frmNotes.tvNotes.Items.Count > 0 then begin
+  if QuickNote then begin //kt //codex 12/7/26 -- begin mod --
+    if Saved and FormClosing and Assigned(frmNotes) then begin
+      frmNotes.InsertSavedQuickNote(FNoteDFN, FEditIEN, FSaveAndCloseTriggered and
+        not chkSaveWOSignature.Checked);
+    end;
+  end else if frmNotes.tvNotes.Items.Count > 0 then begin //kt //codex 12/7/26 -- end mod --
     frmNotes.FromSingleNote:= True;
     frmNotes.ReloadNotes;
     frmNotes.FromSingleNote:= False;
@@ -722,6 +746,7 @@ begin
       uPCEEdit.NoteDateTime := FEditNote.DateTime;  //8/13/24
       uPCEEdit.PCEForNote(USE_CURRENT_VISITSTR, uPCEShow);   //8/13/24
       // create the note
+      FNoteDFN := Patient.DFN; //kt //codex 12/7/26
       PutNewNote(CreatedNote, FEditNote);
       FEditIEN := CreatedNote.IEN;
       uPCEEdit.NoteIEN := CreatedNote.IEN;  //8/13/24
@@ -967,6 +992,11 @@ begin
            Result := False;
          end;
     '0': begin
+           if FMode in QUICK_NOTE_MODES then begin //kt //codex 12/7/26 -- begin mod --
+             Close;
+             Result := frmSingleNote <> Self;
+             Exit;
+           end; //kt //codex 12/7/26 -- end mod --
            if WhyNot = 'COMMIT' then Silent := True else Silent := False;
            //SaveCurrentNote(Result, Silent);
            if Result then begin

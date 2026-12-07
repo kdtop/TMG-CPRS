@@ -81,9 +81,11 @@ type
 //kt //codex original --> function IsComponent(IEN : int64; TV : TORTreeview;
 //kt //codex original -->                   StartingNode : TORTreeNode = nil) : boolean; overload; //kt 5/15
 procedure CreateListItemsForDocumentTree(Dest, Source: TStrings; Context: integer; GroupBy: string;
-          Ascending: boolean; TabIndex: integer);
+          Ascending: boolean; TabIndex: integer; ShowProgress: Boolean = True); //kt //codex 12/7/26
 procedure BuildDocumentTree(DocList: TStrings; const Parent: string; Tree: TORTreeView; Node: TORTreeNode;
           TIUContext: TTIUContext; TabIndex: integer);
+function InsertNoteTreeRecord(DocList: TStrings; const NoteID: string; Tree: TORTreeView;
+  const Context: TTIUContext): TORTreeNode; //kt //codex 12/7/26
 procedure SetTreeNodeImagesAndFormatting(Node: TORTreeNode; CurrentContext: TTIUContext; TabIndex: integer);
 procedure ResetDocTreeObjectStrings(AnObject: PDocTreeObject);
 procedure KillDocTreeObjects(TreeView: TORTreeView);
@@ -421,7 +423,7 @@ the following string '^' pieces:
 //kt //codex original --> end;
 
 procedure CreateListItemsForDocumentTree(Dest, Source: TStrings; Context: integer; GroupBy: string;
-          Ascending: Boolean; TabIndex: integer);
+          Ascending: Boolean; TabIndex: integer; ShowProgress: Boolean); //kt //codex 12/7/26
 const
   NO_MATCHES = '^No Matching Documents Found^^^^^^^^^^^%^0';
 var
@@ -439,7 +441,8 @@ begin
         Dest.Insert(0, IntToStr(Context) + NO_MATCHES);
         Exit;
       end;
-      if Count>frmNotes.MinDocsForProgressBar then begin
+      //kt //codex original -->       if Count>frmNotes.MinDocsForProgressBar then begin
+      if ShowProgress and (Count > frmNotes.MinDocsForProgressBar) then begin //kt //codex 12/7/26
         if frmNotes.frmNotesLoading=nil then begin
           frmNotes.frmNotesLoading := TfrmNotesLoading.create(frmNotes);
           frmNotes.frmNotesLoading.show;
@@ -633,6 +636,104 @@ begin
   finally
     ParentIndex.Free; //kt //codex 8/18/26
   end; //kt //codex 8/18/26
+end;
+
+function InsertNoteTreeRecord(DocList: TStrings; const NoteID: string; Tree: TORTreeView;
+  const Context: TTIUContext): TORTreeNode;
+//kt //codex added entire function 12/7/26
+var
+  I: Integer;
+
+  function InsertRow(const Row: string): TORTreeNode;
+  var
+    ID, ParentID, DisplayText, NodeData: string;
+    ParentNode, Sibling, BeforeNode: TTreeNode;
+    IsGroup, Ascending: Boolean;
+    SortPiece, I, Comparison: Integer;
+    Spans: TDocPieceSpanArray;
+    OldData: PDocTreeObject;
+  begin
+    Result := nil;
+    ID := Piece(Row, U, 1);
+    ParentID := Piece(Row, U, 14);
+    IsGroup := PieceEquals(Row, U, 13, '%');
+    ParentNode := nil;
+    if ParentID <> '0' then begin
+      for I := 0 to DocList.Count - 1 do begin
+        if PieceEquals(DocList[I], U, 1, ParentID) and PieceEquals(DocList[I], U, 13, '%') then begin
+          ParentNode := InsertRow(DocList[I]);
+          Break;
+        end;
+      end;
+      if ParentNode = nil then begin
+        Exit;
+      end;
+    end;
+
+    BeforeNode := nil;
+    if ParentNode = nil then begin
+      Sibling := Tree.Items.GetFirstNode;
+    end else begin
+      Sibling := ParentNode.GetFirstChild;
+    end;
+    SortPiece := 3;
+    Ascending := Context.TreeAscending;
+    if IsGroup then begin
+      SortPiece := 1;
+      Ascending := not AnsiStartsStr('D', Context.GroupBy) or Context.TreeAscending;
+    end;
+    while Assigned(Sibling) do begin
+      NodeData := TORTreeNode(Sibling).StringData;
+      if PieceEquals(NodeData, U, 1, ID) then begin
+        Result := TORTreeNode(Sibling);
+        // Replace the empty-view placeholder when the first note arrives.
+        if IsGroup and (Piece(NodeData, U, 2) <> 'No Matching Documents Found') then begin
+          Exit;
+        end;
+        Break;
+      end;
+      if Assigned(ParentNode) and (BeforeNode = nil) then begin
+        Comparison := AnsiCompareText(Piece(Row, U, SortPiece), Piece(NodeData, U, SortPiece));
+        if Comparison = 0 then begin
+          Comparison := AnsiCompareText(Row, NodeData);
+        end;
+        if ((Comparison < 0) and Ascending) or ((Comparison > 0) and not Ascending) then begin
+          BeforeNode := Sibling;
+        end;
+      end;
+      Sibling := Sibling.GetNextSibling;
+    end;
+
+    if IsGroup then begin
+      DisplayText := Piece(Row, U, 2);
+    end else begin
+      ParsePieceSpansMax(Row, U, MAX_TREE_SPAN_PIECE, Spans);
+      DisplayText := NoteDisplayTextFromSpans(Row, Spans);
+    end;
+    if Result = nil then begin
+      if Assigned(BeforeNode) then begin
+        Result := TORTreeNode(Tree.Items.Insert(BeforeNode, DisplayText));
+      end else begin
+        Result := TORTreeNode(Tree.Items.AddChild(ParentNode, DisplayText));
+      end;
+    end else if Assigned(Result.Data) then begin
+      OldData := PDocTreeObject(Result.Data);
+      Result.Data := nil;
+      Dispose(OldData);
+    end;
+    Result.StringData := Row;
+    Result.Text := DisplayText;
+    SetTreeNodeImagesAndFormatting(Result, Context, CT_NOTES);
+  end;
+
+begin
+  Result := nil;
+  for I := 0 to DocList.Count - 1 do begin
+    if PieceEquals(DocList[I], U, 1, NoteID) then begin
+      Result := InsertRow(DocList[I]);
+      Exit;
+    end;
+  end;
 end;
 
 procedure SetTreeNodeImagesAndFormatting(Node: TORTreeNode; CurrentContext: TTIUContext; TabIndex: integer);

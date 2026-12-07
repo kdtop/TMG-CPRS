@@ -2,6 +2,13 @@
 
 Dated status updates, milestones, compile history, and local checkpoints belong here. Keep [HANDOFF.md](HANDOFF.md) focused on current context and standing instructions. Add new dated entries above the archived history.
 
+## 2026-12-07 — Quick notes, splash preview, and application icon
+
+- Saving an Alt+S Patient Task or another Quick Notes entry updates the existing Notes tree. Signed notes appear under **All signed notes** when that view is active. Notes saved without a signature appear under **All unsigned notes**. The update uses the current grouping and sort order and leaves the note being edited selected.
+- Added **Show Splash screen** beside **OK** in **Help → About CPRS**. Clicking the preview or pressing Escape returns to the About dialog.
+- Added the executable file version and TMG customization version to the main window title. The Win32 Debug build now uses `2026/12/07` as its file description.
+- Set `NewCPRSNotepad.ico` as the Win32 and Win64 application icon. The icon contains ten 32-bit sizes from 16×16 to 256×256 and preserves transparency. The user confirmed the result looked good.
+
 ## 2026-12-06 — Dot-phrase templates and HTML editor keyboard handling
 
 - In the Notes tab and standalone HTML note editor, a period followed by a letter opens the picker on Templates. The first letter seeds the search field, and subsequent keystrokes continue there. Accepting a template replaces the period and first letter with the template text. Cancelling the picker preserves the typed prefix. The user confirmed the dot-phrase workflow.

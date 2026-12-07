@@ -59,10 +59,14 @@ type
     //Memo1: TMemo;              //kt <-- missing for some reason...
     procedure FormCreate(Sender: TObject);
   private
-    { Private declarations }
+    FPreviewMode: Boolean; //kt //codex 12/7/26
+    procedure PreviewClick(Sender: TObject); //kt //codex 12/7/26
+    procedure CMDialogKey(var Message: TCMDialogKey); message CM_DIALOGKEY; //kt //codex 12/7/26
   public
     { Public declarations }
   end;
+
+procedure ShowSplashPreview(OwnerForm: TCustomForm); //kt //codex 12/7/26
 
 var
   frmSplash: TfrmSplash;
@@ -74,6 +78,51 @@ implementation
 uses
   ORSystem,  //kt 9/11
   VAUtils;
+
+procedure ShowSplashPreview(OwnerForm: TCustomForm);
+//kt //codex added entire procedure 12/7/26
+var
+  Preview: TfrmSplash;
+begin
+  Preview := TfrmSplash.Create(OwnerForm);
+  try
+    Preview.FPreviewMode := True;
+    Preview.PopupMode := pmExplicit;
+    Preview.PopupParent := OwnerForm;
+    Preview.Position := poOwnerFormCenter;
+    Preview.OnClick := Preview.PreviewClick;
+    Preview.pnlMain.OnClick := Preview.PreviewClick;
+    Preview.pnlImage.OnClick := Preview.PreviewClick;
+    Preview.Image1.OnClick := Preview.PreviewClick;
+    Preview.pnlBottom.OnClick := Preview.PreviewClick;
+    Preview.lblCopyright.OnClick := Preview.PreviewClick;
+    Preview.lblSplash.OnClick := Preview.PreviewClick;
+    Preview.lblVersion.OnClick := Preview.PreviewClick;
+    Preview.lblTMGCustVer.OnClick := Preview.PreviewClick;
+    Preview.lblMessage.OnClick := Preview.PreviewClick;
+    Preview.Label1.OnClick := Preview.PreviewClick;
+    Preview.ShowModal;
+  finally
+    Preview.Free;
+  end;
+end;
+
+procedure TfrmSplash.PreviewClick(Sender: TObject);
+//kt //codex added entire procedure 12/7/26
+begin
+  ModalResult := mrCancel;
+end;
+
+procedure TfrmSplash.CMDialogKey(var Message: TCMDialogKey);
+//kt //codex added entire procedure 12/7/26
+begin
+  if FPreviewMode and (Message.CharCode = VK_ESCAPE) then begin
+    ModalResult := mrCancel;
+    Message.Result := 1;
+  end else begin
+    inherited;
+  end;
+end;
 
 procedure TfrmSplash.FormCreate(Sender: TObject);
 //kt 9/11 added entire function

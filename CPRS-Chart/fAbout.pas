@@ -21,6 +21,7 @@ type
     pnlBottom: TPanel;
     pnlButton: TPanel;
     cmdOK: TButton;
+    cmdShowSplash: TButton; //kt //codex 12/7/26
     pnlCopyright: TPanel;
     lblLegalCopyright: TMemo;
     pnl508Disclaimer: TPanel;
@@ -28,6 +29,7 @@ type
     pnlTMGCredits: TPanel;
     Memo1: TMemo;
     procedure FormCreate(Sender: TObject);
+    procedure cmdShowSplashClick(Sender: TObject); //kt //codex 12/7/26
   private
     { Private declarations }
   public
@@ -40,7 +42,7 @@ implementation
 
 {$R *.DFM}
 
-uses VAUtils, ORFn;
+uses VAUtils, ORFn, fSplash; //kt //codex 12/7/26
 
 procedure ShowAbout;
 var
@@ -57,6 +59,12 @@ begin
   finally
     frmAbout.Release;
   end;
+end;
+
+procedure TfrmAbout.cmdShowSplashClick(Sender: TObject);
+//kt //codex added entire procedure 12/7/26
+begin
+  ShowSplashPreview(Self);
 end;
 
 procedure TfrmAbout.FormCreate(Sender: TObject);

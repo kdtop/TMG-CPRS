@@ -36,6 +36,16 @@ inherited frmAbout: TfrmAbout
       DesignSize = (
         338
         36)
+      object cmdShowSplash: TButton
+        Left = 128
+        Top = 9
+        Width = 124
+        Height = 20
+        Anchors = [akRight, akBottom]
+        Caption = 'Show Splash screen'
+        TabOrder = 0
+        OnClick = cmdShowSplashClick
+      end
       object cmdOK: TButton
         Left = 259
         Top = 9
@@ -46,7 +56,7 @@ inherited frmAbout: TfrmAbout
         Caption = 'OK'
         Default = True
         ModalResult = 1
-        TabOrder = 0
+        TabOrder = 1
       end
     end
     object pnlCopyright: TPanel

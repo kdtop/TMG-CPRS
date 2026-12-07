@@ -656,6 +656,7 @@ type
     function InsertText(TextToInsert:string):string;                                    //kt
     procedure UpdateTreeView(DocList: TStringList; Tree: TORTreeView);                  //kt moved from private 5/15
     procedure ReloadNotes;                                                              //kt added 4/15
+    procedure InsertSavedQuickNote(const DFN: string; NoteIEN: Int64; Signed: Boolean); //kt //codex 12/7/26
     function AllowSignature(ContextChanging : boolean=false): Boolean;                  //VEFA 2/8/15  //kt 4/9/23
     //procedure TMG_CMDialogKey(var AMessage: TMessage); message CM_DIALOGKEY;          //kt 9/2016
     //kt //codex original --> procedure LoadNotes;
@@ -8524,6 +8525,92 @@ var Node: TORTreeNode;
 begin
   Node := GetNodeByIEN(tvNotes,IEN);
   if Node <> nil then tvNotes.Selected := Node;  //<-- Effect changing note by simulating a notification click.
+end;
+
+procedure TfrmNotes.InsertSavedQuickNote(const DFN: string; NoteIEN: Int64; Signed: Boolean);
+//kt //codex added entire procedure 12/7/26
+var
+  Info, Rows: TStringList;
+  NoteID, Note: string;
+  Context, HiddenCount, NoteIndex: Integer;
+  Node, PreviousNode: TORTreeNode;
+  PreviousRoot: TTreeNode;
+  WasChanging: Boolean;
+begin
+  if (NoteIEN <= 0) or (DFN <> Patient.DFN) or FLoadingNotes or (tvNotes.Items.Count = 0) then begin
+    Exit;
+  end;
+  Context := NC_UNSIGNED;
+  if Signed then begin
+    Context := NC_ALL;
+    if FCurrentContext.Status <> IntToStr(NC_ALL) then begin
+      Exit;
+    end;
+  end;
+  NoteID := IntToStr(NoteIEN);
+  Info := TStringList.Create;
+  Rows := TStringList.Create;
+  try
+    GetNoteInfo(Info, NoteID);
+    if (DFN <> Patient.DFN) or FLoadingNotes then begin
+      Exit;
+    end;
+    if (Info.Count < 2) or not PieceEquals(Info[0], U, 1, '1') or
+      not PieceEquals(Info[1], U, 1, NoteID) then begin
+      InfoBox('The quick note was saved. Its details could not be loaded into the Notes tree.',
+        'Quick note', MB_OK or MB_ICONWARNING);
+      Exit;
+    end;
+    Note := Info[1];
+    Info.Clear;
+    SetPiece(Note, U, 14, IntToStr(Context));
+    Info.Add(Note);
+    HiddenCount := 0;
+    FilterTitlesForHidden(Info, HiddenCount);
+    if Signed and btnAdminDocs.Down then begin
+      FilterTitlesForAdmin(Info, HiddenCount);
+    end;
+    if (Info.Count = 0) or (DFN <> Patient.DFN) or FLoadingNotes or
+      (Signed and (FCurrentContext.Status <> IntToStr(NC_ALL))) then begin
+      Exit;
+    end;
+
+    WasChanging := uChanging;
+    uChanging := True;
+    tvNotes.Items.BeginUpdate;
+    try
+      CreateListItemsForDocumentTree(Rows, Info, Context, FCurrentContext.GroupBy,
+        FCurrentContext.TreeAscending, CT_NOTES, False);
+      PreviousNode := tvNotes.FindPieceNode(NoteID, 1, U);
+      Node := InsertNoteTreeRecord(Rows, NoteID, tvNotes, FCurrentContext);
+      if Assigned(Node) then begin
+        NoteIndex := NoteIndexOfIEN(NoteIEN);
+        if NoteIndex < 0 then begin
+          AddNoteRecord(Node.StringData);
+        end else begin
+          UpdateNoteRecordAt(NoteIndex, Node.StringData);
+        end;
+        if Signed and Assigned(PreviousNode) and (PreviousNode <> Node) then begin
+          PreviousRoot := PreviousNode;
+          while Assigned(PreviousRoot.Parent) do begin
+            PreviousRoot := PreviousRoot.Parent;
+          end;
+          if PieceEquals(TORTreeNode(PreviousRoot).StringData, U, 1, IntToStr(NC_UNSIGNED)) then begin
+            if tvNotes.Selected = PreviousNode then begin
+              tvNotes.Selected := Node;
+            end;
+            KillDocTreeNode(PreviousNode);
+          end;
+        end;
+      end;
+    finally
+      tvNotes.Items.EndUpdate;
+      uChanging := WasChanging;
+    end;
+  finally
+    Rows.Free;
+    Info.Free;
+  end;
 end;
 
 procedure TfrmNotes.ReloadNotes;

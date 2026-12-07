@@ -67,16 +67,6 @@ type
   TTabPageSide = (tpsUnspecified, tpsLeft, tpsRight); //kt-tabs 11/26/22
   TTabPageOpenMode = (tpoOpen=0, tpoClosed=1);        //kt-tabs 11/26/22
   TPageID = integer;                                  //kt-tabs 11/26/22  //NOTE: integer values defined to be same as CT_COVER, CT_PROBLEMS, etc., defined in uConst.pas
-  //kt //codex original -->   TfrmNoteSnapshot = class(TfrmPage) //kt //codex 11/20/26
-  //kt //codex original -->   private //kt //codex 11/20/26
-  //kt //codex original -->     FBrowser: TWebBrowser; //kt //codex 11/20/26
-  //kt //codex original -->     FPendingHTML: string; //kt //codex 11/20/26
-  //kt //codex original -->     FHasPendingHTML: Boolean; //kt //codex 11/20/26
-  //kt //codex original -->     procedure BrowserDocumentComplete(ASender: TObject; const pDisp: IDispatch; const URL: OleVariant); //kt //codex 11/20/26
-  //kt //codex original -->   public //kt //codex 11/20/26
-  //kt //codex original -->     constructor CreateSnapshot(AOwner: TComponent; AParent: TWinControl; const HTML: string; OnCloseClick: TNotifyEvent); //kt //codex 11/20/26
-  //kt //codex original -->     procedure LoadSnapshot; //kt //codex 11/20/26
-  //kt //codex original -->   end; //kt //codex 11/20/26
   TfrmFrame = class(TfrmBase508Form)
     pnlToolbar: TPanel;
     stsArea: TStatusBar;
@@ -478,6 +468,7 @@ type
     FNextTabL, FLastTabL, FChangingTabL: Integer;         //kt-tabs 11/26/22
     FNextTabR, FLastTabR, FChangingTabR: Integer;         //kt-tabs 11/26/22
     FTabPageOpenMode : TTabPageOpenMode;                  //kt-tabs 11/26/22
+    CPRSVer, TMGCustVer : string;                      //kt 12/7/26
     procedure TabMoveOtherPaneClick(Sender: TObject); //kt //codex 11/20/26
     procedure CloseNoteSnapshot(Sender: TObject); //kt //codex 11/20/26
 //kt //codex original -->     procedure RemoveNoteSnapshot(Page: TfrmNoteSnapshot; SelectReplacement: Boolean); //kt //codex 11/20/26
@@ -1871,7 +1862,12 @@ begin
   HasFlag  := False;
   FlagList := TStringList.Create;
   // set up structures specific to the user
-  Caption := TX_IN_USE + MixedCase(User.Name) + '  (' + RPCBrokerV.Server + ')';
+  //kt //codex original -->   Caption := TX_IN_USE + MixedCase(User.Name) + '  (' + RPCBrokerV.Server + ')';
+  //kt //codex mod of title.
+  CPRSVer := FileVersionValue(Application.ExeName, FILE_VER_FILEVERSION);
+  TMGCustVer := FileVersionValue(Application.ExeName, FILE_VER_FILEDESCRIPTION);
+  Caption := ' VistA CPRS (v' + CPRSVer + '; TMG v' + TMGCustVer + ') in use by: ' + MixedCase(User.Name) + '  (' + RPCBrokerV.Server + ') ';
+
   SetDebugMenu;
   if InteractiveRemindersActive then
     NotifyWhenRemindersChange(RemindersChanged);

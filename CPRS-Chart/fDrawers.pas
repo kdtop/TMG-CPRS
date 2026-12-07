@@ -49,7 +49,7 @@ uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ExtCtrls, StdCtrls, Buttons, ORCtrls, ComCtrls, ImgList, uTemplates,
 //kt //codex original -->   TMGHTML2, uHTMLTools, StrUtils, uTIU, uNoteComponents, //kt added uses on this line. 9/11
-  TMGHTML2, uHTMLTools, StrUtils, uTIU, //kt //codex 9/8/26
+  TMGHTML2, MSHTML, uHTMLTools, StrUtils, uTIU,  //kt //codex 12/6/26
   Menus, ORClasses, ORFn, fBase508Form, VA508AccessibilityManager,
   VA508ImageListLabeler;
 
@@ -236,7 +236,7 @@ type
     procedure PositionToReminder(Sender: TObject);
     procedure RemindersChanged(Sender: TObject);
     procedure SetFindNext(const Value: boolean);
-    procedure ReloadTemplates;
+    //kt //codex original -->     procedure ReloadTemplates;
     procedure SetRichEditControl(const Value: TRichEdit);
     procedure SetHTMLEditControl(const Value: THtmlObj);   //kt 9/11
     procedure CheckAsk;
@@ -259,7 +259,8 @@ type
     procedure NewRECHTMLDragOver(Sender, Source: TObject; X, Y: Integer; State: TDragState;
                              var Accept: Boolean);                         //kt 9/11
     procedure InsertText;
-    procedure PutTemplateTextIntoEditControl(txt : string; PrintName : string);  //kt added 6/15
+    procedure PutTemplateTextIntoEditControl(txt: string; PrintName: string;  //kt //codex 12/6/26
+      const PrefixRange: IHTMLTxtRange = nil; const PrefixText: string = '');  //kt //codex 12/6/26
 //kt //codex original -->     procedure CheckParseComponentCluster(var txt : string; PrintName : string);  //kt added 6/15
 //kt //codex original -->     procedure CheckFinishComponentCluster;                                       //kt added 6/15
     procedure SetSplitter(const Value: TSplitter);
@@ -274,6 +275,7 @@ type
     constructor CreateDrawers(AOwner: TComponent; AParent: TWinControl;
                               VisibleDrawers, EnabledDrawers: TDrawers);
     procedure ExternalReloadTemplates;
+    procedure ReloadTemplates;  //kt //codex 12/6/26
     procedure OpenDrawer(Drawer: TDrawer);
     procedure ToggleDrawer(Drawer: TDrawer);
     procedure ShowDrawers(Drawers: TDrawers);
@@ -299,13 +301,17 @@ type
     property TheOpenDrawer: TDrawer read FOpenDrawer;
     function HTMLEditActive : boolean;  //kt 9/11
     procedure HandleLaunchTemplateQuickSearch(Sender: TObject);  //kt 10/2014
+    procedure HandleLaunchDotPhraseSearch(Sender: TObject; const InitialSearch: string;  //kt //codex 12/6/26
+      const PrefixRange: IHTMLTxtRange);  //kt //codex 12/6/26
     procedure HandleLaunchDialogQuickSearch(Sender: TObject);
     procedure HandleLaunchTempOnlyQuickSearch(Sender: TObject);
     procedure HandleLaunchTopicsQuickSearch(Sender: TObject);    //7/29/24
     procedure HandleLaunchConsole(Sender: TObject);              //kt 6/2015
-    procedure InsertTemplateText(Template : TTemplate);          //kt added 6/15
+    procedure ApplySelectedTemplate(Sender: TObject; const PrefixRange: IHTMLTxtRange; const PrefixText: string);  //kt //codex 12/6/26
+    procedure InsertTemplateText(Template: TTemplate; const PrefixRange: IHTMLTxtRange = nil;  //kt //codex 12/6/26
+      const PrefixText: string = '');  //kt //codex 12/6/26
     function InsertTemplatebyName(TemplateName : string) : boolean;       //kt added 6/16
-    procedure TransformInsertionText(var txt : string; PrintName : string);   //kt added 6/15
+    procedure TransformInsertionText(var txt: string; PrintName: string; PreserveEmpty: Boolean = False);  //kt //codex 12/6/26
     function GetTemplateTextForInsertion(Template : TTemplate) : string;  //kt added 6/15
     procedure ClearPtData; //kt added 6/15
     procedure ClearProbs;  //kt added 10/15
@@ -921,6 +927,13 @@ begin
 end;
 
 procedure TfrmDrawers.tvTemplatesDblClick(Sender: TObject);
+begin
+  ApplySelectedTemplate(Sender, nil, '');  //kt //codex 12/6/26
+end;
+
+procedure TfrmDrawers.ApplySelectedTemplate(Sender: TObject; const PrefixRange: IHTMLTxtRange;
+  const PrefixText: string);
+//kt //codex added entire procedure 12/6/26
 var  ATemplate : TTemplate;  //kt
 
 begin
@@ -937,9 +950,15 @@ begin
     if not (ATemplate.RealType in [ttDoc, ttGroup]) then exit;
     if TestTemplateForLinkedDx(ATemplate) then begin//kt added this 1 line for CarePlans  5/5/11
       if ATemplate.EmbeddedDialog then begin
+        if Assigned(PrefixRange) then begin
+          if PrefixRange.Text <> PrefixText then begin
+            Exit;
+          end;
+          PrefixRange.Select;
+        end;
         InsertEmbeddedDlgIntoHTML(Sender);
       end else begin
-        InsertText;
+        InsertTemplateText(ATemplate, PrefixRange, PrefixText);
       end;
     end;
     ResolveEmbeddedTemplates(Self);
@@ -1191,7 +1210,8 @@ begin
   InsertTemplateText(Template);
 end;
 
-procedure TfrmDrawers.InsertTemplateText(Template : TTemplate);
+procedure TfrmDrawers.InsertTemplateText(Template: TTemplate; const PrefixRange: IHTMLTxtRange;  //kt //codex 12/6/26
+  const PrefixText: string);  //kt //codex 12/6/26
 //kt Added 6/15
 //   This is split-up of original InsertText() procedure.
 //   We have made so many mods to this InsertText that we will not mark each change.
@@ -1205,8 +1225,14 @@ begin
   txt := GetTemplateTextForInsertion(Template);
   if txt = AWAIT_DLG_FOR_TEXT then exit;  //kt 4/8/21
 //kt //codex original -->   CheckParseComponentCluster(txt, Template.PrintName);  //kt added 2015
-  TransformInsertionText(txt, Template.PrintName);
-  PutTemplateTextIntoEditControl(txt, Template.PrintName);
+  TransformInsertionText(txt, Template.PrintName, Assigned(PrefixRange));  //kt //codex 12/6/26
+  if Assigned(PrefixRange) then begin  //kt //codex 12/6/26
+    if (txt = '') or (PrefixRange.Text <> PrefixText) then begin  //kt //codex 12/6/26
+      uCarePlan.CurrentDialogIsCarePlan := False;  //kt //codex 12/6/26
+      Exit;  //kt //codex 12/6/26
+    end;  //kt //codex 12/6/26
+  end;  //kt //codex 12/6/26
+  PutTemplateTextIntoEditControl(txt, Template.PrintName, PrefixRange, PrefixText);  //kt //codex 12/6/26
 
   HandleTemplateIfCarePlan(Template);
   uCarePlan.CurrentDialogIsCarePlan := false;
@@ -1255,7 +1281,7 @@ begin
   Result := txt;
 end;
 
-procedure TfrmDrawers.TransformInsertionText(var txt : string; PrintName : string);
+procedure TfrmDrawers.TransformInsertionText(var txt: string; PrintName: string; PreserveEmpty: Boolean);  //kt //codex 12/6/26
 //kt added 6/15
 //   This is split-up of original InsertText() procedure.
 //   We have made so many mods to this InsertText that we will not mark each change.
@@ -1273,6 +1299,9 @@ begin
   DBControlData.SaveToServer(Self.ActiveEditIEN, ErrStr);  //kt added 5/16
   if ErrStr <> '' then MessageDlg(ErrStr, mtError, [mbOK], 0); //kt added
   DBControlData.Free; //kt added
+  if PreserveEmpty and (txt = '') then begin  //kt //codex 12/6/26
+    Exit;  //kt //codex 12/6/26
+  end;  //kt //codex 12/6/26
   if uTemplates.UsingHTMLTargetMode then begin
     if uHTMLTools.TextIsHTML(Txt)  then begin
       txt := uHTMLTools.FixHTMLCRLF(Txt);
@@ -1322,7 +1351,8 @@ end;
 //kt //codex original --> end;
 
 
-procedure TfrmDrawers.PutTemplateTextIntoEditControl(txt : string; PrintName : string);
+procedure TfrmDrawers.PutTemplateTextIntoEditControl(txt: string; PrintName: string;  //kt //codex 12/6/26
+  const PrefixRange: IHTMLTxtRange; const PrefixText: string);  //kt //codex 12/6/26
 //kt added 6/15
 //   This is split-up of original InsertText() procedure.
 //   We have made so many mods to this InsertText that we will not mark each change.
@@ -1369,6 +1399,12 @@ begin
     end;
     }
     ScanForSubs(txt);  //kt 8/19/21
+    if Assigned(PrefixRange) then begin  //kt //codex 12/6/26
+      if (txt = '') or (PrefixRange.Text <> PrefixText) then begin  //kt //codex 12/6/26
+        Exit;  //kt //codex 12/6/26
+      end;  //kt //codex 12/6/26
+      PrefixRange.Select;  //kt //codex 12/6/26
+    end;  //kt //codex 12/6/26
     FHtmlEditControl.SelText := txt;
     FHtmlEditControl.SetFocus;
     //FHtmlEditControl.InsertHTMLAtCaret('INSERT 4<P>');//elh
@@ -1544,6 +1580,13 @@ procedure TfrmDrawers.HandleLaunchTemplateQuickSearch(Sender: TObject);
 //kt added 10/28/14
 begin
   fTemplateSearch.LaunchTemplateSearch(self,TsmTemplate);
+end;
+
+procedure TfrmDrawers.HandleLaunchDotPhraseSearch(Sender: TObject; const InitialSearch: string;
+  const PrefixRange: IHTMLTxtRange);
+//kt //codex added entire procedure 12/6/26
+begin
+  fTemplateSearch.LaunchTemplateSearch(Self, TsmTemplate, InitialSearch, PrefixRange);
 end;
 
 procedure TfrmDrawers.HandleLaunchDialogQuickSearch(Sender: TObject);
@@ -2040,7 +2083,11 @@ var Node:TORTreeNode;
     ParentNode:TORTreeNode;
     DataStr,UpSearchTerm:string;
 begin
-  if TheOpenDrawer <> odReminders then sbRemindersClick(nil);
+  //kt //codex original -->   if TheOpenDrawer <> odReminders then sbRemindersClick(nil);
+  StartupReminders;  //kt //codex 12/6/26
+  if (tvReminders.Items.Count = 0) or not (odReminders in FCurrentVisibleDrawers) then begin  //kt //codex 12/6/26
+    BuildReminderTree(tvReminders);  //kt //codex 12/6/26
+  end;  //kt //codex 12/6/26
   ReturnData.Clear;
   Node := TORTreeNode(tvReminders.Items.GetFirstNode);
   UpSearchTerm := Uppercase(SearchTerm);
@@ -2051,10 +2098,10 @@ begin
     if (ContainsWords(Uppercase(Node.Text),UpSearchTerm))or(SearchTerm='') then begin    //TMG added 11/6/23
       ParentNode := Node.Parent;
       if ParentNode<>nil then begin
-        ThisIEN := piece(Node.StringData,'^',1)+'-';
-        if pos(ThisIEN,FoundIENS)<1 then begin
-          FoundIENS := FoundIENS+ThisIEN;
-          DataStr := inttostr(Node.Index)+';'+Node.Text+'^'+inttostr(ParentNode.Index)+';'+ParentNode.Text;    //Node.StringData;
+        ThisIEN := Piece(Node.StringData, U, 1);  //kt //codex 12/6/26
+        if Pos('-' + ThisIEN + '-', FoundIENS) = 0 then begin  //kt //codex 12/6/26
+          FoundIENS := FoundIENS + ThisIEN + '-';  //kt //codex 12/6/26
+          DataStr := ThisIEN + ';' + Node.Text + U + Piece(ParentNode.StringData, U, 1) + ';' + ParentNode.Text;  //kt //codex 12/6/26
           ReturnData.Add(DataStr);
         end;  
       end;

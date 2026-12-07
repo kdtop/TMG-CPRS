@@ -323,6 +323,7 @@ begin
   frmDrawers.DefTempPiece := 1;
   //HtmlEditor.OnLaunchTemplateSearch := frmDrawers.HandleLaunchTempOnlyQuickSearch;
   HtmlEditor.OnLaunchTemplateSearch := frmDrawers.HandleLaunchTemplateQuickSearch;
+  HtmlEditor.OnLaunchDotPhraseSearch := frmDrawers.HandleLaunchDotPhraseSearch;  //kt //codex 12/6/26
   HtmlEditor.OnLaunchConsole := frmDrawers.HandleLaunchConsole;
   HtmlEditor.OnInsertDate := HandleInsertDate;
   HtmlEditor.PopupMenu := NotePopupMenu;
@@ -1479,6 +1480,9 @@ begin  //Initialize()
   if FEditIEN = 0 then InsertNewNote;
   if FEditIEN = 0 then Self.Close;
   HTMLEditor.Editable := true;  //Sets ContentEditable=true after InsertNewNote loads the document. //kt //codex 9/17/26
+  if FEditIEN <> 0 then begin  //kt //codex 12/6/26
+    PrefetchTemplateSearch;  //kt //codex 12/6/26
+  end;  //kt //codex 12/6/26
   HTMLEditor.ShowCaret;
   HTMLEditor.MoveCaretToEnd;
   if self.NotifyOK then begin

@@ -40,7 +40,7 @@ uses
 
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   fDrawers,fNotes,fReminderDialog,uReminders,uTMGOptions,
-  Dialogs, StdCtrls, ComCtrls, ExtCtrls, Buttons, TMGHTML2;
+  Dialogs, StdCtrls, ComCtrls, ExtCtrls, Buttons, TMGHTML2, MSHTML;  //kt //codex 12/6/26
 
 type
   TSearchMode = (TsmTemplate, TsmDialog, TsmAll, TsmTempOnly, TsmTopic);
@@ -67,10 +67,17 @@ type
     procedure FormDestroy(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure edtTemSearchTermsChange(Sender: TObject);
+    procedure edtTemSearchTermsKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);  //kt //codex 12/6/26
   private
     { Private declarations }
     SavedResults : TStringList;
-    CaseSensitiveStr : string;  //should be "0" or "1"
+    FDrawers: TfrmDrawers;  //kt //codex 12/6/26
+    FDotPhraseSearch: Boolean;  //kt //codex 12/6/26
+    FDotPhraseSourceWindow: HWND;  //kt //codex 12/6/26
+    FPreviousOnMessage: TMessageEvent;  //kt //codex 12/6/26
+    CaseSensitiveStr : string;  //should be "0" or "1" //kt //codex 12/6/26
+    procedure RouteDotPhraseKeys(var Msg: TMsg; var Handled: Boolean);  //kt //codex 12/6/26
+    procedure RestoreMessageHandler;  //kt //codex 12/6/26
     procedure DoTemplateSearch(AllSearch:Boolean = False);
     procedure DoDialogSearch(AllSearch:Boolean = False);
     procedure DoAllSearch;
@@ -81,7 +88,8 @@ type
     SelectedInfo : string;  //  topIEN^childIEN^grandchildIEN^... etc
   end;
 
-  procedure LaunchTemplateSearch(Drawers : TfrmDrawers; Mode : TSearchMode);  forward;
+  procedure LaunchTemplateSearch(Drawers: TfrmDrawers; Mode: TSearchMode;  //kt //codex 12/6/26
+    const InitialSearch: string = ''; const PrefixRange: IHTMLTxtRange = nil); forward;  //kt //codex 12/6/26
   function InsertTemplateByName(Drawers : TfrmDrawers; AName : String) : boolean;   //not interactive
 
 var
@@ -95,7 +103,7 @@ implementation
 uses
   ORNet,   ORFn, fFrame,
   uTemplates, rTIU,
-  uCore, dShared;
+  uCore, dShared, ORCtrls;  //kt //codex 12/6/26
 
 const
   TIMER_DELAY = 200; //500 ms = 0.5 seconds
@@ -136,6 +144,9 @@ const
       i, MaxNode : integer;
       OneIENStr : string;
   begin
+    if Drawers.tvTemplates.Items.Count = 0 then begin  //kt //codex 12/6/26
+      Drawers.ReloadTemplates;  //kt //codex 12/6/26
+    end;  //kt //codex 12/6/26
     CurNode := nil;
     MaxNode := NumPieces(IENPath,'^');
     for i := 1 to MaxNode do begin
@@ -193,21 +204,31 @@ const
     end;
   end;
 
-  procedure LaunchTemplateSearch(Drawers : TfrmDrawers; Mode : TSearchMode);
+  procedure LaunchTemplateSearch(Drawers: TfrmDrawers; Mode: TSearchMode;  //kt //codex 12/6/26
+    const InitialSearch: string; const PrefixRange: IHTMLTxtRange);  //kt //codex 12/6/26
   var frmTemplateSearch: TfrmTemplateSearch;
       SelNode : TTreeNode;
       SelectedInfo : string;
       ModalResult : integer;
-      i,node_index,ParentNode : integer;
+      RemNode: TORTreeNode;  //kt //codex 12/6/26
       TopicText : TStringList;
       Topic,TIUIEN : string;
       HTMLEditor : THTMLObj;
+      CurrentRange: IHTMLTxtRange;  //kt //codex 12/6/26
+      SourceWindow: HWND;  //kt //codex 12/6/26
   begin
+    SourceWindow := 0;  //kt //codex 12/6/26
+    if Assigned(PrefixRange) then begin  //kt //codex 12/6/26
+      SourceWindow := Windows.GetFocus;  //kt //codex 12/6/26
+    end;  //kt //codex 12/6/26
     fTemplateSearch.SearchMode := Mode;
     frmTemplateSearch := TfrmTemplateSearch.Create(frmFrame);
+    frmTemplateSearch.FDrawers := Drawers;  //kt //codex 12/6/26
     if Mode=TsmTempOnly then begin
       frmTemplateSearch.tsAll.TabVisible := false;
       frmTemplateSearch.tsReminders.TabVisible := false;
+    end;  //kt //codex 12/6/26
+    if (Mode = TsmTempOnly) or Assigned(PrefixRange) then begin  //kt //codex 12/6/26
       frmTemplateSearch.PageControl1.ActivePage := frmTemplateSearch.tsTemplates;
     end else begin
       if uTMGOptions.ReadBool('TemplateReminder Search Begins With All',False) then begin
@@ -221,40 +242,69 @@ const
           frmTemplateSearch.PageControl1.ActivePage := frmTemplateSearch.tsTemplates;
       end;
     end;
-    frmTemplateSearch.PageControl1Change(nil);
-    ModalResult := frmTemplateSearch.ShowModal;
-    //Check mode here and add functionality for dialogs
-    SelectedInfo := frmTemplateSearch.SelectedInfo;
-    frmTemplateSearch.Free;
+    if Assigned(PrefixRange) then begin  //kt //codex 12/6/26
+      frmTemplateSearch.Caption := 'Search Templates';  //kt //codex 12/6/26
+      frmTemplateSearch.edtTemSearchTerms.AutoSelect := False;  //kt //codex 12/6/26
+      frmTemplateSearch.edtTemSearchTerms.Text := InitialSearch;  //kt //codex 12/6/26
+      frmTemplateSearch.FDotPhraseSearch := True;  //kt //codex 12/6/26
+      frmTemplateSearch.FDotPhraseSourceWindow := SourceWindow;  //kt //codex 12/6/26
+    end else begin  //kt //codex 12/6/26
+      frmTemplateSearch.PageControl1Change(nil);  //kt //codex 12/6/26
+    end;  //kt //codex 12/6/26
+    try  //kt //codex 12/6/26
+      ModalResult := frmTemplateSearch.ShowModal;  //kt //codex 12/6/26
+      SelectedInfo := frmTemplateSearch.SelectedInfo;  //kt //codex 12/6/26
+    finally  //kt //codex 12/6/26
+      frmTemplateSearch.RestoreMessageHandler;  //kt //codex 12/6/26
+      frmTemplateSearch.Free;  //kt //codex 12/6/26
+    end;  //kt //codex 12/6/26
     if ModalResult = mrOK then begin
       if fTemplateSearch.SearchMode = TsmTemplate then begin
-        if (Drawers.TheOpenDrawer <> odTemplates) then Drawers.sbTemplatesClick(nil); //Ensure Templates drawer is open
+        //kt //codex original -->         if (Drawers.TheOpenDrawer <> odTemplates) then Drawers.sbTemplatesClick(nil); //Ensure Templates drawer is open
         SelNode := SelectTemplateNodePath(Drawers, SelectedInfo);
         if SelNode <> nil then begin
           Drawers.tvTemplates.Selected := SelNode;
           Drawers.tvTemplatesClick(nil);  //must first have a click before a doubleclick.
-          Drawers.tvTemplatesDblClick(nil);
+          try  //kt //codex 12/6/26
+            Drawers.ApplySelectedTemplate(nil, PrefixRange, '.' + InitialSearch);  //kt //codex 12/6/26
+          finally  //kt //codex 12/6/26
+            // A template that was not inserted can leave the prefix selected.  //kt //codex 12/6/26
+            if Assigned(PrefixRange) and (PrefixRange.Text = '.' + InitialSearch) then begin  //kt //codex 12/6/26
+              CurrentRange := Drawers.HTMLEditControl.GetTextRange;  //kt //codex 12/6/26
+              if Assigned(CurrentRange) and CurrentRange.IsEqual(PrefixRange) then begin  //kt //codex 12/6/26
+                CurrentRange.Collapse(False);  //kt //codex 12/6/26
+                CurrentRange.Select;  //kt //codex 12/6/26
+              end;  //kt //codex 12/6/26
+            end;  //kt //codex 12/6/26
+          end;  //kt //codex 12/6/26
         end;
       end else if fTemplateSearch.SearchMode = TsmDialog then begin
-        if Drawers.TheOpenDrawer <> odReminders then Drawers.sbRemindersClick(nil);
-        ParentNode := strtoint(piece(SelectedInfo,'^',1));
-        node_index := strtoint(piece(SelectedInfo,'^',2));
-        //SelNode := SelectTemplateNodePath(Drawers,SelectedInfo);
-        //if SelNode <> nil then begin
-         // Drawers.tvReminders.Selected := SelNode;
-          //Drawers.tvRemindersMouseUp(nil,mbLeft);  //must first have a click before a doubleclick.
-         // ViewReminderDialog(ReminderNode(Drawers.tvReminders.Selected));
-          //Drawers.tvRemindersDblClick(nil);
-        //end;
-        for i:=0 to Drawers.tvReminders.Items.count-1 do begin   //TreeView1.Items.Count - 1 do begin
-          if (Drawers.tvReminders.Items[i].Parent.Index = ParentNode) and (Drawers.tvReminders.Items[i].Index = node_index) then begin
-            Drawers.tvReminders.Select(Drawers.tvReminders.Items[i]);
-            Drawers.tvReminders.SetFocus;
-            ViewReminderDialog(ReminderNode(Drawers.tvReminders.Selected));
-            break;
+        //kt //codex 12/6/26 -- prior code below --
+        //kt //codex original --> if Drawers.TheOpenDrawer <> odReminders then Drawers.sbRemindersClick(nil);
+        //kt //codex original --> ParentNode := strtoint(piece(SelectedInfo,'^',1));
+        //kt //codex original --> node_index := strtoint(piece(SelectedInfo,'^',2));
+        //kt //codex original --> //SelNode := SelectTemplateNodePath(Drawers,SelectedInfo);
+        //kt //codex original --> //if SelNode <> nil then begin
+        //kt //codex original --> // Drawers.tvReminders.Selected := SelNode;
+        //kt //codex original --> //Drawers.tvRemindersMouseUp(nil,mbLeft);  //must first have a click before a doubleclick.
+        //kt //codex original --> // ViewReminderDialog(ReminderNode(Drawers.tvReminders.Selected));
+        //kt //codex original --> //Drawers.tvRemindersDblClick(nil);
+        //kt //codex original --> //end;
+        //kt //codex original --> for i:=0 to Drawers.tvReminders.Items.count-1 do begin   //TreeView1.Items.Count - 1 do begin
+        //kt //codex original --> if (Drawers.tvReminders.Items[i].Parent.Index = ParentNode) and (Drawers.tvReminders.Items[i].Index = node_index) then begin
+        //kt //codex original --> Drawers.tvReminders.Select(Drawers.tvReminders.Items[i]);
+        //kt //codex original --> Drawers.tvReminders.SetFocus;
+        //kt //codex original --> ViewReminderDialog(ReminderNode(Drawers.tvReminders.Selected));
+        //kt //codex original --> break;
+        //kt //codex original --> end;
+        //kt //codex original --> end;
+        RemNode := ReminderNode(Drawers.tvReminders.FindPieceNode(Piece(SelectedInfo, U, 2), 1));  //kt //codex 12/6/26 -- begin mod --
+        if Assigned(RemNode) then begin
+          if Drawers.TheOpenDrawer = odReminders then begin
+            Drawers.tvReminders.Selected := RemNode;
           end;
-
-        end;
+          ViewReminderDialog(RemNode);
+        end;  //kt //codex 12/6/26 -- end mod --
       end else if fTemplateSearch.SearchMode = TsmTopic then begin
         TopicText := TStringList.create;
         TIUIEN := piece(SelectedInfo,'^',2);
@@ -277,6 +327,13 @@ const
   begin
     LastChar := #0;  //kt default 8/30/26
     StatusBar.Panels[0].Text := '';
+    if FDotPhraseSearch then begin  //kt //codex 12/6/26
+      lbTemMatches.Items.Clear;  //kt //codex 12/6/26
+      SelectedInfo := '';  //kt //codex 12/6/26
+      Timer.Interval := TIMER_DELAY;  //kt //codex 12/6/26
+      Timer.Enabled := True;  //kt //codex 12/6/26
+      Exit;  //kt //codex 12/6/26
+    end;  //kt //codex 12/6/26
     Len := Length(edtTemSearchTerms.Text);
     if Len > 1 then begin   //Added because if Len 0 then program crashed
       LastChar := edtTemSearchTerms.Text[Len];
@@ -341,15 +398,30 @@ const
   end;
 
 
+procedure TfrmTemplateSearch.edtTemSearchTermsKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+//kt //codex added entire procedure 12/6/26
+begin
+  if (Key = VK_DOWN) and (Shift = []) then begin
+    Key := 0;
+    if Timer.Enabled then begin
+      GetSearchResults;
+    end;
+    if (lbTemMatches.Items.Count > 0) and lbTemMatches.CanFocus then begin
+      lbTemMatches.SetFocus;
+    end;
+  end;
+end;
+
   procedure TfrmTemplateSearch.FormCreate(Sender: TObject);
   var Pos : TPoint;
   begin
     SavedResults := TStringList.Create();
     CaseSensitiveStr := '0';  //later hook into checkbox.
-    if fTemplateSearch.SearchMode=TsmTemplate then
-      DoTemplateSearch()  //fill box initially with ALL templates
-    else
-      DoDialogSearch;
+    //kt //codex original -->     if fTemplateSearch.SearchMode=TsmTemplate then
+    //kt //codex original -->       DoTemplateSearch()  //fill box initially with ALL templates
+    //kt //codex original -->     else
+    //kt //codex original -->       DoDialogSearch;
+    // LaunchTemplateSearch loads results once the initial tab is selected.  //kt //codex 12/6/26
     Pos := Mouse.CursorPos;
     self.Top := Pos.Y; self.Left := Pos.X;
   end;
@@ -359,14 +431,72 @@ const
     SavedResults.Free
   end;
 
+procedure TfrmTemplateSearch.RouteDotPhraseKeys(var Msg: TMsg; var Handled: Boolean);
+//kt //codex added entire procedure 12/6/26
+begin
+  // Pending input may still be addressed to the browser that opened the picker.
+  if (Msg.hwnd = FDotPhraseSourceWindow) and edtTemSearchTerms.Focused and
+    (Msg.message >= WM_KEYDOWN) and (Msg.message <= WM_DEADCHAR) then begin
+    Msg.hwnd := edtTemSearchTerms.Handle;
+  end;
+  if Assigned(FPreviousOnMessage) then begin
+    FPreviousOnMessage(Msg, Handled);
+  end;
+end;
+
+procedure TfrmTemplateSearch.RestoreMessageHandler;
+//kt //codex added entire procedure 12/6/26
+var
+  Handler: TMessageEvent;
+begin
+  Handler := Application.OnMessage;
+  if TObject(TMethod(Handler).Data) = Self then begin
+    Application.OnMessage := FPreviousOnMessage;
+  end;
+end;
+
 procedure TfrmTemplateSearch.FormShow(Sender: TObject);
 begin
   edtTemSearchTerms.SetFocus;
+  if FDotPhraseSearch then begin  //kt //codex 12/6/26
+    edtTemSearchTerms.SelStart := Length(edtTemSearchTerms.Text);  //kt //codex 12/6/26
+    edtTemSearchTerms.SelLength := 0;  //kt //codex 12/6/26
+    if FDotPhraseSourceWindow <> 0 then begin  //kt //codex 12/6/26
+      FPreviousOnMessage := Application.OnMessage;  //kt //codex 12/6/26
+      Application.OnMessage := RouteDotPhraseKeys;  //kt //codex 12/6/26
+    end;  //kt //codex 12/6/26
+    Timer.Interval := TIMER_DELAY;  //kt //codex 12/6/26
+    Timer.Enabled := True;  //kt //codex 12/6/26
+  end;  //kt //codex 12/6/26
 end;
 
 procedure TfrmTemplateSearch.btnTemAcceptClick(Sender: TObject);
   var SelType:string;
+      I, ExactMatch: Integer;  //kt //codex 12/6/26
   begin
+    if FDotPhraseSearch then begin  //kt //codex 12/6/26
+      if Timer.Enabled then begin  //kt //codex 12/6/26
+        GetSearchResults;  //kt //codex 12/6/26
+      end;  //kt //codex 12/6/26
+      if (SearchMode = TsmTemplate) and (lbTemMatches.ItemIndex < 0) then begin  //kt //codex 12/6/26
+        ExactMatch := -1;  //kt //codex 12/6/26
+        for I := 0 to lbTemMatches.Items.Count - 1 do begin  //kt //codex 12/6/26
+          if SameText(lbTemMatches.Items[I], Trim(edtTemSearchTerms.Text)) then begin  //kt //codex 12/6/26
+            if ExactMatch >= 0 then begin  //kt //codex 12/6/26
+              ExactMatch := -1;  //kt //codex 12/6/26
+              Break;  //kt //codex 12/6/26
+            end;  //kt //codex 12/6/26
+            ExactMatch := I;  //kt //codex 12/6/26
+          end;  //kt //codex 12/6/26
+        end;  //kt //codex 12/6/26
+        lbTemMatches.ItemIndex := ExactMatch;  //kt //codex 12/6/26
+      end;  //kt //codex 12/6/26
+    end;  //kt //codex 12/6/26
+    if lbTemMatches.ItemIndex < 0 then begin  //kt //codex 12/6/26
+      ModalResult := mrNone;  //kt //codex 12/6/26
+      Exit;  //kt //codex 12/6/26
+    end;  //kt //codex 12/6/26
+    lbTemMatchesClick(Sender);  //kt //codex 12/6/26
     if SearchMode=TsmAll then begin
       SelType := piece2(SavedResults.Strings[lbTemMatches.ItemIndex],'#@@#',3);
       if SelType='DIALOG' then SearchMode := TsmDialog;
@@ -412,7 +542,7 @@ procedure TfrmTemplateSearch.btnTemAcceptClick(Sender: TObject);
             OneLine:string;
         begin
           TempResults := TStringList.create();
-          frmNotes.Drawers.ReminderSearch(TempResults,SearchString);
+          FDrawers.ReminderSearch(TempResults, SearchString);  //kt //codex 12/6/26
           for i := 0 to TempResults.Count - 1 do begin
             OneLine := TempResults.Strings[i];
             OneLine := piece(OneLine,'^',1);
@@ -473,7 +603,8 @@ procedure TfrmTemplateSearch.btnTemAcceptClick(Sender: TObject);
       lbTemMatches.Items.Add(OneLine);
     end;
     if SavedResults.Count = 1 then begin  //autoselect if only 1 option
-        lbTemMatchesEnter(nil);
+      lbTemMatches.ItemIndex := 0;  //kt //codex 12/6/26
+      lbTemMatchesClick(nil);  //kt //codex 12/6/26
     end;
   end;
 
@@ -553,9 +684,10 @@ procedure TfrmTemplateSearch.btnTemAcceptClick(Sender: TObject);
       i : integer;
   begin
     StatusBar.Panels[0].Text := '';
-    SourceLine := piece2(SavedResults.Strings[lbTemMatches.ItemIndex],'#@@#',2);
+    //kt //codex original -->     SourceLine := piece2(SavedResults.Strings[lbTemMatches.ItemIndex],'#@@#',2);
     SelectedInfo := '';
     if lbTemMatches.ItemIndex > -1 then begin
+      SourceLine := piece2(SavedResults.Strings[lbTemMatches.ItemIndex],'#@@#',2);  //kt //codex 12/6/26
       for i := NumPieces(SourceLine,'^') downto 1 do begin
         if StatusBar.Panels[0].Text <> '' then StatusBar.Panels[0].Text := StatusBar.Panels[0].Text + '/';
         if SelectedInfo <> '' then SelectedInfo := SelectedInfo + '^';
@@ -574,7 +706,12 @@ procedure TfrmTemplateSearch.btnTemAcceptClick(Sender: TObject);
 
   procedure TfrmTemplateSearch.lbTemMatchesEnter(Sender: TObject);
   begin
-    lbTemMatches.ItemIndex := 0;
+    if Timer.Enabled then begin  //kt //codex 12/6/26
+      GetSearchResults;  //kt //codex 12/6/26
+    end;  //kt //codex 12/6/26
+    if (lbTemMatches.ItemIndex < 0) and (lbTemMatches.Items.Count > 0) then begin  //kt //codex 12/6/26
+      lbTemMatches.ItemIndex := 0;  //kt //codex 12/6/26
+    end;  //kt //codex 12/6/26
     lbTemMatchesClick(Sender);
   end;
 

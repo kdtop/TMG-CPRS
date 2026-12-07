@@ -73,7 +73,7 @@ function HasDBFieldsData(DFN, AVistStr : string) : boolean;                     
 
 implementation
 uses
-  StrUtils, uHTMLTools;  //kt added
+  StrUtils, uHTMLTools, rTIU;  //kt //codex 12/6/26
 
 var
   uUserTemplateDefaults: string = '';
@@ -254,6 +254,7 @@ end; //kt //codex 11/27/26 -- end mod --
 
 function UpdateTemplate(ID: string; Fields: TStrings): string;
 begin
+  ClearTemplateSearchCache;  //kt //codex 12/6/26
   Result := UpdateTIURec('TIU TEMPLATE CREATE/MODIFY', ID, Fields);
 end;
 
@@ -287,6 +288,7 @@ begin
       RPCParam.Mult[IntToStr(i + 1)] := Children[i];
     end;
     //kt //codex original --> CallV('TIU TEMPLATE SET ITEMS', [ID, RPCParam]);
+    ClearTemplateSearchCache;  //kt //codex 12/6/26
     tCallV(Dest, 'TIU TEMPLATE SET ITEMS', [ID, RPCParam]); //kt //codex 11/28/26
   finally
     RPCParam.Free;
@@ -326,6 +328,7 @@ begin
     for i := 0 to DelList.Count - 1 do begin
       RPCParam.Mult[IntToStr(i + 1)] := DelList[i];
     end;
+    ClearTemplateSearchCache;  //kt //codex 12/6/26
     CallV('TIU TEMPLATE DELETE', [RPCParam]);
   finally
     RPCParam.Free;

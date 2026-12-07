@@ -133,6 +133,8 @@ type
 
   TIterateCallbackProc = procedure (Elem : IHTMLElement; Msg : string; Obj :TObject; var Stop : boolean) of object;  //kt 2/21/16
   //ktTPasteEventProc = procedure (var ClipboardText : TStringList; var TextModified : boolean; var AllowPaste : boolean; var IsHTML : boolean) of object; //kt 8/16
+  TDotPhraseSearchEvent = procedure(Sender: TObject; const InitialSearch: string;  //kt //codex 12/6/26
+    const PrefixRange: IHTMLTxtRange) of object;  //kt //codex 12/6/26
   TPasteEventProc = procedure (Sender : TObject; var AllowPaste : boolean) of object; //kt 8/16
 
   // THtmlObj=class(TWebBrowser)
@@ -141,6 +143,8 @@ type
     FZoomStep :              integer; //kt 9/4/15
     FZoomValue :             integer; //kt 9/4/15
     SuspendKeyProcessing :   boolean; //kt 10/2014
+    FOnLaunchDotPhraseSearch: TDotPhraseSearchEvent;  //kt //codex 12/6/26
+    FPeriodTyped: Boolean;  //kt //codex 12/6/26
     FOnPasteEvent :          TPasteEventProc;  //kt 8/16
     CtrlToBeProcessed  :     boolean;
     ShiftToBeProcessed :     boolean;
@@ -209,6 +213,10 @@ type
     procedure GlobalMsgHandler(var Msg: TMsg; var Handled: Boolean);
     procedure HandleBlur(Sender: TObject);
     procedure SubMessageHandler(var Msg: TMessage);
+    function TryInsertEditorTab: Boolean;  //kt //codex 12/6/26
+    function TryLaunchSearchShortcut(KeyData: LPARAM; CharWindow: THandle): Boolean;  //kt //codex 12/6/26
+    function CheckDotPhraseInput(const Msg: TMessage): Boolean;  //kt //codex 12/6/26
+    procedure LaunchDotPhrasePicker(FirstLetter: Char);  //kt //codex 12/6/26
     function SubFocusHandler(fGotFocus: BOOL): HResult;
     function GetActive : boolean;
     procedure SetZoom(Pct : integer);  //kt added 9/4/15
@@ -225,6 +233,8 @@ type
     procedure PostKeyEx32(key: Word; const shift: TShiftState; specialkey: Boolean);
     procedure SanitizeHTML(var HTML : string);    //kt
     function IsSafeToPasteHTML(const WB: TWebBrowser): Boolean;  //11/11/25
+  protected  //kt //codex 12/6/26
+    procedure WndProc(var Message: TMessage); override;  //kt //codex 12/6/26
   public
     {end public}
     PopupMenu:     TPopupMenu;
@@ -303,6 +313,7 @@ type
     //property Active : boolean read FActive write SetMsgActive;
     property  Active : boolean read GetActive;
     property  Editable : boolean read GetEditableState write SetEditableState;
+    property  OnLaunchDotPhraseSearch: TDotPhraseSearchEvent read FOnLaunchDotPhraseSearch write FOnLaunchDotPhraseSearch;  //kt //codex 12/6/26
     property  BackgroundColor : TColor read GetBackgroundColor write SetBackgroundColor;
     property  FontSize : integer read GetFontSize write SetFontSize;
     property  FontName : string read GetFontName write SetFontName;
@@ -356,6 +367,7 @@ implementation
 uses
   WinProcs,Variants,Clipbrd, StrUtils, Math, ORFn, VAUtils, ComObj,
   uHTMLTools, uTMGOptions,
+  System.Character,  //kt //codex 12/6/26
   Windows;
 
 const
@@ -605,15 +617,48 @@ begin
   end;
 end;
 
-procedure THtmlObj.EDMessageHandler(var Message: TMessage);
+function TabHasNoModifiers: Boolean;
+//kt //codex added entire function 12/6/26
 begin
+  Result := (GetKeyState(VK_SHIFT) >= 0) and (GetKeyState(VK_CONTROL) >= 0) and
+    (GetKeyState(VK_MENU) >= 0);
+end;
+
+procedure THtmlObj.WndProc(var Message: TMessage);
+//kt //codex added entire procedure 12/6/26
+begin
+  // VCL sends CN_KEYDOWN to the outer control before handling dialog navigation.
+  if (Message.Msg = CN_KEYDOWN) and (Message.WParam = VK_TAB) and TabHasNoModifiers then begin
+    FPeriodTyped := False;
+    if TryInsertEditorTab then begin
+      Message.Result := 1;
+      Exit;
+    end;
+  end;
+  if (Message.Msg = CN_KEYDOWN) and (Message.WParam = VK_OEM_2) and
+    TryLaunchSearchShortcut(Message.LParam, 0) then begin
+    Message.Result := 1;
+    Exit;
+  end;
+  inherited WndProc(Message);
+end;
+
+procedure THtmlObj.EDMessageHandler(var Message: TMessage);
+var  //kt //codex 12/6/26
+  OpenPicker: Boolean;  //kt //codex 12/6/26
+begin
+  OpenPicker := CheckDotPhraseInput(Message);  //kt //codex 12/6/26
   SubMessageHandler(Message);
   if Message.Result = 1 then Exit;
   Message.Result := CallWindowProc(FmsHTMLwinPtr, FmsHTMLwinHandle, Message.Msg, Message.WParam, Message.LParam);
+  if OpenPicker then begin  //kt //codex 12/6/26
+    LaunchDotPhrasePicker(Char(Message.WParam));  //kt //codex 12/6/26
+  end;  //kt //codex 12/6/26
 end;
 
 procedure THtmlObj.EmbeddedDocumentComplete(Sender: TObject; const pDisp: IDispatch; const URL: OleVariant);
 begin
+  FPeriodTyped := False;  //kt //codex 12/6/26
   FReadyState := READYSTATE_COMPLETE;
   GetInPlaceActiveObject;
   if FmsHTMLwinHandle = 0 then begin
@@ -874,6 +919,7 @@ var LastMode : string;
 begin
   LastMode := 'Inherit';
   FEditable := EditOn;
+  FPeriodTyped := False;  //kt //codex 12/6/26
   try
     count := 0;
     repeat
@@ -1918,10 +1964,150 @@ begin
   if SuspendKeyProcessing then exit;  //kt 10/2014
   if (Msg.Message=WM_KEYDOWN) then begin
     if (Msg.WParam=VK_UP) or (Msg.WParam=VK_DOWN) or (Msg.WParam=VK_TAB) then begin
+      FPeriodTyped := False;  //kt //codex 12/6/26
       NewMsg := TransformMessage(Msg);
       SubMessageHandler(NewMsg);
       Handled := (NewMsg.Result = 1);
     end;
+  end;
+end;
+
+function THtmlObj.CheckDotPhraseInput(const Msg: TMessage): Boolean;
+//kt //codex added entire function 12/6/26
+begin
+  Result := False;
+  if not (FEditable and Assigned(FOnLaunchDotPhraseSearch)) or SuspendKeyProcessing then begin  //kt //codex 12/6/26
+    FPeriodTyped := False;
+    Exit;
+  end;
+  case Msg.Msg of
+    WM_CHAR: begin
+      // Use the typed character so the trigger follows the keyboard layout.
+      Result := FPeriodTyped and TCharacter.IsLetter(Char(Msg.WParam));
+      FPeriodTyped := Msg.WParam = Ord('.');
+    end;
+    WM_KEYDOWN: begin
+      case Msg.WParam of
+        VK_BACK, VK_ESCAPE, VK_TAB, VK_RETURN, VK_CONTROL, VK_PRIOR..VK_DOWN, VK_INSERT, VK_DELETE:
+          FPeriodTyped := False;
+      end;
+    end;
+    WM_SYSKEYDOWN, WM_KILLFOCUS, WM_CANCELMODE, WM_CONTEXTMENU,
+    WM_LBUTTONDOWN, WM_LBUTTONDBLCLK, WM_RBUTTONDOWN, WM_RBUTTONDBLCLK,
+    WM_MBUTTONDOWN, WM_MBUTTONDBLCLK, WM_CUT, WM_PASTE, WM_CLEAR, WM_UNDO:
+      FPeriodTyped := False;
+  end;
+end;
+
+procedure THtmlObj.LaunchDotPhrasePicker(FirstLetter: Char);
+//kt //codex added entire procedure 12/6/26
+var
+  PrefixRange: IHTMLTxtRange;
+begin
+  // Capture the two inserted characters without changing the editor selection.
+  PrefixRange := GetTextRange;
+  if not Assigned(PrefixRange) then begin
+    Exit;
+  end;
+  PrefixRange.Collapse(False);
+  if (PrefixRange.MoveStart('character', -2) <> -2) or
+     (PrefixRange.Text <> '.' + string(FirstLetter)) then begin
+    Exit;
+  end;
+  SuspendKeyProcessing := True;
+  AllowNextBlur := True;
+  try
+    FOnLaunchDotPhraseSearch(Self, FirstLetter, PrefixRange);
+  finally
+    AllowNextBlur := False;
+    SuspendKeyProcessing := False;
+  end;
+end;
+
+function THtmlObj.TryInsertEditorTab: Boolean;
+//kt //codex added entire function 12/6/26
+const
+  TabWidth = 5;
+var
+  FocusWindow: Windows.HWND;  //kt //codex 12/6/26
+  Document: IHTMLDocument2;
+  ActiveElement: IHTMLElement;
+  Range: IHTMLTxtRange;
+  RangeElement: IHTMLElement3;
+begin
+  Result := False;
+  if not FEditable or SuspendKeyProcessing or not HandleAllocated then begin
+    Exit;
+  end;
+  FocusWindow := Windows.GetFocus;
+  if (FocusWindow <> Windows.HWND(Handle)) and not Windows.IsChild(Handle, FocusWindow) then begin  //kt //codex 12/6/26
+    Exit;
+  end;
+  Document := DOC;
+  if not Assigned(Document) or not Assigned(Document.body) then begin
+    Exit;
+  end;
+  ActiveElement := Document.activeElement;
+  if not Assigned(ActiveElement) or not SameText(ActiveElement.tagName, 'BODY') then begin
+    Exit;
+  end;
+  Range := GetTextRange;
+  if not Assigned(Range) or not Supports(Range.parentElement, IHTMLElement3, RangeElement) or
+    not RangeElement.isContentEditable or not IsSafeToPasteHTML(Self) then begin
+    Exit;
+  end;
+  // Nonbreaking spaces preserve the indent when the note is saved as HTML.
+  InsertTextAtCaret(StringOfChar(#$00A0, TabWidth));
+  SetAsModified;
+  Result := True;
+end;
+
+function THtmlObj.TryLaunchSearchShortcut(KeyData: LPARAM; CharWindow: THandle): Boolean;  //kt //codex 12/6/26
+//kt //codex added entire function 12/6/26
+const
+  ScanCodeMask = $01FF0000;
+var
+  LaunchSearch: TNotifyEvent;
+  CharMessage: TMsg;
+begin
+  Result := False;
+  if (GetKeyState(VK_CONTROL) >= 0) or (GetKeyState(VK_MENU) < 0) then begin
+    Exit;
+  end;
+  if GetKeyState(VK_SHIFT) < 0 then begin
+    LaunchSearch := OnLaunchDialogSearch;
+  end else begin
+    LaunchSearch := OnLaunchTemplateSearch;
+  end;
+  if not Assigned(LaunchSearch) then begin
+    Exit;
+  end;
+
+  // If the browser received WM_KEYDOWN directly, the shortcut's character
+  // may already be in its queue. Match only that window and key's scan code.
+  if (CharWindow <> 0) and ((KeyData and ScanCodeMask) <> 0) and
+    PeekMessage(CharMessage, Windows.HWND(CharWindow), WM_CHAR, WM_CHAR, PM_NOREMOVE) and  //kt //codex 12/6/26
+    (CharMessage.hwnd = Windows.HWND(CharWindow)) and  //kt //codex 12/6/26
+    ((CharMessage.lParam and ScanCodeMask) = (KeyData and ScanCodeMask)) then begin
+    PeekMessage(CharMessage, Windows.HWND(CharWindow), WM_CHAR, WM_CHAR, PM_REMOVE);  //kt //codex 12/6/26
+  end;
+  Result := True;
+  if SuspendKeyProcessing then begin
+    Exit;
+  end;
+  FPeriodTyped := False;
+  SuspendKeyProcessing := True;
+  AllowNextBlur := True;
+  try
+    LaunchSearch(Self);
+  finally
+    AllowNextBlur := False;
+    SuspendKeyProcessing := False;
+    CtrlToBeProcessed := False;
+    ShiftToBeProcessed := False;
+    LocalTimer.Interval := 500;
+    LocalTimerAction := LocalTimerAction + [ltSetFocus];
+    LocalTimer.Enabled := True;
   end;
 end;
 
@@ -1941,6 +2127,16 @@ begin
   if assigned(WinMessageLog) then begin  //kt added block 8/16
     WinMessageLog.SaveMsg(Msg);
   end;
+  if (Msg.Msg = WM_KEYDOWN) and (Msg.WParam = VK_TAB) and TabHasNoModifiers then begin  //kt //codex 12/6/26
+    FPeriodTyped := False;  //kt //codex 12/6/26
+    Msg.Result := Ord(TryInsertEditorTab);  //kt //codex 12/6/26
+    Exit;  //kt //codex 12/6/26
+  end;  //kt //codex 12/6/26
+  if (Msg.Msg = WM_KEYDOWN) and (Msg.WParam = VK_OEM_2) and  //kt //codex 12/6/26
+    TryLaunchSearchShortcut(Msg.LParam, FmsHTMLwinHandle) then begin  //kt //codex 12/6/26
+    Msg.Result := 1;  //kt //codex 12/6/26
+    Exit;  //kt //codex 12/6/26
+  end;  //kt //codex 12/6/26
   if not ((Msg.Msg=WM_KEYDOWN) or
           (Msg.Msg=WM_KEYUP) or
           (Msg.Msg=WM_COMMAND) or  //kt added 8/16
@@ -2004,9 +2200,10 @@ begin
                                         end;
                                         CtrltoBeProcessed := false;
                                       end else begin
-                                        for i := 0 to 5 do begin
-                                          PostMessage(FmsHTMLwinHandle, WM_KEYDOWN, VK_SPACE, 0);
-                                        end;
+                                        //kt //codex original -->                                         for i := 0 to 5 do begin
+                                        //kt //codex original -->                                           PostMessage(FmsHTMLwinHandle, WM_KEYDOWN, VK_SPACE, 0);
+                                        //kt //codex original -->                                         end;
+                                        Exit;  //kt //codex 12/6/26
                                       end;
                                       Msg.Result := 1; //Handled
                                     end;
@@ -2085,29 +2282,30 @@ begin
                                                  Msg.Result := 1; //Handled
                                                  exit;
                                                end;
-                                   VK_OEM_2 :  begin   //kt 10/2014
-                                                  //VK_OEM_2 -- For the US standard keyboard, the '/?' key
-                                                  //            Used for miscellaneous characters; it can vary by keyboard.
-                                                  //            http://msdn.microsoft.com/en-us/library/windows/desktop/dd375731(v=vs.85).aspx
-                                                 try
-                                                   SuspendKeyProcessing := true;
-                                                   if ShiftToBeProcessed=true then begin
-                                                      if Assigned(OnLaunchDialogSearch) then OnLaunchDialogSearch(self);
-                                                      ShiftToBeProcessed := False;
-                                                   end else begin
-                                                      if Assigned(OnLaunchTemplateSearch) then OnLaunchTemplateSearch(self);
-                                                   end;
-                                                 finally
-                                                   Msg.Result := 1; //Handled
-                                                   SuspendKeyProcessing := false;
-                                                   CtrlToBeProcessed :=false;
-                                                   //self.SetFocus;  //doesn't work... why?
-                                                   LocalTimer.Interval := 500; //after 1 second, force off -- somtimes get stuck ON otherwise.
-                                                   LocalTimer.Enabled := true;
-                                                   LocalTimerAction := LocalTimerAction + [ltSetFocus];
-                                                 end;
-                                                 exit;
-                                               end;
+                                   //kt //codex 12/6/26 -- prior code below --
+                                   //kt //codex original --> VK_OEM_2 :  begin   //kt 10/2014
+                                   //kt //codex original --> //VK_OEM_2 -- For the US standard keyboard, the '/?' key
+                                   //kt //codex original --> //            Used for miscellaneous characters; it can vary by keyboard.
+                                   //kt //codex original --> //            http://msdn.microsoft.com/en-us/library/windows/desktop/dd375731(v=vs.85).aspx
+                                   //kt //codex original --> try
+                                   //kt //codex original --> SuspendKeyProcessing := true;
+                                   //kt //codex original --> if ShiftToBeProcessed=true then begin
+                                   //kt //codex original --> if Assigned(OnLaunchDialogSearch) then OnLaunchDialogSearch(self);
+                                   //kt //codex original --> ShiftToBeProcessed := False;
+                                   //kt //codex original --> end else begin
+                                   //kt //codex original --> if Assigned(OnLaunchTemplateSearch) then OnLaunchTemplateSearch(self);
+                                   //kt //codex original --> end;
+                                   //kt //codex original --> finally
+                                   //kt //codex original --> Msg.Result := 1; //Handled
+                                   //kt //codex original --> SuspendKeyProcessing := false;
+                                   //kt //codex original --> CtrlToBeProcessed :=false;
+                                   //kt //codex original --> //self.SetFocus;  //doesn't work... why?
+                                   //kt //codex original --> LocalTimer.Interval := 500; //after 1 second, force off -- somtimes get stuck ON otherwise.
+                                   //kt //codex original --> LocalTimer.Enabled := true;
+                                   //kt //codex original --> LocalTimerAction := LocalTimerAction + [ltSetFocus];
+                                   //kt //codex original --> end;
+                                   //kt //codex original --> exit;
+                                   //kt //codex original --> end;
                               VK_OEM_PERIOD :  begin
                                                  try
                                                    SuspendKeyProcessing := true;

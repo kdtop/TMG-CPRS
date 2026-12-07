@@ -9134,10 +9134,10 @@ inherited frmSplash: TfrmSplash
       end
       object Label1: TLabel
         Left = 0
-        Top = 6
+        Top = 4
         Width = 104
         Height = 13
-        Caption = 'Delphi12 CPRS v0.15'
+        Caption = 'Delphi12 CPRS v0.17'
       end
       object lblCopyright: TStaticText
         Left = 160

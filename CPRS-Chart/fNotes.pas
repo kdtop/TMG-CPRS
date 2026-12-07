@@ -3213,6 +3213,7 @@ begin
   frmDrawers.Splitter := splDrawers;
   frmDrawers.DefTempPiece := 1;
   HtmlEditor.OnLaunchTemplateSearch := frmDrawers.HandleLaunchTemplateQuickSearch;
+  HtmlEditor.OnLaunchDotPhraseSearch := frmDrawers.HandleLaunchDotPhraseSearch;  //kt //codex 12/6/26
   HtmlEditor.OnLaunchDialogSearch := frmDrawers.HandleLaunchDialogQuickSearch;
   HtmlEditor.OnLaunchConsole := frmDrawers.HandleLaunchConsole;
   HTMLEditor.OnClick := HTMLEditorClick;
@@ -7561,6 +7562,7 @@ type
 
 begin {SetDisplayToHTMLvsText}
   if vmEdit in Mode then begin
+    PrefetchTemplateSearch;  //kt //codex 12/6/26
     SetHTMLorTextEditor((vmHTML in Mode), Lines, ActivateOnly);
   end else begin
     SetHTMLorTextViewer((vmHTML in Mode), Lines, ActivateOnly);

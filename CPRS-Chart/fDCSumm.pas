@@ -3882,6 +3882,7 @@ type
 
 begin {SetDisplayToHTMLvsText}
   if vmEdit in Mode then begin
+    PrefetchTemplateSearch;  //kt //codex 12/6/26
     SetHTMLorTextEditor((vmHTML in Mode),Lines,ActivateOnly);
   end else begin
     SetHTMLorTextViewer((vmHTML in Mode),Lines,ActivateOnly);

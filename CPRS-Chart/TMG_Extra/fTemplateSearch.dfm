@@ -53,6 +53,19 @@ object frmTemplateSearch: TfrmTemplateSearch
     BevelEdges = []
     TabOrder = 1
     OnChange = edtTemSearchTermsChange
+    OnKeyDown = edtTemSearchTermsKeyDown
+  end
+  object lbTemMatches: TListBox
+    Left = 4
+    Top = 61
+    Width = 532
+    Height = 233
+    Align = alCustom
+    ItemHeight = 13
+    TabOrder = 2
+    OnClick = lbTemMatchesClick
+    OnDblClick = lbTemMatchesDblClick
+    OnEnter = lbTemMatchesEnter
   end
   object btnTemAccept: TBitBtn
     Left = 355
@@ -109,8 +122,7 @@ object frmTemplateSearch: TfrmTemplateSearch
       020204F60000F6F6F6F6F6F6F6F6F6F6F6F6F6F6FA0202F60000F6F6F6F6F6F6
       F6F6F6F6F6F6F6F6F6FAF6F60000F6F6F6F6F6F6F6F6F6F6F6F6F6F6F6F6F6F6
       0000}
-    ModalResult = 1
-    TabOrder = 2
+    TabOrder = 3
     OnClick = btnTemAcceptClick
   end
   object btnTemCancel: TBitBtn
@@ -120,6 +132,7 @@ object frmTemplateSearch: TfrmTemplateSearch
     Height = 24
     Anchors = [akTop, akRight]
     Caption = '&Cancel'
+    Cancel = True
     Glyph.Data = {
       36040000424D3604000000000000360000002800000010000000100000000100
       20000000000000040000130B0000130B00000000000000000000D8E9ECFFD8E9
@@ -156,19 +169,7 @@ object frmTemplateSearch: TfrmTemplateSearch
       ECFFD8E9ECFFD8E9ECFF000080FF000080FF000080FF000080FF000080FF0000
       80FF000080FFD8E9ECFFD8E9ECFFD8E9ECFFD8E9ECFFD8E9ECFF}
     ModalResult = 2
-    TabOrder = 3
-  end
-  object lbTemMatches: TListBox
-    Left = 4
-    Top = 61
-    Width = 532
-    Height = 233
-    Align = alCustom
-    ItemHeight = 13
     TabOrder = 4
-    OnClick = lbTemMatchesClick
-    OnDblClick = lbTemMatchesDblClick
-    OnEnter = lbTemMatchesEnter
   end
   object StatusBar: TStatusBar
     Left = 0
@@ -181,6 +182,7 @@ object frmTemplateSearch: TfrmTemplateSearch
       end>
   end
   object Timer: TTimer
+    Enabled = False
     OnTimer = TimerTimer
     Left = 40
     Top = 64

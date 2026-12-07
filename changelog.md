@@ -2,6 +2,15 @@
 
 Dated status updates, milestones, compile history, and local checkpoints belong here. Keep [HANDOFF.md](HANDOFF.md) focused on current context and standing instructions. Add new dated entries above the archived history.
 
+## 2026-12-06 — Dot-phrase templates and HTML editor keyboard handling
+
+- In the Notes tab and standalone HTML note editor, a period followed by a letter opens the picker on Templates. The first letter seeds the search field, and subsequent keystrokes continue there. Accepting a template replaces the period and first letter with the template text. Cancelling the picker preserves the typed prefix. The user confirmed the dot-phrase workflow.
+- Entering document edit mode starts a deferred fetch for the initial template list. The picker and the foreground RPC use the same per-user cache. Template edits invalidate it, and the foreground RPC serves the picker if the prefetch is still pending or failed.
+- Tab and Down Arrow now take the picker from the search field to the results. The user confirmed keyboard selection works. Searching and accepting results use the existing drawer trees without opening the panels. The user confirmed Ctrl+/ opens without opening a drawer.
+- Plain Tab in editable HTML note text inserts five nonbreaking spaces at the caret. The wrapper handles VCL's `CN_KEYDOWN` before form navigation moves focus. The user confirmed the editor behavior after the Delphi build.
+- Ctrl+/ is handled before normal character translation. The click still occurred through the physical Mac keyboard in Firefox and Guacamole, but the Guacamole on-screen keyboard opened the same picker silently. The user deferred further sound investigation until testing at work.
+- Discussed a compact borderless dot-phrase picker anchored to the caret. Implementation is deferred. Updated the splash caption to Delphi12 CPRS v0.17.
+
 ## 2026-12-06 — Deferred reminder prompts and steadier redraws
 
 - Added `Async_tCallV` and `Async_sCallV` for VistA deferred RPCs. A shared VCL timer polls submitted handles, fetches completed replies, and clears server-side results. List callbacks receive a private result buffer that is valid for the duration of the callback. The default poll interval is 500 ms.

@@ -116,6 +116,8 @@ procedure ProblemTopicLinkSubset(RPCResult : TStrings; DFN: string; Starting : s
 procedure GetSuggestedCodesForTopic(RPCResult : TStrings; TopicName : string; Filtered : boolean = false);  //kt 4/2023
 function GetTMGPSCode(IEN: Int64): string;  //kt //elh  5/13/14
 function TMGSearchTemplates(OutSL : TStringList; SearchTerm : string; DUZ : Int64; CaseSensitiveStr : string = '0') : string;  //kt 5/15
+procedure PrefetchTemplateSearch;  //kt //codex 12/6/26
+procedure ClearTemplateSearchCache;  //kt //codex 12/6/26
 procedure PutNewNote(var CreatedDoc: TCreatedDoc; const NoteRec: TNoteRec);
 procedure PutAddendum(var CreatedDoc: TCreatedDoc; const NoteRec: TNoteRec; AddendumTo: Integer);
 //kt //codex original --> procedure PutComponent(var CreatedDoc: TCreatedDoc; const NoteRec: TNoteRec; AddendumTo: Int64); //kt added
@@ -176,9 +178,16 @@ uses rMisc, fImages,
      rFileTransferU,  //kt added 10/27/20
      uHTMLTools, //kt 8/19/21
      //kt //codex original --> StrUtils;  //kt added
-     StrUtils, Math; //kt //codex 11/27/26
+     StrUtils, Math, Winapi.Windows;  //kt //codex 12/6/26
+
+const
+  TemplateSearchRPC = 'TMG CPRS SEARCH TEMPLATE';  //kt //codex 12/6/26
 
 var
+  TemplateSearchRows: TStringList;  //kt //codex 12/6/26
+  TemplateSearchUser: Int64;  //kt //codex 12/6/26
+  TemplateSearchGeneration: Cardinal;  //kt //codex 12/6/26
+  TemplateSearchPending: Boolean;  //kt //codex 12/6/26
   uTIUSiteParams: string;
   uTIUSiteParamsLoaded: boolean = FALSE;
   uNoteTitles: TNoteTitles;
@@ -1017,12 +1026,81 @@ begin
 end;
 
 
+procedure ClearTemplateSearchCache;
+//kt //codex added entire procedure 12/6/26
+begin
+  Inc(TemplateSearchGeneration);
+  TemplateSearchPending := False;
+  FreeAndNil(TemplateSearchRows);
+end;
+
+procedure CacheTemplateSearchRows(Rows: TStrings; DUZ: Int64);
+//kt //codex added entire procedure 12/6/26
+begin
+  if (Rows = nil) or (Rows.Count = 0) or (Piece(Rows[0], U, 1) <> '1') then begin
+    Exit;
+  end;
+  if TemplateSearchRows = nil then begin
+    TemplateSearchRows := TStringList.Create;
+  end;
+  FastAssign(Rows, TemplateSearchRows);
+  TemplateSearchUser := DUZ;
+end;
+
+procedure PrefetchTemplateSearch;
+//kt //codex added entire procedure 12/6/26
+var
+  RequestedUser: Int64;
+  Generation: Cardinal;
+begin
+  RequestedUser := User.DUZ;
+  if (RequestedUser <= 0) or TemplateSearchPending or RPCBrokerBusy or
+    (Assigned(TemplateSearchRows) and (TemplateSearchUser = RequestedUser)) then begin
+    Exit;
+  end;
+  Generation := TemplateSearchGeneration;
+  TemplateSearchPending := True;
+  try
+    Async_tCallV(TemplateSearchRPC, ['', RequestedUser, '0'],
+      procedure(Results: TStrings; const ErrorMessage: string)
+      begin
+        if Generation <> TemplateSearchGeneration then begin
+          Exit;
+        end;
+        TemplateSearchPending := False;
+        if ErrorMessage <> '' then begin
+          OutputDebugString(PChar('Template search prefetch: ' + ErrorMessage));
+          Exit;
+        end;
+        if (User.DUZ = RequestedUser) and
+          ((TemplateSearchRows = nil) or (TemplateSearchUser <> RequestedUser)) then begin
+          CacheTemplateSearchRows(Results, RequestedUser);
+        end;
+      end);
+  except
+    on E: EBrokerError do begin
+      TemplateSearchPending := False;
+      OutputDebugString(PChar('Template search prefetch: ' + E.Message));
+    end;
+  end;
+end;
+
 function TMGSearchTemplates(OutSL : TStringList; SearchTerm : string; DUZ : Int64; CaseSensitiveStr : string = '0') : string;
+var  //kt //codex 12/6/26
+  UseCache: Boolean;  //kt //codex 12/6/26
 begin
   Result := '-1^Unknown error';
   //kt //codex original --> CallV('TMG CPRS SEARCH TEMPLATE', [SearchTerm, DUZ, CaseSensitiveStr]);
   //kt //codex original --> OutSL.Assign(RPCBrokerV.Results);
-  tCallV(OutSL, 'TMG CPRS SEARCH TEMPLATE', [SearchTerm, DUZ, CaseSensitiveStr]); //kt //codex 11/27/26
+  UseCache := (SearchTerm = '') and (CaseSensitiveStr = '0');  //kt //codex 12/6/26
+  if UseCache and Assigned(TemplateSearchRows) and (TemplateSearchUser = DUZ) then begin  //kt //codex 12/6/26
+    FastAssign(TemplateSearchRows, OutSL);  //kt //codex 12/6/26
+  end else begin  //kt //codex 12/6/26
+    tCallV(OutSL, TemplateSearchRPC, [SearchTerm, DUZ, CaseSensitiveStr]);  //kt //codex 12/6/26
+    if UseCache then begin  //kt //codex 12/6/26
+      CacheTemplateSearchRows(OutSL, DUZ);  //kt //codex 12/6/26
+    end;  //kt //codex 12/6/26
+  end;  //kt //codex 12/6/26
   if OutSL.Count > 0 then begin
     Result := OutSL.Strings[0];
     OutSL.Delete(0);
@@ -2218,7 +2296,7 @@ begin
   finally
     OutFile.Free;
     if not Complete then begin
-      DeleteFile(FileName);
+      SysUtils.DeleteFile(FileName);  //kt //codex 12/6/26
     end;
   end;
   Result := '1^' + FileName;
@@ -2729,6 +2807,7 @@ initialization
   // nothing for now
 
 finalization
+  TemplateSearchRows.Free;  //kt //codex 12/6/26
   if uNoteTitles <> nil then uNoteTitles.Free;
   if uTIUPrefs <> nil then uTIUPrefs.Free;
 

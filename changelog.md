@@ -2,6 +2,19 @@
 
 Dated status updates, milestones, compile history, and local checkpoints belong here. Keep [HANDOFF.md](HANDOFF.md) focused on current context and standing instructions. Add new dated entries above the archived history.
 
+## 2026-12-11 — Split-pane width and splash build fix
+
+- Opening the right pane sizes it before loading Orders and preserves the main window's width. The user confirmed that opening the pane no longer widens the application.
+- Removed the splash preview's click-handler reference to the deleted label. The user confirmed the Windows Delphi build succeeds.
+
+## 2026-12-08 — Patient switching and direct vitals entry
+
+- Kept the no-patient dashboard refresh timer off during patient switches. The user confirmed that opening an alert for another patient goes directly to the alert without showing the dashboard. **File → Close Patient** continues to show the dashboard.
+- Added **Action → Enter Vital Signs** across chart tabs. CPRS prompts for a visit when needed and opens the Vitals Lite entry dialog directly. The user confirmed it works.
+- Closing the entry dialog refreshes only the Cover Sheet vitals list. A pending background response cannot overwrite the refreshed values. The user confirmed the refresh works.
+- Fixed **V** as the accelerator for **Enter Vital Signs** across tabs. Moved **Verify** to **Y** in Problems and Orders. The user confirmed the new accelerator works.
+- The user resolved a stale desktop shortcut icon in a Windows Server session by pointing the shortcut to a fresh local copy of `NewCPRSNotepad.ico`. The rebuilt executable already contained all ten icon sizes.
+
 ## 2026-12-07 — Quick notes, splash preview, and application icon
 
 - Saving an Alt+S Patient Task or another Quick Notes entry updates the existing Notes tree. Signed notes appear under **All signed notes** when that view is active. Notes saved without a signature appear under **All unsigned notes**. The update uses the current grouping and sort order and leaves the note being edited selected.

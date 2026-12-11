@@ -54,7 +54,6 @@ type
     lblTMGCustVer: TLabel;
     pnlBottom: TPanel;
     lblMessage: TLabel;
-    Label1: TLabel;
     //pnl508Disclaimer: TPanel;  //kt <-- missing for some reason...
     //Memo1: TMemo;              //kt <-- missing for some reason...
     procedure FormCreate(Sender: TObject);
@@ -100,7 +99,7 @@ begin
     Preview.lblVersion.OnClick := Preview.PreviewClick;
     Preview.lblTMGCustVer.OnClick := Preview.PreviewClick;
     Preview.lblMessage.OnClick := Preview.PreviewClick;
-    Preview.Label1.OnClick := Preview.PreviewClick;
+    //kt //codex original --> Preview.Label1.OnClick := Preview.PreviewClick;
     Preview.ShowModal;
   finally
     Preview.Free;

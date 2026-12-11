@@ -2673,8 +2673,6 @@ begin
         var
           ActiveReminder: TReminderDialog;
           DialogCache: TORStringList;
-          //kt //codex original -->           ValidRows: Boolean;
-          //kt //codex original -->           J: Integer;
         begin
           // Break here to compare the raw response with the synchronous broker log.
           PromptPrefetchPending := False;

@@ -93,6 +93,9 @@ type
     FCoverList: TCoverSheetList;
     popReminders: TORPopupMenu;
     FLoadingForDFN: string;  //*DFN*
+    FVitalsList: TORListBox; //kt //codex 12/8/26
+    FVitalsParams: string; //kt //codex 12/8/26
+    FVitalsRefreshed: Boolean; //kt //codex 12/8/26
     procedure RemindersChange(Sender: TObject);
     procedure GetPatientFlag;
     procedure LoadList(const StsTxt: string; ListCtrl: TObject;
@@ -104,6 +107,7 @@ type
     procedure SetFontSize(NewFontSize: Integer); override;
     procedure NotifyOrder(OrderAction: Integer; AnOrder: TOrder); override;       {REV}
     procedure UpdateAllergiesList;
+    procedure UpdateVitalsList; //kt //codex 12/8/26
     procedure UpdateVAAButton;
   end;
 
@@ -170,6 +174,9 @@ begin
   //kt //codex original --> FLoadingForDFN := '';  //*DFN*
   StopBackgroundLoad; //kt //codex 11/16/26
   inherited ClearPtData;
+  FVitalsList := nil; //kt //codex 12/8/26
+  FVitalsParams := ''; //kt //codex 12/8/26
+  FVitalsRefreshed := False; //kt //codex 12/8/26
   lst_1.Clear;
   lst_2.Clear;
   lst_3.Clear;
@@ -305,6 +312,10 @@ begin
                                             Get508CompliantColor(StringToColor(aTextColor));
           if Length(aPiece) > 0 then FCoverList.CVlst(i).Pieces := aPiece;
           FCoverList.CVlst(i).Tag := StrToInt(aID);
+          if FCoverList.CVlst(i).Tag = TAG_VITL then begin //kt //codex 12/8/26 -- begin mod --
+            FVitalsList := FCoverList.CVlst(i);
+            FVitalsParams := x;
+          end; //kt //codex 12/8/26 -- end mod --
           if(aID <> RemID) then
           begin
             if((aID = '20') or (Pos(aID + ';', ForeGround) > 0)) then
@@ -591,7 +602,10 @@ begin
       if (iPost > -1) and (PostSL.Count > 0) then FastAssign(PostSL, (Components[iPost] as TORListBox).Items);
       if (iMeds > -1) and (MedsSL.Count > 0) then FastAssign(MedsSL, (Components[iMeds] as TORListBox).Items);
       if (iLabs > -1) and (LabsSL.Count > 0) then FastAssign(LabsSL, (Components[iLabs] as TORListBox).Items);
-      if (iVit > -1) and (VitSL.Count > 0) then FastAssign(VitSL, (Components[iVit] as TORListBox).Items);
+      //kt //codex original -->       if (iVit > -1) and (VitSL.Count > 0) then FastAssign(VitSL, (Components[iVit] as TORListBox).Items);
+      if not FVitalsRefreshed and (iVit > -1) and (VitSL.Count > 0) then begin //kt //codex 12/8/26
+        FastAssign(VitSL, (Components[iVit] as TORListBox).Items); //kt //codex 12/8/26
+      end; //kt //codex 12/8/26
       if (iVisit > -1) and (VisitSL.Count > 0) then FastAssign(VisitSL, (Components[iVisit] as TORListBox).Items);
       //kt //codex original --> RPCBrokerV.ClearResults := True;
       if Done then
@@ -619,7 +633,10 @@ begin
     if (iMeds > -1) and (MedsSL.Count > 0) then FastAssign(MedsSL, (Components[iMeds] as TORListBox).Items);
     if (iRem > -1) and (RemSL.Count > 0) then FastAssign(RemSL, (Components[iRem] as TORListBox).Items);
     if (iLabs > -1) and (LabsSL.Count > 0) then FastAssign(LabsSL, (Components[iLabs] as TORListBox).Items);
-    if (iVit > -1) and (VitSL.Count > 0) then FastAssign(VitSL, (Components[iVit] as TORListBox).Items);
+    //kt //codex original -->     if (iVit > -1) and (VitSL.Count > 0) then FastAssign(VitSL, (Components[iVit] as TORListBox).Items);
+    if not FVitalsRefreshed and (iVit > -1) and (VitSL.Count > 0) then begin //kt //codex 12/8/26
+      FastAssign(VitSL, (Components[iVit] as TORListBox).Items); //kt //codex 12/8/26
+    end; //kt //codex 12/8/26
     if (iVisit > -1) and (VisitSL.Count > 0) then FastAssign(VisitSL, (Components[iVisit] as TORListBox).Items);
     //kt //codex original --> RPCBrokerV.ClearResults := True;
     if Done then
@@ -896,6 +913,36 @@ procedure TfrmCover.popEnteredInErrorClick(Sender: TObject);
 begin
   inherited;
   MarkEnteredInError((popMenuAllergies.PopupComponent as TORListBox).ItemIEN);
+end;
+
+procedure TfrmCover.UpdateVitalsList;
+//kt //codex added entire procedure 12/8/26
+var
+  DFN, Params: string;
+  Rows: TStringList;
+begin
+  if not Assigned(FVitalsList) or (Patient.DFN = '') then begin
+    Exit;
+  end;
+  DFN := Patient.DFN;
+  Params := FVitalsParams;
+  Rows := TStringList.Create;
+  try
+    ListGeneric(Rows, Piece(Params, U, 6), Piece(Params, U, 7) = '1',
+      Piece(Params, U, 8) = '1', StrToIntDef(Piece(Params, U, 11), 0),
+      Piece(Params, U, 10), Piece(Params, U, 12), Piece(Params, U, 16), Piece(Params, U, 1));
+    if (Patient.DFN <> DFN) or not Assigned(FVitalsList) then begin
+      Exit;
+    end;
+    if Rows.Count = 0 then begin
+      Rows.Add(NoDataText(False));
+    end;
+    // A pending Cover Sheet job may still return the vitals from before entry.
+    FVitalsRefreshed := True;
+    FastAssign(Rows, FVitalsList.Items);
+  finally
+    Rows.Free;
+  end;
 end;
 
 procedure TfrmCover.UpdateAllergiesList;

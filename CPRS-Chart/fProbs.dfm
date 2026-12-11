@@ -823,7 +823,7 @@ inherited frmProblems: TfrmProblems
       end
       object mnuActVerify: TMenuItem
         Tag = 250
-        Caption = '&Verify...'
+        Caption = 'Verif&y...'
         Enabled = False
         OnClick = lstProbActsClick
       end

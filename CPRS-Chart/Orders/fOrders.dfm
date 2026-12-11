@@ -557,7 +557,7 @@ inherited frmOrders: TfrmOrders
         OnClick = mnuActUnflagClick
       end
       object mnuActVerify: TMenuItem
-        Caption = '&Verify...'
+        Caption = 'Verif&y...'
         OnClick = mnuActVerifyClick
       end
       object mnuActChartRev: TMenuItem

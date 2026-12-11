@@ -412,9 +412,9 @@ object frmGMV_InputLite: TfrmGMV_InputLite
               Width = 50
             end>
           Style = hsFlat
+          OnSectionResize = hcSectionResize
           ShowHint = True
           ParentShowHint = False
-          OnSectionResize = hcSectionResize
           OnMouseMove = hcMouseMove
         end
         object pnlScrollBox: TPanel

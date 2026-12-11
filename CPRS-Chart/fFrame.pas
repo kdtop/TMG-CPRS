@@ -48,7 +48,7 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs, Tabs, ComCtrls,
-  ExtCtrls, Menus, StdCtrls, Buttons, ORFn, fPage, uConst, ORCtrls, Trpcb,
+  ExtCtrls, Menus, ActnList, StdCtrls, Buttons, ORFn, fPage, uConst, ORCtrls, Trpcb, //kt //codex 12/8/26
   OleCtrls, VERGENCECONTEXTORLib_TLB, ComObj, AppEvnts, fBase508Form,
   StrUtils, Variants, Types,   //eRx 9/4/12
   rTIU, math,                  //TMG
@@ -60,7 +60,7 @@ uses
   System.Contnrs,  //kt 7/30/26
   uDebugTools,  //kt 9/9/26
   //kt //codex original --> System.ImageList;
-  System.ImageList, fSnapshotTab; //kt //codex 11/20/26
+  System.ImageList, fSnapshotTab, System.Actions; //kt //codex 11/20/26
 
 type
   TControlCracker = class(TControl);                  //kt-tabs 11/26/22
@@ -80,6 +80,10 @@ type
     lblPtLocation: TStaticText;
     lblPtProvider: TStaticText;
     mnuFrame: TMainMenu;
+    mnuAction: TMenuItem; //kt //codex 12/8/26
+    mnuEnterVitalSigns: TMenuItem; //kt //codex 12/8/26
+    aclFrame: TActionList; //kt //codex 12/8/26
+    actEnterVitalSigns: TAction; //kt //codex 12/8/26
     mnuFile: TMenuItem;
     mnuFileExit: TMenuItem;
     mnuFileOpen: TMenuItem;
@@ -254,6 +258,8 @@ type
     mnuConsultants: TMenuItem;
     procedure tabPageLChanging(Sender: TObject; var AllowChange: Boolean);
     procedure mnuConsultantsClick(Sender: TObject);
+    procedure actEnterVitalSignsExecute(Sender: TObject); //kt //codex 12/8/26
+    procedure actEnterVitalSignsUpdate(Sender: TObject); //kt //codex 12/8/26
     procedure mnuChangelogClick(Sender: TObject);
     procedure mnuReminderNoteClick(Sender: TObject);
     procedure menuRecordsTaskClick(Sender: TObject);
@@ -516,6 +522,7 @@ type
     procedure SaveUserPreferences;
     //procedure SwitchToPage0(NewForm: TfrmPage); overload;
     procedure SwitchToPage(ASide: TTabPageSide; NewForm: TfrmPage); overload; //kt-tabs
+    procedure AddVitalsEntryToPageMenu(PageMenu: TMainMenu); //kt //codex 12/8/26
     function  TabIndexToPageID(ASide : TTabPageSide; TabIndex: Integer): TPageID;         //kt renamed.  Was TabToPageID() : integer;
     function TimeoutCondition: boolean;
     function GetTimedOut: boolean;
@@ -678,6 +685,7 @@ uses
   fSMSLabText,      //kt
   fSingleNote,      //kt
   fAnticoagulator,  //kt
+  fGMV_InputLite, uGMV_Engine, //kt //codex 12/8/26
   uTMG_WM_API,      //kt
   fTest_RW_HTML,    //kt TEMP, KILL LATER...
   fMemoEdit,        //kt  testing purposes only can be removed later
@@ -698,6 +706,7 @@ uses
   fAddSuspectConditions,     //kt 3/19/24
   fChangeLog,         //TMG  10/15/24
   fConsultants,  //4/3/35
+  fVit,          //kt 12/8/26
   fODDiet, fODMisc, fODGen, fODMedIn, fODMedOut, fODText, fODConsult, fODProc, fODRad,   //kt added line
   fODLab, fODBBank, fODMeds, fODMedIV, fODVitals, fODAuto, fOMNavA,                      //kt added line
   fOMSet, uODBase, rODMeds, fOMAction, fARTAllgy, fOMHTML, fODChild, fODMedNVA,          //kt added line
@@ -820,15 +829,33 @@ end;
 procedure TfrmFrame.timUpdateNoPatTimer(Sender: TObject);
 var MessageArr:TStringList;
 begin
-  if pnlNoPatientSelected.Visible = False then begin
-      timUpdateNoPat.enabled := False;
-      exit;
+  //kt //codex 12/8/26 -- prior code below --
+  //kt //codex original -->   if pnlNoPatientSelected.Visible = False then begin
+  //kt //codex original -->       timUpdateNoPat.enabled := False;
+  //kt //codex original -->       exit;
+  //kt //codex original -->   end;
+  //kt //codex original -->   MessageArr := TStringList.Create();
+  //kt //codex original -->   tCallV(MessageArr,'TMG CPRS NO PATIENT SELECTED',[User.DUZ]);
+  //kt //codex original -->   WBLoadHTML(wbNoPatientSelected, MessageArr.TEXT);
+  //kt //codex original -->   MessageArr.Free;
+  //kt //codex original -->   wbNoPatientSelected.Visible := True; //kt //codex 11/16/26
+  if FPatientTransitionInProgress or not FNoPatientSelected or not pnlNoPatientSelected.Visible then begin //kt //codex 12/8/26 -- begin mod --
+    timUpdateNoPat.Enabled := False;
+    Exit;
   end;
-  MessageArr := TStringList.Create();
-  tCallV(MessageArr,'TMG CPRS NO PATIENT SELECTED',[User.DUZ]);
-  WBLoadHTML(wbNoPatientSelected, MessageArr.TEXT);
-  MessageArr.Free;
-  wbNoPatientSelected.Visible := True; //kt //codex 11/16/26
+  MessageArr := TStringList.Create;
+  try
+    tCallV(MessageArr, 'TMG CPRS NO PATIENT SELECTED', [User.DUZ]);
+    if FNoPatientSelected and not FPatientTransitionInProgress then begin
+      WBLoadHTML(wbNoPatientSelected, MessageArr.Text);
+      // WBLoadHTML processes messages, so a patient switch may have started.
+      if FNoPatientSelected and not FPatientTransitionInProgress then begin
+        wbNoPatientSelected.Visible := True;
+      end;
+    end;
+  finally
+    MessageArr.Free;
+  end; //kt //codex 12/8/26 -- end mod --
 end;
 
 function TfrmFrame.GetTimedOut: boolean;
@@ -1589,6 +1616,70 @@ begin
   //kt //codex original --> end;
   ClearPatientContext; //kt //codex 11/16/26
   FContextChanging := False;  //5/2/22, ELH added because this got set to TRUE and Consults wouldn't load afterwards
+end;
+
+procedure TfrmFrame.actEnterVitalSignsUpdate(Sender: TObject);
+//kt //codex added entire procedure 12/8/26
+begin
+  actEnterVitalSigns.Enabled := Assigned(Patient) and (Patient.DFN <> '') and
+    Assigned(User) and not User.IsReportsOnly and not FNoPatientSelected and
+    not FPatientTransitionInProgress and not FClosing;
+end;
+
+procedure TfrmFrame.actEnterVitalSignsExecute(Sender: TObject);
+//kt //codex added entire procedure 12/8/26
+var
+  DFN, PatientInfo: string;
+//kt //codex original -->   DialogResult: Integer;
+  VitalsDateTime: TDateTime;
+begin
+  actEnterVitalSignsUpdate(Sender);
+  if not actEnterVitalSigns.Enabled then begin
+    Exit;
+  end;
+
+  DFN := Patient.DFN;
+  if Encounter.NeedVisit then begin
+    UpdateVisit(Font.Size);
+    DisplayEncounterText;
+  end;
+  if (Patient.DFN <> DFN) or FNoPatientSelected or FPatientTransitionInProgress then begin
+    Exit;
+  end;
+  if Encounter.NeedVisit or (Encounter.Location <= 0) then begin
+    InfoBox(TX_NEED_VISIT, TX_NO_VISIT, MB_OK or MB_ICONWARNING);
+    Exit;
+  end;
+
+  try
+    VitalsDateTime := getServerWDateTime;
+    if (Patient.DFN <> DFN) or FNoPatientSelected or FPatientTransitionInProgress then begin
+      Exit;
+    end;
+    PatientInfo := lblPtSSN.Caption + '    ' + lblPtAge.Caption;
+    //kt //codex original -->     DialogResult := fGMV_InputLite.VitalsInputDLG(DFN, IntToStr(Encounter.Location),
+    fGMV_InputLite.VitalsInputDLG(DFN, IntToStr(Encounter.Location), //kt //codex 12/8/26
+      '', '', VitalsDateTime, Patient.Name, PatientInfo);
+  except
+    on E: Exception do begin
+      MessageDlg('Unable to open the vitals entry dialog.' + sLineBreak +
+        E.Message, mtError, [mbOK], 0);
+      Exit;
+    end;
+  end;
+  //kt //codex 12/8/26 -- prior code below --
+  //kt //codex original -->   if (DialogResult = mrOK) and (Patient.DFN = DFN) and Assigned(frmCover) then begin
+  //kt //codex original -->     frmCover.ClearPtData;
+  //kt //codex original -->     if RemindersEvaluatingInBackground then begin
+  //kt //codex original -->       InitialRemindersLoaded := False;
+  //kt //codex original -->     end;
+  //kt //codex original -->     if frmCover.Showing then begin
+  //kt //codex original -->       frmCover.DisplayPage;
+  //kt //codex original -->     end;
+  //kt //codex original -->   end;
+  if (Patient.DFN = DFN) and not FPatientTransitionInProgress and Assigned(frmCover) then begin //kt //codex 12/8/26 -- begin mod --
+    frmCover.UpdateVitalsList;
+  end; //kt //codex 12/8/26 -- end mod --
 end;
 
 procedure TfrmFrame.mnuConsultantsClick(Sender: TObject);
@@ -2615,6 +2706,35 @@ begin
 end;
 
 
+procedure TfrmFrame.AddVitalsEntryToPageMenu(PageMenu: TMainMenu);
+//kt //codex added entire procedure 12/8/26
+var
+  I, J: Integer;
+  ActionMenu, Entry: TMenuItem;
+begin
+  for I := 0 to PageMenu.Items.Count - 1 do begin
+    ActionMenu := PageMenu.Items[I];
+    if (ActionMenu.GroupIndex = mnuAction.GroupIndex) and
+      SameText(StringReplace(ActionMenu.Caption, '&', '', [rfReplaceAll]), 'Action') then begin
+      for J := 0 to ActionMenu.Count - 1 do begin
+        if ActionMenu.Items[J].Action = actEnterVitalSigns then begin
+          Exit;
+        end;
+      end;
+      //kt //codex original -->       Entry.Action := actEnterVitalSigns;
+      ActionMenu.AutoHotkeys := maManual; //kt //codex 12/8/26 -- begin mod --
+      Entry := TMenuItem.Create(ActionMenu);
+      Entry.Caption := actEnterVitalSigns.Caption;
+      ActionMenu.Add(Entry);
+      // Assign the other accelerators once with V already reserved.
+      ActionMenu.RethinkHotkeys;
+      Entry.Action := actEnterVitalSigns;
+      Entry.Caption := actEnterVitalSigns.Caption; //kt //codex 12/8/26 -- end mod --
+      Exit;
+    end;
+  end;
+end;
+
 procedure TfrmFrame.SwitchToPage(ASide: TTabPageSide; NewForm: TfrmPage);
 //kt-tabs 11/26/22  NOTE: This is overloaded version of code above.  Later, try to combine to avoid duplicate code.
 { unmerge/merge menus, bring page to top of z-order, call form-specific OnDisplay code }
@@ -2674,6 +2794,7 @@ begin
       NewForm.Parent := APnlPage;  //kt-tabs.  This will set it to appear on right vs left side
       //kt //codex original --> mnuFrame.Merge(NewForm.Menu);
       if Assigned(NewForm.Menu) then begin //kt //codex 11/20/26
+        AddVitalsEntryToPageMenu(NewForm.Menu); //kt //codex 12/8/26
         mnuFrame.Merge(NewForm.Menu); //kt //codex 11/20/26
       end; //kt //codex 11/20/26
       NewForm.Align := alClient; //kt-tabs
@@ -2780,7 +2901,10 @@ end;
 
 //kt //codex original --> procedure TfrmFrame.SetTabOpenMode(Mode: TTabPageOpenMode); //kt-tabs
 procedure TfrmFrame.SetTabOpenMode(Mode: TTabPageOpenMode; SelectDefault: Boolean); //kt //codex 11/20/26
+var //kt //codex 12/11/26
+  OriginalWidth: Integer; //kt //codex 12/11/26
 begin
+  OriginalWidth := Width; //kt //codex 12/11/26
   if Mode = tpoClosed then begin //kt //codex 11/20/26
     FRightPanelNeedsAutoClosure := False; //kt //codex 11/20/26
   end; //kt //codex 11/20/26
@@ -2791,6 +2915,8 @@ begin
                   frameLRSplitter.Color := clBtnFace;
                 end;
     tpoOpen :   begin
+                  // Size the right pane before attaching its first page. //kt //codex 12/11/26
+                  pnlMainL.Width := MainSideTabWidthTarget(Mode); //kt //codex 12/11/26
                   //kt //codex original --> SelectChartTab(tpsRight, CT_ORDERS); //change to default page ....  ? set by param?
                   if SelectDefault then begin //kt //codex 11/20/26
                     SelectChartTab(tpsRight, CT_ORDERS); //kt //codex 11/20/26
@@ -2799,6 +2925,9 @@ begin
                 end;
   end; //case
   pnlMainL.Width := MainSideTabWidthTarget(FTabPageOpenMode);
+  if (WindowState = wsNormal) and (Width <> OriginalWidth) then begin //kt //codex 12/11/26
+    Width := OriginalWidth; //kt //codex 12/11/26
+  end; //kt //codex 12/11/26
 end;
 
 procedure TfrmFrame.SelectChartTab(PageID : TPageID);
@@ -6535,6 +6664,7 @@ procedure TfrmFrame.HideEverything(AMessage: string; ShowDashboard: Boolean); //
 var MessageArr:TStringList;
 begin
   FPatientTransitionInProgress := not ShowDashboard; //kt //codex 11/16/26
+  timUpdateNoPat.Enabled := False; //kt //codex 12/8/26
   FNoPatientSelected := TRUE;
   //kt //codex original --> //pnlNoPatientSelected.Caption := AMessage;
   //kt //codex original --> MessageArr := TStringList.Create();
@@ -6577,7 +6707,7 @@ begin
   mnuPrintAdmissionLabel.Enabled := false; //kt 11/16/20
   if assigned(mnuPrintFormLetters) then mnuPrintFormLetters.Enabled := false; //kt 11/16/20
   if assigned(frmPatientPhotoID) then frmPatientPhotoID.hide;  //6/7/22
-  timUpdateNoPat.Enabled := True;
+  timUpdateNoPat.Enabled := ShowDashboard and FNoPatientSelected and not FPatientTransitionInProgress; //kt //codex 12/8/26
 end;
 
 procedure TfrmFrame.FinishPatientTransition;

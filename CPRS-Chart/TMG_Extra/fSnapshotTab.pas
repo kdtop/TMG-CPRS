@@ -11,14 +11,21 @@ type
   TfrmSnapshotTab = class(TfrmPage)
     pnlSnapshotBanner: TPanel;
     pnlSnapshotBottom: TPanel;
+    btnZoomOut: TSpeedButton; //kt //codex 12/15/26
+    btnZoomNormal: TSpeedButton; //kt //codex 12/15/26
+    btnZoomIn: TSpeedButton; //kt //codex 12/15/26
     btnCloseSnapshot: TBitBtn;
     pnlSnapshotContent: TPanel;
     procedure btnCloseSnapshotClick(Sender: TObject);
+    procedure btnSnapshotZoomClick(Sender: TObject); //kt //codex 12/15/26
   private
     FBrowser: TWebBrowser;
     FPendingHTML: string;
     FHasPendingHTML: Boolean;
+    FZoom: Integer; //kt //codex 12/15/26
     FOnCloseClick: TNotifyEvent;
+    procedure SetZoom(Percentage: Integer); //kt //codex 12/15/26
+    procedure EnableZoomButtons(Enabled: Boolean); //kt //codex 12/15/26
     procedure BrowserDocumentComplete(ASender: TObject; const pDisp: IDispatch; const URL: OleVariant);
   public
     constructor CreateSnapshot(AOwner: TComponent; AParent: TWinControl; const HTML: string; OnCloseClick: TNotifyEvent);
@@ -30,9 +37,13 @@ var
 
 implementation
 
-uses SysUtils, Variants, MSHTML, ActiveX;
+uses SysUtils, Variants, MSHTML, ActiveX, Math; //kt //codex 12/15/26
 
 {$R *.dfm}
+
+const
+  DefaultSnapshotZoom = 100; //kt //codex 12/15/26
+  SnapshotZoomStep = 20; //kt //codex 12/15/26
 
 constructor TfrmSnapshotTab.CreateSnapshot(AOwner: TComponent; AParent: TWinControl; const HTML: string; OnCloseClick: TNotifyEvent);
 //kt //codex added entire procedure 11/20/26
@@ -46,6 +57,7 @@ begin
   Align := alClient;
   Visible := False;
   FPendingHTML := HTML;
+  FZoom := DefaultSnapshotZoom; //kt //codex 12/15/26
   FHasPendingHTML := True;
   FOnCloseClick := OnCloseClick;
   FBrowser := TWebBrowser.Create(Self);
@@ -62,10 +74,48 @@ begin
   end;
 end;
 
+procedure TfrmSnapshotTab.EnableZoomButtons(Enabled: Boolean);
+//kt //codex added entire procedure 12/15/26
+begin
+  btnZoomOut.Enabled := Enabled;
+  btnZoomNormal.Enabled := Enabled;
+  btnZoomIn.Enabled := Enabled;
+end;
+
+procedure TfrmSnapshotTab.SetZoom(Percentage: Integer);
+//kt //codex added entire procedure 12/15/26
+const
+  OLECMDID_OPTICAL_ZOOM = $0000003F;
+  MinZoom = 10;
+  MaxZoom = 1000;
+var
+  ZoomValue, CommandResult: OleVariant;
+begin
+  Percentage := EnsureRange(Percentage, MinZoom, MaxZoom);
+  ZoomValue := Percentage;
+  CommandResult := Null;
+  FBrowser.ControlInterface.ExecWB(OLECMDID_OPTICAL_ZOOM, OLECMDEXECOPT_DONTPROMPTUSER,
+    ZoomValue, CommandResult);
+  FZoom := Percentage;
+end;
+
+procedure TfrmSnapshotTab.btnSnapshotZoomClick(Sender: TObject);
+//kt //codex added entire procedure 12/15/26
+begin
+  if Sender = btnZoomOut then begin
+    SetZoom(FZoom - SnapshotZoomStep);
+  end else if Sender = btnZoomIn then begin
+    SetZoom(FZoom + SnapshotZoomStep);
+  end else begin
+    SetZoom(DefaultSnapshotZoom);
+  end;
+end;
+
 procedure TfrmSnapshotTab.LoadSnapshot;
 //kt //codex added entire procedure 11/20/26
 begin
   FHasPendingHTML := True; //kt //codex 11/22/26
+  EnableZoomButtons(False); //kt //codex 12/15/26
   FBrowser.Navigate('about:blank');
 end;
 
@@ -95,6 +145,10 @@ begin
       'background-repeat:no-repeat;background-position:center center;' +
       'background-attachment:fixed;background-size:80% auto;';
   end;
+  EnableZoomButtons(True); //kt //codex 12/15/26
+  if FZoom <> DefaultSnapshotZoom then begin //kt //codex 12/15/26
+    SetZoom(FZoom); //kt //codex 12/15/26
+  end; //kt //codex 12/15/26
 end;
 
 end.

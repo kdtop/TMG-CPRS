@@ -405,6 +405,9 @@ inherited frmTMGDiagnoses: TfrmTMGDiagnoses
     Width = 24
     Height = 25
     Anchors = [akTop, akRight]
+    Hint = 'Unlink the checked topic from its ICD code'
+    ParentShowHint = False
+    ShowHint = True
     TabOrder = 15
     OnClick = btnUnlinkClick
     Glyph.Data = {
@@ -691,9 +694,7 @@ inherited frmTMGDiagnoses: TfrmTMGDiagnoses
       PopupMenu = popSectionRClick
       OnContextPopup = lbxSectionContextPopup
       OnDrawItem = lbxSectionDrawItem
-      OnMouseLeave = lbxSectionMouseLeave
       OnMouseMove = lbxSectionMouseMove
-      OnMouseUp = lbxSectionMouseUp
       Pieces = '2,3'
       ExplicitLeft = 208
       ExplicitTop = 1

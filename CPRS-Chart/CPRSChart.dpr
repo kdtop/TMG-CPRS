@@ -393,6 +393,8 @@ uses
   Monkey_Datepicker in 'TMG_Extra\Monkey_Datepicker.pas',
   TMGInlineHTMLDatePicker in 'TMG_Extra\TMGInlineHTMLDatePicker.pas',
   uHTMLTemplateFields in 'TMG_Extra\uHTMLTemplateFields.pas',
+  uTemplateSearch in 'TMG_Extra\uTemplateSearch.pas', //kt //codex 12/15/26
+  fEmbeddedTemplateSearch in 'TMG_Extra\fEmbeddedTemplateSearch.pas' {frmEmbeddedTemplateSearch}, //kt //codex 12/15/26
   fPtDiscreteData in 'TMG_Extra\fPtDiscreteData.pas' {frmPtDiscreteData},
   ORFn in '..\CPRS-Lib\ORFn.pas',
   WinMsgLog in 'TMG_Extra\WinMsgLog.pas' {frmWinMessageLog},

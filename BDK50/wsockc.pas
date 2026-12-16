@@ -121,6 +121,7 @@ type
     FCountWidth: Integer;
     FIsBackwardsCompatible: Boolean;
     FOldConnectionOnly: Boolean;
+    function ReceiveReply(hSocket: Integer; var Buffer; ByteCount: Integer; Deadline: UInt64): Integer; //kt //codex 12/15/26
   public
     XNetCallPending, xFlush: boolean;
     SocketError, XHookTimeOut: integer;
@@ -132,9 +133,11 @@ type
     // 060919 added to support multiple brokers with both old and new type connections
     Prefix: String;
 //    NetBlockingHookVar: Function(): Bool; export;
-    function NetCall(hSocket: integer; imsg: AnsiString): PAnsiChar; //kt //codex 8/30/26
+    //kt //codex original --> function NetCall(hSocket: integer; imsg: AnsiString): PAnsiChar; //kt //codex 8/30/26
+    function NetCall(hSocket: integer; imsg: AnsiString; ReplyTimeoutMS: Integer = 0): PAnsiChar; //kt //codex 12/15/26
     function tCall(hSocket: integer; api, apVer: String; Parameters: TParams;
-             var Sec, App: PAnsiChar; TimeOut: integer): PAnsiChar; //kt //codex 7/24/26
+             //kt //codex original --> var Sec, App: PAnsiChar; TimeOut: integer): PAnsiChar; //kt //codex 7/24/26
+             var Sec, App: PAnsiChar; TimeOut: integer; ReplyTimeoutMS: Integer = 0): PAnsiChar; //kt //codex 7/24/26
     function cRight( z: PAnsiChar;  n: longint): PAnsiChar; //kt //codex 7/24/26
     function cLeft( z: PAnsiChar; n: longint): PAnsiChar; //kt //codex 7/24/26
     function BuildApi ( n,p: string; f: longint): AnsiString; //kt //codex 8/30/26
@@ -151,7 +154,8 @@ type
     function libSynGetHostIP(s: string): string;
     function libNetCreate (lpWSData : TWSAData) : integer;
     function libNetDestroy: integer;
-    function GetServerPacket(hSocket: integer): string;
+    //kt //codex original --> function GetServerPacket(hSocket: integer): string;
+    function GetServerPacket(hSocket: integer; Deadline: UInt64 = 0): string; //kt //codex 12/15/26
 //    function NetBlockingHook: BOOL; export;
 
     procedure NetworkDisconnect(hSocket: integer);
@@ -224,14 +228,18 @@ Const
 
 implementation
 
- uses fDebugInfo; {P36} //, TRPCB;
+ //kt //codex original --> uses fDebugInfo; {P36} //, TRPCB;
+ uses fDebugInfo, Winapi.Windows; {P36} //, TRPCB; //kt //codex 12/15/26
 
+// The Broker protocol carries byte strings. Convert Delphi text at the
+// wire boundary so length prefixes count the bytes actually sent.
 function EncodeBrokerWireText(const Value: string): AnsiString;
 //kt //codex added entire function 8/30/26
 begin
   Result := AnsiString(Value);
 end;
 
+// Convert a NUL-terminated Broker reply back to Delphi text.
 function DecodeBrokerWireText(const Value: PAnsiChar): string;
 //kt //codex added entire function 8/30/26
 begin
@@ -245,6 +253,8 @@ var
   LengthText: AnsiString;
 begin
   WireValue := EncodeBrokerWireText(Value);
+  // RPC parameters use a fixed-width decimal byte count, padded with zeros.
+  // A count that overflows the field would shift the following parameters.
   LengthText := AnsiString(IntToStr(Length(WireValue)));
   if Length(LengthText) > NDigits then
     raise Exception.Create('In generation of message to server, call to WireLPack where byte length exceeds output length width.');
@@ -257,6 +267,7 @@ var
   WireValue: AnsiString;
 begin
   WireValue := EncodeBrokerWireText(Value);
+  // The newer RPC envelope uses one binary length byte for the name and version.
   if Length(WireValue) > 255 then
     raise Exception.Create('In generation of message to server, call to WireSPack where byte length exceeds 255.');
   Result := AnsiChar(Length(WireValue)) + WireValue;
@@ -270,6 +281,8 @@ var
 begin
   WireValue := EncodeBrokerWireText(Value);
   LengthText := AnsiString(IntToStr(Length(WireValue)));
+  // Older message framing uses a fixed-width decimal count.
+  // This helper keeps the legacy padding behavior. Its caller must supply a count that fits.
   Result := AnsiString(Copy(StringOfChar('0', Width) + string(LengthText), Length(LengthText) + 1, Width)) + WireValue;
 end;
 
@@ -279,6 +292,8 @@ var
   WireValue: AnsiString;
 begin
   WireValue := EncodeBrokerWireText(Value);
+  // The older RPC version field uses a pipe, a binary length byte, and the value.
+  // The legacy protocol represents an empty version as the text 0.
   if WireValue = '' then WireValue := '0';
   //kt //codex original -->   Result := '|' + AnsiChar(Length(WireValue)) + WireValue;
   Result := AnsiChar('|') + AnsiChar(Length(WireValue)) + WireValue; //kt //codex 8/30/26
@@ -730,7 +745,40 @@ begin
      if Now > (NetTimerStart + TimeOut) then WSACancelBlockingCall;
 end;
 
-function TXWBWinsock.NetCall(hSocket: integer; imsg: AnsiString): PAnsiChar; //kt //codex 8/30/26
+function TXWBWinsock.ReceiveReply(hSocket: Integer; var Buffer; ByteCount: Integer; Deadline: UInt64): Integer;
+//kt //codex added entire function 12/15/26
+var
+  CurrentTick, RemainingMS: UInt64;
+  ReadSockets: TFDSet;
+  WaitTime: TTimeVal;
+  Ready: Integer;
+begin
+  // A zero deadline uses the original blocking receive. With a deadline,
+  // Winsock waits for socket readiness or expiry on this thread, without
+  // relying on a Delphi timer or Application.ProcessMessages.
+  if Deadline <> 0 then begin
+    CurrentTick := Winapi.Windows.GetTickCount64;
+    if CurrentTick >= Deadline then begin
+      NetError('waiting for RPC reply', WSAETIMEDOUT);
+    end;
+    RemainingMS := Deadline - CurrentTick;
+    WaitTime.tv_sec := Longint(RemainingMS div 1000);
+    WaitTime.tv_usec := Longint((RemainingMS mod 1000) * 1000);
+    FD_ZERO(ReadSockets);
+    FD_SET(hSocket, ReadSockets);
+    Ready := WinSock.select(0, @ReadSockets, nil, nil, @WaitTime);
+    if Ready = 0 then begin
+      NetError('waiting for RPC reply', WSAETIMEDOUT);
+    end;
+    if Ready = SOCKET_ERROR then begin
+      NetError('select while waiting for RPC reply', 0);
+    end;
+  end;
+  Result := recv(hSocket, Buffer, ByteCount, 0);
+end;
+
+//kt //codex original --> function TXWBWinsock.NetCall(hSocket: integer; imsg: AnsiString): PAnsiChar; //kt //codex 8/30/26
+function TXWBWinsock.NetCall(hSocket: integer; imsg: AnsiString; ReplyTimeoutMS: Integer): PAnsiChar; //kt //codex 12/15/26
 var
 //  I: Integer;
   BufSend, BufRecv, BufPtr: PAnsiChar; //kt //codex 7/24/26
@@ -741,6 +789,7 @@ var
   TryNumber: Integer;
   BadXfer: Boolean;
   xString: String;
+  ReplyDeadline: UInt64; //kt //codex 12/15/26
 begin
 
   { -- clear receive buffer prior to sending rpc }
@@ -753,7 +802,9 @@ begin
      NetTimerStart := Now;
      BytesRead := recv(hSocket, BufRecv^, Buffer32k, 0);
      if BytesRead > 0 then
-       while BufRecv[BytesRead-1] <> #4 do begin
+       //kt //codex original --> while BufRecv[BytesRead-1] <> #4 do begin
+       // Only inspect the terminator after a successful read.
+       while (BytesRead > 0) and (BufRecv[BytesRead-1] <> #4) do begin //kt //codex 12/15/26
          BytesRead := recv(hSocket, BufRecv^, Buffer32k, 0);
        end;
      FreeMem(BufRecv); //kt //codex 7/24/26
@@ -777,7 +828,10 @@ begin
       BufSend := AnsiStrings.StrNew(PAnsiChar(imsg)); //kt //codex 8/30/26
     try  // BufSend
       Result := PAnsiChar(''); //kt //codex 7/24/26
-      while BadXfer and (TryNumber < 4) do
+      //kt //codex original --> while BadXfer and (TryNumber < 4) do
+      // Keep the legacy retry behavior for ordinary RPCs. A call with a
+      // reply deadline sends once because a write may have reached VistA.
+      while BadXfer and (TryNumber < 4) and ((TryNumber = 0) or (ReplyTimeoutMS = 0)) do //kt //codex 12/15/26
       begin
         NetCallPending := True;
         NetTimerStart := Now;
@@ -793,13 +847,22 @@ begin
           BytesTotal := 0;
 
           {Get Security and Application packets}
-          SecuritySegment := GetServerPacket(hSocket);
-          ApplicationSegment := GetServerPacket(hSocket);
+          //kt //codex original --> SecuritySegment := GetServerPacket(hSocket);
+          //kt //codex original --> ApplicationSegment := GetServerPacket(hSocket);
+          // The reply wait begins after send. Use one monotonic deadline
+          // for both length-prefixed headers and the reply body.
+          ReplyDeadline := 0; //kt //codex 12/15/26 -- begin mod --
+          if ReplyTimeoutMS > 0 then begin
+            ReplyDeadline := Winapi.Windows.GetTickCount64 + UInt64(ReplyTimeoutMS);
+          end;
+          SecuritySegment := GetServerPacket(hSocket, ReplyDeadline);
+          ApplicationSegment := GetServerPacket(hSocket, ReplyDeadline); //kt //codex 12/15/26 -- end mod --
           sBuf := '';
           { -- loop reading TCP buffer until server is finished sending reply }
 
           repeat
-            BytesRead := recv(hSocket, BufPtr^, BytesLeft, 0);
+            //kt //codex original --> BytesRead := recv(hSocket, BufPtr^, BytesLeft, 0);
+            BytesRead := ReceiveReply(hSocket, BufPtr^, BytesLeft, ReplyDeadline); //kt //codex 12/15/26
 
             if BytesRead > 0 then begin
               ChunkLen := BytesRead; //kt //codex 8/14/26
@@ -858,12 +921,15 @@ begin
       Result := AnsiStrings.StrNew(PAnsiChar(AnsiString(''))); //kt //codex 7/24/26
     end;
   finally
+    // Clear the blocking-hook state on exceptions as well as successful replies.
+    NetCallPending := False; //kt //codex 12/15/26
     FreeMem(BufRecv); //kt //codex 7/24/26
   end;
 end;
 
 function TXWBWinsock.tCall(hSocket: integer; api, apVer: String; Parameters: TParams;
-         var Sec , App: PAnsiChar; TimeOut: integer ): PAnsiChar; //kt //codex 7/24/26
+         //kt //codex original --> var Sec , App: PAnsiChar; TimeOut: integer ): PAnsiChar; //kt //codex 7/24/26
+         var Sec , App: PAnsiChar; TimeOut: integer; ReplyTimeoutMS: Integer): PAnsiChar; //kt //codex 7/24/26
 var
  tmp: AnsiString; //kt //codex 8/30/26
  //kt //codex original -->  ChangeCursor: Boolean;
@@ -883,7 +949,8 @@ begin
        tmp := BuildPar1(hSocket, api, apVer, Parameters);
 
 //     xFlush := True;     // Have it clear input buffers prior to call
-     Result := NetCall(hSocket, tmp);
+     //kt //codex original --> Result := NetCall(hSocket, tmp);
+     Result := NetCall(hSocket, tmp, ReplyTimeoutMS); //kt //codex 12/15/26
      AnsiStrings.StrPCopy(Sec, PAnsiChar(AnsiString(SecuritySegment))); //kt //codex 7/24/26
      AnsiStrings.StrPCopy(App, PAnsiChar(AnsiString(ApplicationSegment))); //kt //codex 7/24/26
      //kt //codex original -->      if ChangeCursor then
@@ -1421,32 +1488,69 @@ begin
      halt(1);
 end;
 
-function TXWBWinsock.GetServerPacket(hSocket: integer): string;
+//kt //codex 12/15/26 -- prior code below --
+//kt //codex original --> function TXWBWinsock.GetServerPacket(hSocket: integer): string;
+//kt //codex original --> var
+//kt //codex original -->    s,sb: PAnsiChar; //kt //codex 7/24/26
+//kt //codex original -->    buflen: integer;
+//kt //codex original --> begin
+//kt //codex original -->      s := AllocMem(1); //kt //codex 7/24/26
+//kt //codex original -->      s[0] := #0;
+//kt //codex original -->      buflen := recv(hSocket, s^, 1, 0); {get length of segment}
+//kt //codex original -->      if buflen = SOCKET_ERROR Then   // 040720 code added to check for the timing problem if initial attempt to read during connection fails
+//kt //codex original -->      begin
+//kt //codex original -->        sleep(100);
+//kt //codex original -->        buflen := recv(hSocket, s^, 1, 0);
+//kt //codex original -->      end;
+//kt //codex original -->      if buflen = SOCKET_ERROR then
+//kt //codex original -->        NetError( 'recv',0);
+//kt //codex original -->      buflen := ord(s[0]);
+//kt //codex original -->      sb := AllocMem(buflen+1); //kt //codex 7/24/26
+//kt //codex original -->      sb[0] := #0;
+//kt //codex original -->      buflen := recv(hSocket, sb^, buflen, 0); {get security segment}
+//kt //codex original -->      if buflen = SOCKET_ERROR Then
+//kt //codex original -->         NetError( 'recv',0);
+//kt //codex original -->      sb[buflen] := #0;
+//kt //codex original -->      Result := string(AnsiStrings.StrPas(sb)); //kt //codex 7/24/26
+//kt //codex original -->      FreeMem(sb); //kt //codex 7/24/26
+//kt //codex original -->      FreeMem(s); //kt //codex 7/24/26
+//kt //codex original --> end;
+function TXWBWinsock.GetServerPacket(hSocket: integer; Deadline: UInt64): string; //kt //codex 12/15/26 -- begin mod --
 var
-   s,sb: PAnsiChar; //kt //codex 7/24/26
-   buflen: integer;
+  LengthByte: AnsiChar;
+  Buffer: array[0..254] of AnsiChar;
+  BytesRead, PacketLength, Offset: Integer;
+  Packet: AnsiString;
 begin
-     s := AllocMem(1); //kt //codex 7/24/26
-     s[0] := #0;
-     buflen := recv(hSocket, s^, 1, 0); {get length of segment}
-     if buflen = SOCKET_ERROR Then   // 040720 code added to check for the timing problem if initial attempt to read during connection fails
-     begin
-       sleep(100);
-       buflen := recv(hSocket, s^, 1, 0);
-     end;
-     if buflen = SOCKET_ERROR then
-       NetError( 'recv',0);
-     buflen := ord(s[0]);
-     sb := AllocMem(buflen+1); //kt //codex 7/24/26
-     sb[0] := #0;
-     buflen := recv(hSocket, sb^, buflen, 0); {get security segment}
-     if buflen = SOCKET_ERROR Then
-        NetError( 'recv',0);
-     sb[buflen] := #0;
-     Result := string(AnsiStrings.StrPas(sb)); //kt //codex 7/24/26
-     FreeMem(sb); //kt //codex 7/24/26
-     FreeMem(s); //kt //codex 7/24/26
-end;
+  BytesRead := ReceiveReply(hSocket, LengthByte, 1, Deadline);
+  if (BytesRead = SOCKET_ERROR) and (Deadline = 0) then begin
+    // Retain the legacy retry while connecting.
+    Sleep(100);
+    BytesRead := recv(hSocket, LengthByte, 1, 0);
+  end;
+  if BytesRead = SOCKET_ERROR then begin
+    NetError('recv', 0);
+  end;
+  if BytesRead = 0 then begin
+    NetError('connection lost', 0);
+  end;
+  // TCP recv can return fewer bytes than requested. Read the full
+  // length-prefixed header before reading the next part of the reply.
+  PacketLength := Ord(LengthByte);
+  Offset := 0;
+  while Offset < PacketLength do begin
+    BytesRead := ReceiveReply(hSocket, Buffer[Offset], PacketLength - Offset, Deadline);
+    if BytesRead = SOCKET_ERROR then begin
+      NetError('recv', 0);
+    end;
+    if BytesRead = 0 then begin
+      NetError('connection lost', 0);
+    end;
+    Inc(Offset, BytesRead);
+  end;
+  SetString(Packet, PAnsiChar(@Buffer[0]), PacketLength);
+  Result := string(Packet);
+end; //kt //codex 12/15/26 -- end mod --
 
 constructor TXWBWinsock.Create;
 begin
@@ -1482,9 +1586,15 @@ begin
         end;
         if r = 0 then
           r := WSAGetLastError;
-        if (r = WSAEINTR) or (r = WSAETIMEDOUT) then xFlush := True;
+        //kt //codex original --> if (r = WSAEINTR) or (r = WSAETIMEDOUT) then xFlush := True;
         if WSAIsBlocking = True then WSACancelBlockingCall;  // JLI 021210
   end;
+  // Explicit timeouts and Winsock errors both request the existing input
+  // flush before the next RPC. The connection stays open on a reply timeout.
+  // A reply that arrives after the flush can still interfere with the next call.
+  if (r = WSAEINTR) or (r = WSAETIMEDOUT) then begin //kt //codex 12/15/26 -- begin mod --
+    xFlush := True;
+  end; //kt //codex 12/15/26 -- end mod --
   Case r of
         WSAEINTR           : x := 'WSAEINTR';
         WSAEBADF           : x := 'WSAEINTR';

@@ -96,6 +96,7 @@ type   //note: See also similar entry in fTMGDiagnoses and fTMGEncounterICDPicke
     procedure ChangeTMGDiagnosisCodes(Index1, Index2 : integer; NewItem : TDataStr);
     procedure ListTMGDiagnosisCodes(Dest: TStrings; IntEntryType: Integer);
     procedure UpdateStatusForRightSide;
+    function CanAddDiagnosisToSection: Boolean; //kt //codex 12/15/26
     procedure UpdateStatusForLeftSide;
     procedure SetSearchMode(Mode : boolean);
     procedure ConfigureForSearchMode(SearchMode : boolean);
@@ -292,10 +293,53 @@ begin
   Self.Invalidate;                  //Force a repaint
 end;
 
-procedure TfrmTopicICDLinker.btnAddDxClick(Sender: TObject);
+function TfrmTopicICDLinker.CanAddDiagnosisToSection: Boolean;
+//kt //codex added entire function 12/15/26
 begin
-  MessageDlg('To Do: ADD DIAGNOSIS', mtInformation, [mbOK], 0);
+  Result := False;
+  if (lbSection.ItemIndex < 0) or (lbSectionItemType <> EncounterICDs) then begin
+    Exit;
+  end;
+  // The aggregate and suspect-condition rows have no encounter section IEN.
+  Result := StrToIntDef(Piece(lbSection.Items[lbSection.ItemIndex], U, 4), 0) > 0;
 end;
+
+procedure TfrmTopicICDLinker.btnAddDxClick(Sender: TObject);
+var //kt //codex 12/15/26 -- begin mod --
+  Code, SectionName, DiagnosisName: string;
+  DxEntry: TDataStr;
+begin
+  //kt //codex original --> MessageDlg('To Do: ADD DIAGNOSIS', mtInformation, [mbOK], 0);
+  if not Assigned(SenderFrmDiagnoses) or not CanAddDiagnosisToSection then begin
+    Exit;
+  end;
+  SectionName := SelectedSectionName;
+  LexiconLookup(Code, LX_ICD, 0, False);
+  if Code = '' then begin
+    Exit;
+  end;
+
+  DxEntry := TDataStr.Create(ENCOUNTER_ICD_FORMAT);
+  try
+    DiagnosisName := Piece(Code, U, 2);
+    DxEntry.DataStr := '0^ENTRY^' + Piece(Code, U, 1) + U +
+      DiagnosisName + U + DiagnosisName + U + Piece(Code, U, 4);
+    if not AddEncounterDx(DxEntry, TMGInfoPriorICDs, TMGInfoEncounterICDs, SectionName) then begin
+      Exit;
+    end;
+  finally
+    DxEntry.Free;
+  end;
+
+  if SenderFrmDiagnoses.RefreshEncounterDiagnosisCodes(SectionName) then begin
+    ResultDataStr.DataStr := '';
+    EntryDataStr.DataStr := '';
+    lbSectionClick(lbSection);
+  end else begin
+    MessageDlg('The diagnosis was added. Reopen the Encounter form to refresh the diagnosis lists.',
+      mtInformation, [mbOK], 0);
+  end;
+end; //kt //codex 12/15/26 -- end mod --
 
 procedure TfrmTopicICDLinker.btnAddSectionClick(Sender: TObject);
 begin
@@ -590,6 +634,8 @@ end;
 
 procedure TfrmTopicICDLinker.Initialize(Sender : TObject; ATopicName : string; ATMGInfoPriorICDs, ATMGInfoEncounterICDs : TStringList);
 
+//kt //codex 12/15/26 -- prior code below --
+{
   function CompareStrings(List:TStringList; Index1,Index2:integer):integer;
   var
      piece1,piece2:string;
@@ -604,6 +650,7 @@ procedure TfrmTopicICDLinker.Initialize(Sender : TObject; ATopicName : string; A
   begin
      StringList.CustomSort(@CompareStrings);
   end;
+}
 
 begin
   if Sender is TfrmTMGDiagnoses then begin
@@ -613,14 +660,20 @@ begin
   end;
   TMGInfoPriorICDs := ATMGInfoPriorICDs;           //local copy of pointer to object owned elsewhere.
   TMGInfoEncounterICDs := ATMGInfoEncounterICDs;   //local copy of pointer to object owned elsewhere.
-  SortStringList(TMGInfoEncounterICDs);
+  //kt //codex original --> SortStringList(TMGInfoEncounterICDs);
   FTopicName := ATopicName;
   lblTopic.Caption := ATopicName;
   SetupSectionItems(false);
 end;
 
+function CompareEncounterSectionNames(List: TStringList; Index1, Index2: Integer): Integer;
+//kt //codex added entire function 12/15/26
+begin
+  Result := CompareStr(Piece(List[Index1], U, 3), Piece(List[Index2], U, 3));
+end;
+
 procedure TfrmTopicICDLinker.SetupSectionItems(RefreshMode : boolean);
-var TempSL, SL : TStringList;
+var TempSL, SL, EncounterSections : TStringList; //kt //codex 12/15/26
     TempS : string;
     i : integer;
     Entry : TDataStr;
@@ -642,6 +695,8 @@ begin
     end;
     TempSL.Insert(0,IntToStr(-ord(PriorICDs))+'^Prior ICD''s^Prior ICD''s');
     TempSL.Add(IntToStr(-ord(StaffCode))+'^Staff To Code^Staff To Code');
+    //kt //codex 12/15/26 -- prior code below --
+    {
     //Add encounter form ICD's
     for i := 0 to TMGInfoEncounterICDs.Count - 1 do begin
       Entry.DataStr := TMGInfoEncounterICDs.Strings[i];  //'Code^Type^SectionName^IEN'   e.g.: 5^HEADER^<Section Name>^<IEN>
@@ -649,6 +704,22 @@ begin
       TempS := IntToStr(-ord(EncounterICDs)) + '^' + IntToStr(i) + '^' + ENCOUNTER_STR +  Entry.Value['SectionName'] + '^' + Entry.Value['IEN'];
       TempSL.AddObject(TempS, SL );
     end;
+    }
+    EncounterSections := TStringList.Create; //kt //codex 12/15/26 -- begin mod --
+    try
+      // Both forms use indexes into the shared list. Sort the display rows only.
+      for i := 0 to TMGInfoEncounterICDs.Count - 1 do begin
+        Entry.DataStr := TMGInfoEncounterICDs.Strings[i];
+        SL := TStringList(TMGInfoEncounterICDs.Objects[i]);
+        TempS := IntToStr(-ord(EncounterICDs)) + '^' + IntToStr(i) + '^' +
+          ENCOUNTER_STR + Entry.Value['SectionName'] + '^' + Entry.Value['IEN'];
+        EncounterSections.AddObject(TempS, SL);
+      end;
+      EncounterSections.CustomSort(CompareEncounterSectionNames);
+      TempSL.AddStrings(EncounterSections);
+    finally
+      EncounterSections.Free;
+    end; //kt //codex 12/15/26 -- end mod --
     lbSection.Items.Assign(TempSL);
     lbSection.ItemIndex := 0;
     lbSectionClick(lbSection);
@@ -750,7 +821,8 @@ begin
   btnOK.Enabled      := HaveICD;
   btnEditDx.Visible  := HaveICD and (SelectedSectionType = EncounterICDs);
   btnDelDx.Visible   := HaveICD and (SelectedSectionType = EncounterICDs);
-  btnAddDx.Visible   := (SelectedSectionType = EncounterICDs)
+  //kt //codex original --> btnAddDx.Visible   := (SelectedSectionType = EncounterICDs)
+  btnAddDx.Visible := Assigned(SenderFrmDiagnoses) and CanAddDiagnosisToSection; //kt //codex 12/15/26
 end;
 
 initialization

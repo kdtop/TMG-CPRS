@@ -351,7 +351,8 @@ implementation
 
 uses
   fFrame, fNotes, fSingleNote, fEncnt, uConst, uCore, uHTMLTools, uPCE,
-  uTMGOptions, fTopicTablePicker, fTopicTableEdit, fTopicSyncReview, uHTMLNoteAnalysis, System.JSON, ORSystem;
+  uTMGOptions, fTopicTablePicker, fTopicTableEdit, fTopicSyncReview, uHTMLNoteAnalysis, System.JSON, ORSystem,
+  System.RegularExpressions;
 
 const
   TOPICS_PANE_ANIMATION_STEPS = 3;
@@ -631,6 +632,78 @@ begin
   Result := Result + Suffix;
 end;
 
+function TopicNarrativeForNote(const HTML: string): string;
+const
+  TagPattern = '<(/?)([A-Za-z][A-Za-z0-9]*)\b((?:[^<>"'']++|"[^"]*"|''[^'']*'')*)>';
+  WhiteSpacePattern = '^(?:[\s\xA0]|&nbsp;|&#160;|&#xA0;)*$';
+var
+  Output: TStringBuilder;
+  Tag: TMatch;
+  TagName: string;
+  Position, PendingBreaks: Integer;
+  HasText, PendingBlockBreak: Boolean;
+
+  procedure FlushBreaks;
+  begin
+    if HasText then begin
+      if PendingBlockBreak and (PendingBreaks = 0) then begin
+        Inc(PendingBreaks);
+      end;
+      while PendingBreaks > 0 do begin
+        Output.Append('<BR>');
+        Dec(PendingBreaks);
+      end;
+    end;
+    HasText := True;
+    PendingBreaks := 0;
+    PendingBlockBreak := False;
+  end;
+
+  procedure AppendText(const Text: string);
+  begin
+    if not TRegEx.IsMatch(Text, WhiteSpacePattern, [roIgnoreCase]) then begin
+      FlushBreaks;
+    end;
+    Output.Append(Text);
+  end;
+
+begin
+  Output := TStringBuilder.Create;
+  try
+    Position := 1;
+    PendingBreaks := 0;
+    HasText := False;
+    PendingBlockBreak := False;
+    Tag := TRegEx.Match(HTML, TagPattern);
+    while Tag.Success do begin
+      AppendText(Copy(HTML, Position, Tag.Index - Position));
+      Position := Tag.Index + Tag.Length;
+      TagName := UpperCase(Tag.Groups[2].Value);
+      if TagName = 'BR' then begin
+        Inc(PendingBreaks);
+      end else if (TagName = 'P') or (TagName = 'DIV') then begin
+        // Keep internal paragraph breaks without introducing a block at either join.
+        PendingBlockBreak := True;
+        if Tag.Groups[1].Value = '/' then begin
+          Output.Append('</SPAN>');
+        end else begin
+          Output.Append('<SPAN' + Tag.Groups[3].Value + '>');
+        end;
+      end else begin
+        if (TagName = 'IMG') or (TagName = 'HR') then begin
+          FlushBreaks;
+        end;
+        Output.Append(Tag.Value);
+      end;
+      Tag := Tag.NextMatch;
+    end;
+    AppendText(Copy(HTML, Position, MaxInt));
+    Result := PrepareHTMLForInlineJoin(Output.ToString);
+  finally
+    Output.Free;
+  end;
+end;
+
 function TopicTableRowIsBlank(const Line: string): Boolean;
 begin
   if Trim(Line) = '' then begin
@@ -670,12 +743,30 @@ begin
   end;
 end;
 
+procedure GetTopicTableBodyBounds(const Lines: TStrings; out FirstLine, LastLine: Integer);
+const
+  HeaderSpace = '(?:\s|\xA0|&nbsp;|&#160;|&#xA0;)*';
+  HeaderPattern = '^' + HeaderSpace + '-{2,}' + HeaderSpace + '\[[^\]\r\n]+\]' +
+    HeaderSpace + '-{5,}' + HeaderSpace + '$';
+begin
+  GetTopicTableContentBounds(Lines, FirstLine, LastLine);
+  // Some VistA table generators return their printed header as the first row.
+  // The note builder writes the header from the linked table definition.
+  while FirstLine <= LastLine do begin
+    if not TopicTableRowIsBlank(Lines[FirstLine]) and
+       not TRegEx.IsMatch(StripHTMLTags(Lines[FirstLine]), HeaderPattern, [roIgnoreCase]) then begin
+      Break;
+    end;
+    Inc(FirstLine);
+  end;
+end;
+
 function TopicTableValidationError(TopicTable: TTopicDataTable): string;
 var
   FirstLine, LastLine, Index: Integer;
 begin
   Result := '';
-  GetTopicTableContentBounds(TopicTable.Lines, FirstLine, LastLine);
+  GetTopicTableBodyBounds(TopicTable.Lines, FirstLine, LastLine);
   for Index := FirstLine to LastLine do begin
     if TopicTableRowIsBlank(TopicTable.Lines[Index]) then begin
       Result := Format('Table "%s" contains a blank line at line %d. ' +
@@ -693,7 +784,7 @@ var
 begin
   Modified := False;
   Result := '-- [' + HTMLEncode(TopicTable.TableName, Modified) + '] ---------';
-  GetTopicTableContentBounds(TopicTable.Lines, FirstLine, LastLine);
+  GetTopicTableBodyBounds(TopicTable.Lines, FirstLine, LastLine);
   for Index := FirstLine to LastLine do begin
     Result := Result + '<BR>' + StringReplace(TopicTable.Lines[Index], ' ', '&nbsp;', [rfReplaceAll]);
   end;
@@ -892,7 +983,6 @@ begin
           ErrorText := 'The curated edit for "' + TopicName + '" is no longer available.';
           Exit;
         end;
-        HasCuratedHistory := True;
       end else begin
         CuratedData.Clear;
         Status := GetCuratedTopic(CuratedData, PropertyID);
@@ -909,9 +999,9 @@ begin
             HasCuratedHistory := True;
           end;
         end;
-        Content := RemoveCuratedNoteTables(Content);
-        HasCuratedHistory := Trim(Content) <> '';
       end;
+      Content := RemoveCuratedNoteTables(Content);
+      HasCuratedHistory := Trim(Content) <> '';
       if HasCuratedHistory then begin
         MergedEntries := '';
         HasFollowingText := False;
@@ -927,7 +1017,7 @@ begin
           end;
         end;
         if HasFollowingText then begin
-          Content := PrepareHTMLForInlineJoin(Content);
+          Content := TopicNarrativeForNote(Content);
         end;
         Content := '<I>' + Content + '</I>';
         if MergedEntries <> '' then begin
@@ -952,7 +1042,7 @@ begin
           end;
         end;
         Content := Content + '<span style="font-style:normal">' + EntryDateText + ': ' +
-          EntryList[EntryIndex].HTMLText + '</span>';
+          TopicNarrativeForNote(EntryList[EntryIndex].HTMLText) + '</span>';
       end;
       if not LinkedTableHTML(PropertyID, TopicName, LinkedHTML) then begin
         Exit;
@@ -1311,7 +1401,7 @@ begin
       Patch.PropertyID := SelectedCuratedIDs[Index];
       Patch.TopicName := CuratedTopicData.TopicName;
       Patch.ReplaceNarrative := True;
-      Patch.HTML := '&nbsp;<I>' + CuratedHTML + '</I>';
+      Patch.HTML := '&nbsp;<I>' + TopicNarrativeForNote(CuratedHTML) + '</I>';
       if FCuratedMergedEntries.TryGetValue(Patient.DFN + '^' + Patch.PropertyID, MergedEntries) then begin
         Patch.HTML := PrepareHTMLForInlineJoin(Patch.HTML) + MergedEntries;
       end;
@@ -1413,7 +1503,7 @@ begin
         Patch.InsertedDates.Add(EntryDateText);
       end;
       Patch.HTML := Patch.HTML + '<span style="font-style:normal">' + EntryPrefix +
-        EntryList[EntryIndex].HTMLText + '</span>';
+        TopicNarrativeForNote(EntryList[EntryIndex].HTMLText) + '</span>';
       if Patch.ReplaceNarrative then begin
         Patch.HasAppendedEntry := True;
       end else begin
@@ -1613,7 +1703,7 @@ begin
     DateText := Entry.EntryFMDate;
   end;
   MergedEntries := PrepareHTMLForInlineJoin(MergedEntries) + '&nbsp;<span style="font-style:normal">' +
-    DateText + ': ' + Entry.HTMLText + '</span>';
+    DateText + ': ' + TopicNarrativeForNote(Entry.HTMLText) + '</span>';
   FCuratedMergedEntries.AddOrSetValue(CacheKey, MergedEntries);
 end;
 

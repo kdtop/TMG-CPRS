@@ -105,6 +105,7 @@ type
   TSetFontMode = (sfAll,sfSize,sfColor,sfName,sfStyle,sfCharset);
   TLocalTimerAction = (ltFreeCtrl, ltSetFocus);  //kt 10/2014
   CmdID = TOleEnum;
+  THTMLClipboardCommand = (hcCopy, hcPaste);  //kt //codex 12/13/26
 
   THTMLSearchFlags = set of (    //from IHTMLTxtRange.findText flags, not all included here.
     hsPartial,              //Match partial words
@@ -268,6 +269,8 @@ type
     procedure ToggleSuperscript;
     procedure Indent;
     procedure Outdent;
+    function ClipboardCommandEnabled(Command: THTMLClipboardCommand): Boolean;  //kt //codex 12/13/26
+    procedure CopyToClipboard;  //kt //codex 12/13/26
     procedure Paste;
     procedure PasteEvent(Sender : TObject; var AllowPaste : boolean);
     procedure AlignLeft;
@@ -305,6 +308,8 @@ type
     procedure InsertHTMLAtCaret(HTMLText : string);             //kt 4/21/10 //kt //codex 8/30/26
     procedure InsertTextAtCaret(Text : string); //Note: Text is NOT HTMLtext //kt //codex 8/30/26
     function GetCaretLocation() : TPoint;
+    function TryGetTextRangeScreenBounds(const TextRange: IHTMLTxtRange; out Bounds: TRect): Boolean; //kt //codex 12/15/26
+    procedure ReplaceTextRange(const TextRange: IHTMLTxtRange; const ExpectedText, NewText: string); //kt //codex 12/15/26
     function GetScrollLocation: integer;
     property  HTMLText:string read GetHTMLText write SetHTMLText;
     property  Text:string read GetText write SetText;
@@ -1088,9 +1093,50 @@ begin
   SetAsModified;   //kt 9/4/15
 end;
 
-procedure THtmlObj.Paste;
+function THtmlObj.ClipboardCommandEnabled(Command: THTMLClipboardCommand): Boolean;
+//kt //codex added entire function 12/13/26
+const
+  CommandIDs: array[THTMLClipboardCommand] of DWORD = (IDM_COPY, IDM_PASTE);
+var
+  Target: IOleCommandTarget;
+  Status: TOleCmd;
 begin
-   Showmessage('test');
+  Result := False;
+  if (Command = hcPaste) and not Editable then begin
+    Exit;
+  end;
+  if not Supports(Document, IOleCommandTarget, Target) then begin
+    Exit;
+  end;
+  Status.cmdID := CommandIDs[Command];
+  Status.cmdf := 0;
+  Result := (Target.QueryStatus(@CGID_MSHTML, 1, @Status, nil) = S_OK) and
+            ((Status.cmdf and OLECMDF_ENABLED) <> 0);
+end;
+
+procedure THtmlObj.CopyToClipboard;
+//kt //codex added entire procedure 12/13/26
+begin
+  if ClipboardCommandEnabled(hcCopy) then begin
+    DoCommand(IDM_COPY);
+  end;
+end;
+
+procedure THtmlObj.Paste;
+var  //kt //codex 12/13/26
+  AllowPaste: Boolean;  //kt //codex 12/13/26
+begin
+  //kt //codex original --> Showmessage('test');
+  if not ClipboardCommandEnabled(hcPaste) then begin  //kt //codex 12/13/26
+    Exit;  //kt //codex 12/13/26
+  end;  //kt //codex 12/13/26
+  AllowPaste := True;  //kt //codex 12/13/26
+  if Assigned(FOnPasteEvent) then begin  //kt //codex 12/13/26
+    FOnPasteEvent(Self, AllowPaste);  //kt //codex 12/13/26
+  end;  //kt //codex 12/13/26
+  if AllowPaste and (DoCommand(IDM_PASTE) = S_OK) then begin  //kt //codex 12/13/26
+    SetAsModified;  //kt //codex 12/13/26
+  end;  //kt //codex 12/13/26
 end;
 
 procedure THtmlObj.PasteEvent(Sender : TObject; var AllowPaste : boolean);
@@ -1787,6 +1833,55 @@ begin
   //kt //codex original --> FCaret.InsertText(P^, Length(WText))
 end;
 
+function THtmlObj.TryGetTextRangeScreenBounds(const TextRange: IHTMLTxtRange;
+  out Bounds: TRect): Boolean;
+//kt //codex added entire function 12/15/26
+var
+  //kt //codex original --> BrowserWindow: HWND;
+  BrowserWindow: Windows.HWND; //kt //codex 12/15/26
+  AnchorRange: IHTMLTxtRange;
+  Metrics: IHTMLTextRangeMetrics2;
+  ClientBounds: IHTMLRect;
+  Origin: TPoint;
+begin
+  Result := False;
+  BrowserWindow := GetMSHTMLwinHandle;
+  if (BrowserWindow = 0) or not Assigned(TextRange) then begin
+    Exit;
+  end;
+
+  // The first character anchors the edit even when the prefix wraps.
+  AnchorRange := TextRange.Duplicate;
+  AnchorRange.Collapse(True);
+  if (AnchorRange.MoveEnd('character', 1) <> 1) or
+     not Supports(AnchorRange, IHTMLTextRangeMetrics2, Metrics) then begin
+    Exit;
+  end;
+  ClientBounds := Metrics.getBoundingClientRect;
+  if not Assigned(ClientBounds) or (ClientBounds.bottom <= ClientBounds.top) then begin
+    Exit;
+  end;
+  Origin := Point(0, 0);
+  if not Windows.ClientToScreen(BrowserWindow, Origin) then begin
+    Exit;
+  end;
+  Bounds := Rect(Origin.X + ClientBounds.left, Origin.Y + ClientBounds.top,
+    Origin.X + ClientBounds.right, Origin.Y + ClientBounds.bottom);
+  Result := True;
+end;
+
+procedure THtmlObj.ReplaceTextRange(const TextRange: IHTMLTxtRange;
+  const ExpectedText, NewText: string);
+//kt //codex added entire procedure 12/15/26
+begin
+  if Assigned(TextRange) and (TextRange.Text = ExpectedText) then begin
+    TextRange.Text := WideString(NewText);
+    TextRange.Collapse(False);
+    TextRange.Select;
+    SetAsModified;
+  end;
+end;
+
 function THtmlObj.GetCaretLocation() : TPoint;
 //added 6/3/19
 begin
@@ -2148,7 +2243,11 @@ begin
                        CtrlToBeProcessed := false;
                        exit; //Ctrl-right click is ignored
                      end;
-                     if assigned(PopupMenu) then PopupMenu.Popup(Mouse.CursorPos.X,Mouse.CursorPos.Y);
+                     //kt //codex original --> if assigned(PopupMenu) then PopupMenu.Popup(Mouse.CursorPos.X,Mouse.CursorPos.Y);
+                     if Assigned(PopupMenu) then begin  //kt //codex 12/13/26
+                       PopupMenu.PopupComponent := Self;  //kt //codex 12/13/26
+                       PopupMenu.Popup(Mouse.CursorPos.X, Mouse.CursorPos.Y);  //kt //codex 12/13/26
+                     end;  //kt //codex 12/13/26
                      Msg.Result := 1; //Handled
                      exit;
                    end;

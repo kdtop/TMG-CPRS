@@ -124,6 +124,8 @@ type
     popNoteMemoCut: TMenuItem;
     popNoteMemoCopy: TMenuItem;
     popNoteMemoPaste: TMenuItem;
+    popNoteTablesToHTML: TMenuItem; //kt //codex 12/14/26
+    popNoteTablesToText: TMenuItem; //kt //codex 12/14/26
     Z10: TMenuItem;
     popNoteMemoSignList: TMenuItem;
     popNoteMemoDelete: TMenuItem;
@@ -388,6 +390,7 @@ type
     procedure popNoteMemoCopyClick(Sender: TObject);
     procedure popNoteMemoPasteClick(Sender: TObject);
     procedure popNoteMemoPopup(Sender: TObject);
+    procedure popNoteConvertTablesClick(Sender: TObject); //kt //codex 12/14/26
     procedure pnlWriteResize(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure mnuViewDetailClick(Sender: TObject);
@@ -624,6 +627,8 @@ type
     procedure RunMacro(Sender:TObject);                                                 //kt 3/16
     procedure HandleLooseDocument(LooseDocHandler:THandleLooseDoc);                     //kt 1/21
     procedure WebBrowserBeforeNavigate2(ASender: TObject; const pDisp: IDispatch; const URL, Flags, TargetFrameName, PostData, Headers: OleVariant; var Cancel: WordBool);  //TMG  4/12/22
+    function FindEditableNoteTable(const HeadingID: string; out Heading: IHTMLElement): IHTMLElement; //kt //codex 12/14/26
+    procedure HandleNoteTableAction(const HeadingID: string; DeleteTable: Boolean); //kt //codex 12/14/26
     procedure HtmlEditorClick(Sender: TObject);                                         //kt 5/22
     procedure HandleMDMClosure(Sender: TObject);                                        //kt 1/21
     procedure DoDeleteDocument(DataString : string; ItemIndex : integer; NoPrompt : boolean = false);  //kt 5/15
@@ -758,7 +763,8 @@ uses fFrame, fVisit, fEncnt, rCore, uCore, fNoteBA, fNoteBD, fSignItem, fEncount
      MDMHelper,       //kt 12/21/20
      fMultiTIUSign,    //6/5/26
 //kt //codex original -->      VAUtils;
-     VAUtils, uHTMLNoteAnalysis, System.JSON, uTMGMsg; //kt //codex 11/30/26
+     //kt //codex original --> VAUtils, uHTMLNoteAnalysis, System.JSON, uTMGMsg; //kt //codex 11/30/26
+     VAUtils, uHTMLNoteAnalysis, System.JSON, uTMGMsg, fTopicTableEdit; //kt //codex 12/14/26
 
 const
 
@@ -3163,6 +3169,7 @@ begin
   TWinControl(HtmlViewer).Parent:=pnlHTMLViewer;
   TWinControl(HtmlViewer).Align:=alClient;
   HtmlViewer.OnBeforeNavigate2 := WebBrowserBeforeNavigate2;
+  HtmlEditor.OnBeforeNavigate2 := WebBrowserBeforeNavigate2; //kt //codex 12/14/26
   HtmlEditor.PrevControl := cmdPCE;
   HtmlEditor.NextControl := cmdChange;
   //Note: A 'loaded' function will initialize the THtmlObj's, but it can't be
@@ -3253,8 +3260,27 @@ procedure TfrmNotes.WebBrowserBeforeNavigate2(ASender: TObject; const pDisp: IDi
 var MsgType:string;
     MsgVerb:TNoteVerbs;
     ItemIEN:string;
+    ActionURL, ActionPrefix: string; //kt //codex 12/14/26
+    DeleteTable: Boolean; //kt //codex 12/14/26
 
 begin
+  ActionURL := StringReplace(string(URL), '%5E', '^', [rfReplaceAll, rfIgnoreCase]); //kt //codex 12/14/26 -- begin mod --
+  DeleteTable := StartsText(NoteTableDeleteURL, ActionURL);
+  if DeleteTable or StartsText(NoteTableEditURL, ActionURL) then begin
+    Cancel := True;
+    if ASender = HtmlEditor then begin
+      if DeleteTable then begin
+        ActionPrefix := NoteTableDeleteURL;
+      end else begin
+        ActionPrefix := NoteTableEditURL;
+      end;
+      HandleNoteTableAction(Copy(ActionURL, Length(ActionPrefix) + 1, MaxInt), DeleteTable);
+    end;
+    Exit;
+  end;
+  if ASender <> HtmlViewer then begin
+    Exit;
+  end; //kt //codex 12/14/26 -- end mod --
   MsgType := piece(piece(URL,'^',1),':',2);  //trim out the about: and the command
   MsgVerb := nvNone;
   if MsgType='NoteSelect' then MsgVerb := nvNoteSelect;   //<--this needs to be changed to convert the string to a type or nvNone
@@ -3263,6 +3289,136 @@ begin
       ItemIEN := piece(URL,'^',2);
       Cancel := True;
       ViewNotes(ItemIEN);
+    end;
+  end;
+end;
+
+function TfrmNotes.FindEditableNoteTable(const HeadingID: string; out Heading: IHTMLElement): IHTMLElement;
+//kt //codex added entire function 12/14/26
+var
+  Matches: TInterfaceList;
+  Header: IHTMLElement;
+begin
+  Result := nil;
+  Heading := nil;
+  if not EditingNoteActive or not InEditMode or (FHTMLEditMode <> emHTML) or
+     not Assigned(HtmlEditor) or not HtmlEditor.Editable or not Assigned(HtmlEditor.DOC) or
+     not Assigned(HtmlEditor.DOC.body) then begin
+    Exit;
+  end;
+  Matches := TInterfaceList.Create;
+  try
+    HtmlEditor.GetElementsArrayById(HeadingID, Matches);
+    if Matches.Count <> 1 then begin
+      Exit;
+    end;
+    Heading := IHTMLElement(Matches[0]);
+    Header := Heading.parentElement;
+    if not SameText(Heading.tagName, 'STRONG') or not Assigned(Header) then begin
+      Exit;
+    end;
+    Result := Header.parentElement;
+    if Assigned(Result) and not SameText(HTMLElement_GetClassName(Result), NoteTableClass) then begin
+      Result := nil;
+    end;
+  finally
+    Matches.Free;
+  end;
+end;
+
+procedure TfrmNotes.HandleNoteTableAction(const HeadingID: string; DeleteTable: Boolean);
+//kt //codex added entire procedure 12/14/26
+var
+  Table, Heading, Row: IHTMLElement;
+  TableNode: IHTMLDOMNode;
+  Rows: IHTMLElementCollection;
+  Editor: TfrmTopicTableEdit;
+  OriginalLines, OriginalRows, EditedLines: TStringList;
+  UpdatedMarkup: TStringBuilder;
+  NoteIEN: Int64;
+  Index, OriginalIndex, ScrollPosition: Integer;
+  Name, RowText: string;
+  Modified: Boolean;
+begin
+  try
+    Table := FindEditableNoteTable(HeadingID, Heading);
+    if not Assigned(Table) then begin
+      Exit;
+    end;
+    NoteIEN := ActiveEditIEN;
+    Name := Heading.innerText;
+    if DeleteTable then begin
+      if MessageDlg('Delete "' + Name + '" from this note?', mtConfirmation, [mbYes, mbNo], 0) <> mrYes then begin
+        Exit;
+      end;
+      Table := FindEditableNoteTable(HeadingID, Heading);
+      if (ActiveEditIEN <> NoteIEN) or not Supports(Table, IHTMLDOMNode, TableNode) or
+         not Assigned(TableNode.parentNode) then begin
+        Exit;
+      end;
+      ScrollPosition := HtmlEditor.GetScrollLocation;
+      TableNode.parentNode.removeChild(TableNode);
+    end else begin
+      OriginalLines := TStringList.Create;
+      OriginalRows := TStringList.Create;
+      EditedLines := TStringList.Create;
+      UpdatedMarkup := TStringBuilder.Create;
+      try
+        OriginalLines.CaseSensitive := True;
+        Rows := (Table as IHTMLElement2).getElementsByTagName('CODE');
+        for Index := 0 to Rows.length - 1 do begin
+          Row := Rows.item(Index, EmptyParam) as IHTMLElement;
+          RowText := Row.innerText;
+          if RowText = #160 then begin
+            RowText := '';
+          end;
+          OriginalLines.Add(HTMLEncode(RowText, Modified));
+          OriginalRows.Add(Row.outerHTML);
+        end;
+        Editor := TfrmTopicTableEdit.Create(Self, Name, OriginalLines);
+        try
+          if Editor.ShowModal <> mrOk then begin
+            Exit;
+          end;
+          Editor.CopyEditedLines(EditedLines);
+        finally
+          Editor.Free;
+        end;
+        if EditedLines.Text = OriginalLines.Text then begin
+          Exit;
+        end;
+        Table := FindEditableNoteTable(HeadingID, Heading);
+        if (ActiveEditIEN <> NoteIEN) or not Assigned(Table) then begin
+          Exit;
+        end;
+        UpdatedMarkup.Append(string(Heading.parentElement.outerHTML));
+        for Index := 0 to EditedLines.Count - 1 do begin
+          if (Index < OriginalLines.Count) and (EditedLines[Index] = OriginalLines[Index]) then begin
+            OriginalIndex := Index;
+          end else begin
+            OriginalIndex := OriginalLines.IndexOf(EditedLines[Index]);
+          end;
+          if OriginalIndex >= 0 then begin
+            UpdatedMarkup.Append(OriginalRows[OriginalIndex]);
+          end else begin
+            UpdatedMarkup.Append(NoteTableRowMarkup(EditedLines[Index]));
+          end;
+        end;
+        ScrollPosition := HtmlEditor.GetScrollLocation;
+        Table.innerHTML := UpdatedMarkup.ToString;
+      finally
+        UpdatedMarkup.Free;
+        EditedLines.Free;
+        OriginalRows.Free;
+        OriginalLines.Free;
+      end;
+    end;
+    HtmlEditor.KeyStruck := True;
+    FChanged := True;
+    HtmlEditor.ScrollDoc(ScrollPosition);
+  except
+    on E: Exception do begin
+      MessageDlg('Unable to update the table.' + sLineBreak + E.Message, mtError, [mbOK], 0);
     end;
   end;
 end;
@@ -4940,26 +5096,85 @@ begin
   end;
 end;
 
+procedure TfrmNotes.popNoteConvertTablesClick(Sender: TObject);
+//kt //codex added entire procedure 12/14/26
+var
+  Body: IHTMLElement;
+  OriginalHTML, UpdatedHTML: string;
+  Converted, ScrollPosition: Integer;
+  Skipped: TStringList;
+begin
+  inherited;
+  if not EditingNoteActive or not InEditMode or (FHTMLEditMode <> emHTML) or
+     not Assigned(HtmlEditor) or not HtmlEditor.Editable or not Assigned(HtmlEditor.DOC) then begin
+    Exit;
+  end;
+  Body := HtmlEditor.DOC.body;
+  if not Assigned(Body) then begin
+    Exit;
+  end;
+  Skipped := TStringList.Create;
+  try
+    try
+      OriginalHTML := Body.innerHTML;
+      if Sender = popNoteTablesToHTML then begin
+        UpdatedHTML := FormatNoteTables(OriginalHTML, Converted, Skipped);
+      end else begin
+        UpdatedHTML := RestoreNoteTextTables(OriginalHTML, Converted);
+      end;
+      if Converted > 0 then begin
+        ScrollPosition := HtmlEditor.GetScrollLocation;
+        Body.innerHTML := UpdatedHTML;
+        HtmlEditor.KeyStruck := True;
+        FChanged := True;
+        GLOBAL_HTMLTemplateDialogsMgr.SyncFromHTMLDocument(HtmlEditor);
+        HtmlEditor.ScrollDoc(ScrollPosition);
+      end else if Skipped.Count = 0 then begin
+        MessageDlg('No tables found to convert in this direction.', mtInformation, [mbOK], 0);
+      end;
+      if Skipped.Count > 0 then begin
+        MessageDlg(Format('Converted %d table(s). These tables are still in text form.', [Converted]) +
+          sLineBreak + sLineBreak + TrimRight(Skipped.Text), mtInformation, [mbOK], 0);
+      end;
+    except
+      on E: Exception do begin
+        MessageDlg('Unable to complete table conversion.' + sLineBreak + E.Message, mtError, [mbOK], 0);
+      end;
+    end;
+  finally
+    Skipped.Free;
+  end;
+end;
+
 procedure TfrmNotes.popNoteMemoPopup(Sender: TObject);
 const FORMAT_MODE : array[false..true] of string = ('Formatted Text','Plain Text');  //kt 8/09
 //kt //codex original --> var NoteIsComponent:  boolean;         //kt 5/15
 var //kt //codex 9/8/26
     PopupComp : TObject;               //kt 3/16
     DisplayingPDF : boolean;
+    HasNoteParent: Boolean;  //kt //codex 12/13/26
 begin
   inherited;
   //kt begin mod  3/16
   PopupComp := PopupComponent(Sender, popNoteMemo);
+  popNoteTablesToHTML.Visible := Assigned(HtmlEditor) and (PopupComp = HtmlEditor) and //kt //codex 12/14/26
+    EditingNoteActive and InEditMode and (FHTMLEditMode = emHTML) and HtmlEditor.Editable; //kt //codex 12/14/26
+  popNoteTablesToText.Visible := popNoteTablesToHTML.Visible; //kt //codex 12/14/26
   if PopupComp is TCustomEdit then begin
     FEditCtrl := TCustomEdit(PopupComp)
   end else begin
     FEditCtrl := nil;
   end;
   popNoteMemoViewHTMLSource.Visible := (vmHTML in FViewMode);
-  if tvNotes.Selected.Parent<>nil then
-    DisplayingPDF := ContainsText(tvNotes.Selected.Parent.Text,'Loose documents') or ContainsText(tvNotes.Selected.Parent.Text,'Scanned records')
-  else
-    DisplayingPDF := False;
+  //kt //codex 12/13/26 -- prior code below --
+  //kt //codex original --> if tvNotes.Selected.Parent<>nil then
+  //kt //codex original -->   DisplayingPDF := ContainsText(tvNotes.Selected.Parent.Text,'Loose documents') or ContainsText(tvNotes.Selected.Parent.Text,'Scanned records')
+  //kt //codex original --> else
+  //kt //codex original -->   DisplayingPDF := False;
+  HasNoteParent := Assigned(tvNotes.Selected) and Assigned(tvNotes.Selected.Parent);  //kt //codex 12/13/26 -- begin mod --
+  DisplayingPDF := HasNoteParent and
+    (ContainsText(tvNotes.Selected.Parent.Text, 'Loose documents') or
+     ContainsText(tvNotes.Selected.Parent.Text, 'Scanned records'));  //kt //codex 12/13/26 -- end mod --
   //kt end mod
   if FEditCtrl <> nil then begin
     popNoteMemoCut.Enabled      := FEditCtrl.SelLength > 0;
@@ -4975,6 +5190,11 @@ begin
     popNoteMemoCopy.Enabled       := False;
     popNoteMemoPaste.Enabled      := False;
     popNoteMemoTemplate.Enabled   := False;
+    popNoteMemoFind.Enabled       := False;  //kt //codex 12/13/26
+    if PopupComp is THtmlObj then begin  //kt //codex 12/13/26
+      popNoteMemoCopy.Enabled := THtmlObj(PopupComp).ClipboardCommandEnabled(hcCopy);  //kt //codex 12/13/26
+      popNoteMemoPaste.Enabled := THtmlObj(PopupComp).ClipboardCommandEnabled(hcPaste);  //kt //codex 12/13/26
+    end;  //kt //codex 12/13/26
   end;
 //kt //codex original -->   NoteIsComponent := IsComponent(TORTreeNode(tvNotes.Selected)); //kt 5/15
 //kt //codex original -->   popNoteMemoSign.Enabled := not NoteIsComponent;       //kt 5/15
@@ -4985,7 +5205,7 @@ begin
   popNotePasteHTML.Enabled := pnlWrite.Visible;  //tmg 1/21/19 //(pnlWrite.Visible and Clipboard.HasFormat(CF_HTML));
 
   //tmg addition    2/2/21
-  if tvNotes.Selected.Parent<>nil then begin
+  if HasNoteParent then begin  //kt //codex 12/13/26
     mnuLooseInChartDelete.Visible := ContainsText(tvNotes.Selected.Parent.Text,'Loose documents');
     mnuLooseInChartMoveScanned.Visible := ContainsText(tvNotes.Selected.Parent.Text,'Loose documents');
     mnuLooseInChartMoveTIU.Visible := ContainsText(tvNotes.Selected.Parent.Text,'Loose documents');
@@ -5006,9 +5226,12 @@ begin
   popNoteMemoAddend.enabled := not DisplayingPDF;
 //kt //codex original -->   popAddComponent.enabled := not DisplayingPDF;
   popNoteMemoSave.enabled := not DisplayingPDF;
-  popNoteMemoSign.enabled := not DisplayingPDF;
-  if popNoteMemoSign.Enabled then   //second test
-    popNoteMemoSign.Enabled := ContainsText(tvNotes.Selected.Parent.Text,'Loose notes')=False;
+  //kt //codex 12/13/26 -- prior code below --
+  //kt //codex original --> popNoteMemoSign.enabled := not DisplayingPDF;
+  //kt //codex original --> if popNoteMemoSign.Enabled then   //second test
+  //kt //codex original -->   popNoteMemoSign.Enabled := ContainsText(tvNotes.Selected.Parent.Text,'Loose notes')=False;
+  popNoteMemoSign.Enabled := HasNoteParent and not DisplayingPDF and  //kt //codex 12/13/26 -- begin mod --
+    not ContainsText(tvNotes.Selected.Parent.Text, 'Loose notes');  //kt //codex 12/13/26 -- end mod --
   popNoteMemoAddlSign.enabled := not DisplayingPDF;
   popNoteMemoLinkToConsult.enabled := not DisplayingPDF;
   popNoteMemoEncounter.enabled := not DisplayingPDF;
@@ -5022,7 +5245,8 @@ begin
     popNoteMemoSpell.Enabled      := not pnlHTMLWrite.Visible; //kt 9/11
     popNoteMemoGrammar.Enabled    := not pnlHTMLWrite.Visible; //kt 9/11
     popNoteMemoReformat.Enabled   := not pnlHTMLWrite.Visible; //kt 9/11
-    popNoteMemoReplace.Enabled  := (FEditCtrl.GetTextLen > 0);
+    //kt //codex original --> popNoteMemoReplace.Enabled  := (FEditCtrl.GetTextLen > 0);
+    popNoteMemoReplace.Enabled := Assigned(FEditCtrl) and (FEditCtrl.GetTextLen > 0);  //kt //codex 12/13/26
     popNoteMemoPreview.Enabled  := (frmDrawers.TheOpenDrawer = odTemplates) and Assigned(frmDrawers.tvTemplates.Selected);
     popNoteMemoInsTemplate.Enabled  := (frmDrawers.TheOpenDrawer = odTemplates) and Assigned(frmDrawers.tvTemplates.Selected);
     popNoteMemoViewCslt.Enabled := (FEditNote.PkgPtr = PKG_CONSULTS); // if editing consult title
@@ -5054,14 +5278,25 @@ end;
 procedure TfrmNotes.popNoteMemoCopyClick(Sender: TObject);
 begin
   inherited;
-  FEditCtrl.CopyToClipboard;
+  //kt //codex original --> FEditCtrl.CopyToClipboard;
+  if popNoteMemo.PopupComponent is THtmlObj then begin  //kt //codex 12/13/26
+    THtmlObj(popNoteMemo.PopupComponent).CopyToClipboard;  //kt //codex 12/13/26
+  end else if Assigned(FEditCtrl) then begin  //kt //codex 12/13/26
+    FEditCtrl.CopyToClipboard;  //kt //codex 12/13/26
+  end;  //kt //codex 12/13/26
 end;
 
 procedure TfrmNotes.popNoteMemoPasteClick(Sender: TObject);
 begin
   inherited;
-  FEditCtrl.SelText := Clipboard.AsText; //*KCM*
-  frmNotes.pnlWriteResize(Self);
+  //kt //codex original --> FEditCtrl.SelText := Clipboard.AsText; //*KCM*
+  //kt //codex original --> frmNotes.pnlWriteResize(Self);
+  if popNoteMemo.PopupComponent is THtmlObj then begin  //kt //codex 12/13/26
+    THtmlObj(popNoteMemo.PopupComponent).Paste;  //kt //codex 12/13/26
+  end else if Assigned(FEditCtrl) then begin  //kt //codex 12/13/26
+    FEditCtrl.SelText := Clipboard.AsText; //*KCM*  //kt //codex 12/13/26
+    frmNotes.pnlWriteResize(Self);  //kt //codex 12/13/26
+  end;  //kt //codex 12/13/26
 end;
 
 procedure TfrmNotes.popNoteMemoReformatClick(Sender: TObject);

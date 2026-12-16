@@ -335,7 +335,7 @@ uses fTemplateView, uCore, rTemplates, fTemplateEditor, dShared, uReminders,
   fReminderDialog, RichEdit, fRptBox, Clipbrd, fTemplateDialog, fIconLegend,
   VA508AccessibilityRouter, uVA508CPRSCompatibility, VAUtils, fFindingTemplates,
   Inifiles, ORNet, fTemplateSearch, fTMGQuickConsole, uCarePlan, fNotes, fFrame,  //kt
-  uTemplateFields, //kt
+  uTemplateFields, uTemplateSearch, fEmbeddedTemplateSearch, //kt //codex 12/15/26
   fProbs, uProbs, uConst, uHTMLTemplateFields  //kt
   ;
 
@@ -1243,7 +1243,8 @@ end;
 function TfrmDrawers.InsertTemplatebyName(TemplateName : string) : boolean;
 //kt added 6/16
 begin
-  Result := fTemplateSearch.InsertTemplateByName(Self, TemplateName);
+  //kt //codex original --> Result := fTemplateSearch.InsertTemplateByName(Self, TemplateName);
+  Result := uTemplateSearch.InsertTemplateByName(Self, TemplateName); //kt //codex 12/15/26
 end;
 
 
@@ -1586,7 +1587,12 @@ procedure TfrmDrawers.HandleLaunchDotPhraseSearch(Sender: TObject; const Initial
   const PrefixRange: IHTMLTxtRange);
 //kt //codex added entire procedure 12/6/26
 begin
-  fTemplateSearch.LaunchTemplateSearch(Self, TsmTemplate, InitialSearch, PrefixRange);
+  //kt //codex original --> fTemplateSearch.LaunchTemplateSearch(Self, TsmTemplate, InitialSearch, PrefixRange);
+  if (Sender is THtmlObj) and
+     fEmbeddedTemplateSearch.ShowEmbeddedTemplateSearch(Self, THtmlObj(Sender), InitialSearch, PrefixRange) then begin //kt //codex 12/15/26 -- begin mod --
+    Exit;
+  end;
+  fTemplateSearch.LaunchTemplateSearch(Self, TsmTemplate, InitialSearch, PrefixRange); //kt //codex 12/15/26 -- end mod --
 end;
 
 procedure TfrmDrawers.HandleLaunchDialogQuickSearch(Sender: TObject);

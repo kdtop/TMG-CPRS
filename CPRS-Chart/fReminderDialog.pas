@@ -1624,7 +1624,14 @@ begin  //btnFinishClick();
                           end else begin
                             while RemForm.PCEObj.NeedProviderInfo do
                               MissingProviderInfo(RemForm.PCEObj, PCEType);
-                            RemForm.PCEObj.Save(ForceForegroundSave);  //kt added added ForceForegroundSave parameter
+                            try //kt //codex 12/15/26 -- begin mod --
+                              RemForm.PCEObj.Save(ForceForegroundSave);  //kt added added ForceForegroundSave parameter
+                            except
+                              on E: Exception do begin
+                                MessageDlg('CPRS could not confirm the PCE data save. Finish will continue.' +
+                                  sLineBreak + sLineBreak + E.Message, mtError, [mbOK], 0);
+                              end;
+                            end; //kt //codex 12/15/26 -- end mod --
                             if Assigned(RemForm.GetNoteIENProc) then
                               VisitParent := GetVisitIEN(StrToInt64Def(RemForm.GetNoteIENProc(), 0));
                           end;

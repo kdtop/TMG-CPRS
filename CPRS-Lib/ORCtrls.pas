@@ -118,6 +118,7 @@ type
     FRightClickSelect: boolean; // When true, a right click selects teh item
     FCheckBoxes: boolean; // When true, list box contains check boxes
     FFlatCheckBoxes: boolean; // When true, list box check boxes are flat
+    FSuppressRightClickCheck: Boolean; //kt //codex 12/15/26
     FCheckEntireLine: boolean; // When checked, clicking anywhere on the line checks the checkbox
     FOnClickCheck: TORItemNotifyEvent; // Event notifying of checkbox change
     FDontClose: boolean; // Used to keep drop down open when checkboxes
@@ -247,6 +248,7 @@ type
     function GetDynamicProperty(PropertyID: integer): string;
     procedure SetHintProperties(Restore: Boolean; MainForm: TComponent);
     property HideSelection: boolean read FHideSelection write FHideSelection;
+    property SuppressRightClickCheck: Boolean read FSuppressRightClickCheck write FSuppressRightClickCheck; //kt //codex 12/15/26
   published
     property AllowGrayed: boolean read FAllowGrayed write FAllowGrayed default FALSE;
     property Caption: string read GetCaption write SetCaption;
@@ -2408,6 +2410,9 @@ var
 begin
   uItemTip.Hide;
   inherited MouseDown(Button, Shift, X, Y);
+  if (Button = mbRight) and FSuppressRightClickCheck then begin //kt //codex 12/15/26
+    Exit; //kt //codex 12/15/26
+  end; //kt //codex 12/15/26
   if (FCheckBoxes) and (X >= 0) and (X <= Width) and (Y >= 0) and (Y <= Height) then
   begin
     idx := GetIndexFromY(Y);

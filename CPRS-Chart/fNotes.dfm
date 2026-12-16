@@ -2494,6 +2494,16 @@ inherited frmNotes: TfrmNotes
       ShortCut = 24660
       OnClick = popNotePasteHTMLClick
     end
+    object popNoteTablesToHTML: TMenuItem
+      Caption = 'Convert tables text->html'
+      Visible = False
+      OnClick = popNoteConvertTablesClick
+    end
+    object popNoteTablesToText: TMenuItem
+      Caption = 'Convert tables html->text'
+      Visible = False
+      OnClick = popNoteConvertTablesClick
+    end
     object popNoteMemoProcess: TMenuItem
       Caption = '&Process Note'
       ShortCut = 24656

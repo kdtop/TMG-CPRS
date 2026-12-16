@@ -181,7 +181,7 @@ function DelTMGEntry(SectionName, OldICDName : string) : string;
 implementation
  //agp WV INTEGRATE CPRS30.70 CHANGES
 uses TRPCB, rCore, uCore, uConst, fEncounterFrame, UBAGlobals, UBAConst
-     , rMisc, fDiagnoses, StrUtils; //agp //kt
+     , rMisc, fDiagnoses, StrUtils, Winapi.WinSock; //kt //codex 12/15/26 //agp //kt
 
 var
   //kt  NOTE: I wish the data below was held in an object.  But apparently only one
@@ -1327,8 +1327,30 @@ end; //kt //codex 11/27/26 -- end mod --
 
 //kt procedure SavePCEData(PCEList: TStringList; ANoteIEN, ALocation: integer);
 procedure SavePCEData(PCEList: TStringList; ANoteIEN, ALocation: integer; ForceForegroundSave : boolean = false);  //kt added ForceForegroundSave
+const //kt //codex 12/15/26 -- begin mod --
+  // Bound the client reply wait for foreground saves. VistA can still
+  // complete the save after this deadline, so the outcome is unknown.
+  ForegroundReplyTimeoutMS = 5000;
 begin
-  CallV('ORWPCE SAVE', [PCEList, ANoteIEN, ALocation, ForceForegroundSave]);  //kt added ForceForegroundSave
+  if not ForceForegroundSave then begin
+    CallV('ORWPCE SAVE', [PCEList, ANoteIEN, ALocation, ForceForegroundSave]);
+    Exit;
+  end;
+  try
+    CallV('ORWPCE SAVE', [PCEList, ANoteIEN, ALocation, ForceForegroundSave], ForegroundReplyTimeoutMS);
+  except
+    on E: EBrokerError do begin
+      if E.Code = WSAETIMEDOUT then begin
+        // The frame treats an unhandled EBrokerError as a reason to close CPRS.
+        //kt //codex original --> raise Exception.Create('VistA did not confirm the foreground encounter save within five seconds. ' +
+        //kt //codex original -->   'The save may still complete on the server.');
+        raise Exception.Create('VistA did not reply to ORWPCE SAVE within five seconds. ' +
+          'The save may still complete on the server.' + sLineBreak + sLineBreak +
+          Format('Broker error %d (%s) while %s.', [E.Code, E.Mnemonic, E.Action]));
+      end;
+      raise;
+    end;
+  end; //kt //codex 12/15/26 -- end mod --
 end;
 
 {-----------------------------------------------------------------------------}

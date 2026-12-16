@@ -74,15 +74,24 @@ unit uHTMLNoteAnalysis;
 interface
 
 uses
-  System.SysUtils, System.JSON;
+  System.SysUtils, System.Classes, System.JSON; //kt //codex 12/14/26
 
 function AnalyzeHTMLNote(const AHTML: string): TJSONObject; overload;
 function AnalyzeHTMLNote(const AHTML: string; const AsOfDate: TDateTime): TJSONObject; overload;
+function FormatNoteTables(const AHTML: string; out Converted: Integer; Skipped: TStrings): string; //kt //codex 12/14/26
+function RestoreNoteTextTables(const AHTML: string; out Converted: Integer): string; //kt //codex 12/14/26
+
+const
+  NoteTableClass = 'cprs-note-table'; //kt //codex 12/14/26
+  NoteTableEditURL = 'about:CPRSNoteTableEdit^'; //kt //codex 12/14/26
+  NoteTableDeleteURL = 'about:CPRSNoteTableDelete^'; //kt //codex 12/14/26
+
+function NoteTableRowMarkup(const RowHTML: string): string; //kt //codex 12/14/26
 
 implementation
 
 uses
-  System.StrUtils;
+  System.StrUtils, System.NetEncoding, System.RegularExpressions; //kt //codex 12/14/26
 
 type
   THTMLTableRange = record
@@ -329,6 +338,377 @@ begin
     end else begin
       ATables[Index].EndOffset := Boundary - 1;
     end;
+  end;
+end;
+
+function NoteTableRowMarkup(const RowHTML: string): string;
+//kt //codex added entire function 12/14/26
+const
+  CellStart = '<code style="display:block;font:12px Consolas,Courier New,monospace;' +
+    'line-height:1.1;padding:1px 8px;white-space:pre">';
+begin
+  if RowHTML = '' then begin
+    Result := CellStart + '&nbsp;</code>';
+  end else begin
+    Result := CellStart + RowHTML + '</code>';
+  end;
+end;
+
+function ReadNoteTableRows(const SourceHTML: string; HeaderLength: Integer; out RowMarkup, Reason: string; //kt //codex 12/14/26
+  out EndsWithBreak: Boolean): Boolean; //kt //codex 12/14/26
+//kt //codex added entire function 12/14/26
+const
+  InlineTags = ' A B BIG CODE EM FONT I MARK S SMALL SPAN STRIKE STRONG SUB SUP TT U ';
+var
+  BodyHTML, TagName, RowHTML, RowText, TextPart, Formatting: string;
+  Tag, NextTag, Highlight: TMatch;
+  Tags, OpenFormatting: TStringList;
+  Rows: TStringBuilder;
+  Position, Index: Integer;
+  AfterHeader: Boolean;
+
+  procedure CloseFormatting(FormatIndex: Integer);
+  begin
+    if OpenFormatting[FormatIndex] <> '' then begin
+      RowHTML := RowHTML + '</' + Tags[FormatIndex] + '>';
+    end;
+    Tags.Delete(FormatIndex);
+    OpenFormatting.Delete(FormatIndex);
+  end;
+
+  procedure FinishRow;
+  var
+    FormatIndex: Integer;
+  begin
+    for FormatIndex := Tags.Count - 1 downto 0 do begin //kt //codex 12/14/26 -- begin mod --
+      if OpenFormatting[FormatIndex] <> '' then begin
+        RowHTML := RowHTML + '</' + Tags[FormatIndex] + '>';
+      end;
+    end;
+    Rows.Append(NoteTableRowMarkup(RowHTML)); //kt //codex 12/14/26 -- end mod --
+  end;
+
+begin
+  Result := False;
+  RowMarkup := '';
+  Reason := '';
+  EndsWithBreak := False;
+  BodyHTML := Copy(SourceHTML, HeaderLength + 1, MaxInt);
+  BodyHTML := StringReplace(BodyHTML, #13#10, ' ', [rfReplaceAll]);
+  BodyHTML := StringReplace(BodyHTML, #13, ' ', [rfReplaceAll]);
+  BodyHTML := StringReplace(BodyHTML, #10, ' ', [rfReplaceAll]);
+  Tags := TStringList.Create;
+  OpenFormatting := TStringList.Create;
+  Rows := TStringBuilder.Create;
+  try
+    Position := 1;
+    AfterHeader := True;
+    RowHTML := '';
+    RowText := '';
+    Tag := TRegEx.Match(BodyHTML, '<(/?)([A-Za-z][A-Za-z0-9]*)\b((?:[^<>"'']++|"[^"]*"|''[^'']*'')*)>');
+    while Tag.Success do begin
+      TextPart := Copy(BodyHTML, Position, Tag.Index - Position);
+      if Pos('<', TextPart) > 0 then begin
+        Reason := 'Unrecognized HTML between table rows.';
+        Exit;
+      end;
+      RowText := RowText + TextPart;
+      RowHTML := RowHTML + TextPart;
+      Position := Tag.Index + Tag.Length;
+      TagName := UpperCase(Tag.Groups[2].Value);
+      if not TRegEx.IsMatch(Tag.Groups[3].Value,
+        '^(?:\s+(?:class|color|face|size|style|dir|lang)\s*=\s*(?:"[\w\s:#;,.%+-]*"|''[\w\s:#;,.%+-]*''|[\w:#;,.%+-]+))*\s*/?\s*$',
+        [roIgnoreCase]) then begin
+        Reason := 'Unsupported attributes on <' + TagName + '>.';
+        Exit;
+      end;
+      if (TagName = 'BR') and (Tag.Groups[1].Value = '') then begin
+        EndsWithBreak := True;
+        if AfterHeader then begin
+          if SkipVisualWhitespace(RowText, UpperCase(RowText), 1, Length(RowText)) <= Length(RowText) then begin
+            Reason := 'The table header shares its line with other text.';
+            Exit;
+          end;
+          AfterHeader := False;
+        end else begin
+          FinishRow;
+        end;
+        RowText := '';
+        RowHTML := '';
+        for Index := 0 to OpenFormatting.Count - 1 do begin
+          RowHTML := RowHTML + OpenFormatting[Index];
+        end;
+      end else if Pos(' ' + TagName + ' ', InlineTags) = 0 then begin
+        Reason := 'Unsupported <' + TagName + '> inside the table.';
+        Exit;
+      end else if Tag.Groups[1].Value = '' then begin
+        Formatting := '';
+        if TagName = 'B' then begin
+          Formatting := '<b>';
+        end else if TagName = 'FONT' then begin
+          Highlight := TRegEx.Match(Tag.Groups[3].Value, '\bbackground-color\s*:\s*(#[a-f0-9]{6})(?=[;\s"'']|$)',
+            [roIgnoreCase]);
+          if Highlight.Success then begin
+            Formatting := '<font style="background-color:' + Highlight.Groups[1].Value + '">';
+          end;
+        end;
+        Tags.Add(TagName);
+        OpenFormatting.Add(Formatting);
+        RowHTML := RowHTML + Formatting;
+      end else begin
+        Index := Tags.Count - 1;
+        // The server emits <B><FONT> medication highlights closed by </B></FONT>.
+        if (Index > 0) and (TagName = 'B') and (Tags[Index] = 'FONT') and
+           (Tags[Index - 1] = 'B') and (OpenFormatting[Index] <> '') then begin
+          NextTag := Tag.NextMatch;
+          if NextTag.Success and (NextTag.Groups[1].Value = '/') and
+             SameText(NextTag.Groups[2].Value, 'FONT') and (Trim(NextTag.Groups[3].Value) = '') then begin
+            TextPart := Copy(BodyHTML, Position, NextTag.Index - Position);
+            if Trim(TextPart) = '' then begin
+              CloseFormatting(Index);
+              CloseFormatting(Index - 1);
+              RowHTML := RowHTML + TextPart;
+              RowText := RowText + TextPart;
+              Tag := NextTag;
+              Position := Tag.Index + Tag.Length;
+              Tag := Tag.NextMatch;
+              Continue;
+            end;
+          end;
+        end;
+        if (Index < 0) or (Tags[Index] <> TagName) then begin
+          Reason := 'Unexpected closing </' + TagName + '> inside the table.';
+          Exit;
+        end;
+        CloseFormatting(Index);
+      end;
+      Tag := Tag.NextMatch;
+    end;
+    TextPart := Copy(BodyHTML, Position, MaxInt);
+    if Pos('<', TextPart) > 0 then begin
+      Reason := 'Unrecognized HTML at the end of the table.';
+      Exit;
+    end;
+    if Tags.Count > 0 then begin
+      Reason := 'Unclosed <' + Tags[Tags.Count - 1] + '> at the end of the table.';
+      Exit;
+    end;
+    RowText := RowText + TextPart;
+    if AfterHeader and (SkipVisualWhitespace(RowText, UpperCase(RowText), 1, Length(RowText)) <= Length(RowText)) then begin
+      Reason := 'The table header is missing a line break.';
+      Exit;
+    end;
+    if not AfterHeader and (Trim(RowText) <> '') then begin
+      EndsWithBreak := False;
+      RowHTML := RowHTML + TextPart;
+      FinishRow;
+    end;
+    RowMarkup := Rows.ToString;
+    Result := True;
+  finally
+    Rows.Free;
+    OpenFormatting.Free;
+    Tags.Free;
+  end;
+end;
+
+const
+  NoteTableHeaderPattern = '^--(?:\s|&nbsp;|\xA0)+\[([^<>\]]+)\](?:\s|&nbsp;|\xA0)*-{5,}'; //kt //codex 12/14/26
+
+function RenderNoteTable(const SourceHTML: string; HeaderLength: Integer; out Reason: string): string;
+//kt //codex added entire function 12/14/26
+const
+  LinkStyle = ' style="color:#fff;font-size:11px;font-weight:normal;margin-left:12px;text-decoration:underline"';
+var
+  TableGuid: TGUID;
+  Header: TMatch;
+  RowMarkup, BreakAttribute, HeadingID: string;
+  EndsWithBreak: Boolean;
+begin
+  Result := '';
+  Header := TRegEx.Match(SourceHTML, NoteTableHeaderPattern, [roIgnoreCase]);
+  if not Header.Success then begin
+    Reason := 'Unrecognized table header.';
+    Exit;
+  end;
+  if not ReadNoteTableRows(SourceHTML, HeaderLength, RowMarkup, Reason, EndsWithBreak) then begin
+    Exit;
+  end;
+  BreakAttribute := '';
+  if EndsWithBreak then begin
+    BreakAttribute := ' data-cprs-table-tail="br"';
+  end;
+  if CreateGUID(TableGuid) <> 0 then begin
+    Reason := 'Could not create the table action links.';
+    Exit;
+  end;
+  HeadingID := 'cprs-table-' + Copy(GuidToString(TableGuid), 2, 36);
+  // A span keeps the wrapper valid inside both note paragraphs and list items.
+  Result := '<span class="' + NoteTableClass + '"' + BreakAttribute + //kt //codex 12/14/26 -- begin mod --
+    ' contenteditable="false" style="display:block;margin-bottom:1em;overflow-x:auto;overflow-y:hidden;' +
+    'border:1px solid #9fbad0;border-radius:4px;background:#fff;color:#202020;padding-bottom:14px">' +
+    '<b style="display:block;background:#2f75b5;color:#fff;' +
+    'font: bold 12px Segoe UI,Tahoma,Arial,sans-serif;padding:5px 8px">' +
+    '<strong id="' + HeadingID + '">' + Header.Groups[1].Value + '</strong>' +
+    '<a href="' + NoteTableEditURL + HeadingID + '"' + LinkStyle + '>Edit</a>' +
+    '<a href="' + NoteTableDeleteURL + HeadingID + '"' + LinkStyle + '>Delete</a>' +
+    '</b>' + RowMarkup + '</span>'; //kt //codex 12/14/26 -- end mod --
+end;
+
+function NoteTableTextFromMarkup(const Markup: string; EndsWithBreak: Boolean): string;
+//kt //codex added entire function 12/14/26
+const
+  TagAttributes = '(?:[^<>"'']++|"[^"]*"|''[^'']*'')*';
+var
+  HeaderContainer, Heading, Row: TMatch; //kt //codex 12/14/26
+  RowTag: TRegEx;
+  UpperMarkup, RowHTML: string;
+  Rows: TStringBuilder;
+  Position, CloseStart, CloseEnd: Integer;
+begin
+  Position := 1; //kt //codex 12/14/26 -- begin mod --
+  HeaderContainer := TRegEx.Match(Markup, '^\s*<b\b' + TagAttributes + '>', [roIgnoreCase]);
+  if HeaderContainer.Success then begin
+    Position := HeaderContainer.Index + HeaderContainer.Length;
+  end;
+  Heading := TRegEx.Match(Copy(Markup, Position, MaxInt),
+    '^\s*<strong\b' + TagAttributes + '>([^<>\]]+)</strong\s*>', [roIgnoreCase]);
+  if not Heading.Success then begin
+    raise EConvertError.Create('A formatted table is missing its heading.');
+  end;
+  UpperMarkup := UpperCase(Markup);
+  Inc(Position, Heading.Index + Heading.Length - 1);
+  if HeaderContainer.Success then begin
+    CloseStart := FindTag(UpperMarkup, '/B', Position, Length(Markup));
+    CloseEnd := 0;
+    if CloseStart > 0 then begin
+      CloseEnd := FindTagEnd(Markup, CloseStart, Length(Markup));
+    end;
+    if CloseEnd = 0 then begin
+      raise EConvertError.Create('A formatted table is missing the end of its header.');
+    end;
+    Position := CloseEnd + 1;
+  end; //kt //codex 12/14/26 -- end mod --
+  RowTag := TRegEx.Create('<code\b' + TagAttributes + '>', [roIgnoreCase]);
+  Rows := TStringBuilder.Create;
+  try
+    Rows.Append('-- [' + Heading.Groups[1].Value + '] ---------');
+    Position := SkipVisualWhitespace(Markup, UpperMarkup, Position, Length(Markup));
+    while Position <= Length(Markup) do begin
+      Row := RowTag.Match(Markup, Position);
+      if not Row.Success or (Row.Index <> Position) then begin
+        raise EConvertError.Create('A formatted table contains unexpected markup between rows.');
+      end;
+      Inc(Position, Row.Length);
+      CloseStart := FindTag(UpperMarkup, '/CODE', Position, Length(Markup));
+      CloseEnd := 0;
+      if CloseStart > 0 then begin
+        CloseEnd := FindTagEnd(Markup, CloseStart, Length(Markup));
+      end;
+      if CloseEnd = 0 then begin
+        raise EConvertError.Create('A formatted table has an incomplete row.');
+      end;
+      RowHTML := Copy(Markup, Position, CloseStart - Position);
+      if SameText(Trim(RowHTML), '&nbsp;') or (Trim(RowHTML) = #160) then begin
+        RowHTML := '';
+      end;
+      Rows.Append('<BR>' + RowHTML);
+      Position := SkipVisualWhitespace(Markup, UpperMarkup, CloseEnd + 1, Length(Markup));
+    end;
+    if EndsWithBreak then begin
+      Rows.Append('<BR>');
+    end;
+    Result := Rows.ToString;
+  finally
+    Rows.Free;
+  end;
+end;
+
+function FormatNoteTables(const AHTML: string; out Converted: Integer; Skipped: TStrings): string;
+//kt //codex added entire function 12/14/26
+var
+  Tables: THTMLTableRanges;
+  TableRange: THTMLTableRange;
+  UpperHTML, SourceHTML, Formatted, Reason: string;
+  Index, EndOffset, DivEnd, PreviousOpen, PreviousClose: Integer;
+begin
+  Result := AHTML;
+  Converted := 0;
+  Skipped.Clear;
+  UpperHTML := UpperCase(AHTML);
+  FindTables(AHTML, UpperHTML, Tables);
+  for Index := High(Tables) downto Low(Tables) do begin
+    TableRange := Tables[Index];
+    // Only convert a header in text, never a marker inside an HTML tag.
+    PreviousOpen := LastDelimiter('<', Copy(AHTML, 1, TableRange.StartOffset));
+    PreviousClose := LastDelimiter('>', Copy(AHTML, 1, TableRange.StartOffset));
+    if PreviousOpen > PreviousClose then begin
+      Skipped.Insert(0, TableRange.Name + ' - The table header is inside an HTML tag.');
+      Continue;
+    end;
+    EndOffset := TableRange.EndOffset;
+    DivEnd := FindTag(UpperHTML, '/DIV', TableRange.HeaderEndOffset + 1, EndOffset);
+    if DivEnd > 0 then begin
+      EndOffset := DivEnd - 1;
+    end;
+    SourceHTML := Copy(AHTML, TableRange.StartOffset + 1, EndOffset - TableRange.StartOffset);
+    Formatted := RenderNoteTable(SourceHTML,
+      TableRange.HeaderEndOffset - TableRange.StartOffset, Reason);
+    if Formatted = '' then begin
+      Skipped.Insert(0, TableRange.Name + ' - ' + Reason);
+      Continue;
+    end;
+    Delete(Result, TableRange.StartOffset + 1, Length(SourceHTML));
+    Insert(Formatted, Result, TableRange.StartOffset + 1);
+    Inc(Converted);
+  end;
+end;
+
+function RestoreNoteTextTables(const AHTML: string; out Converted: Integer): string;
+//kt //codex added entire function 12/14/26
+var
+  Tags: TMatchCollection;
+  Wrapper, Payload, Header: TMatch;
+  UpperHTML, SourceHTML, RowMarkup, Reason: string;
+  Index, ContentStart, CloseStart, CloseEnd, NextSpan: Integer;
+  EndsWithBreak: Boolean;
+begin
+  Result := AHTML;
+  Converted := 0;
+  UpperHTML := UpperCase(AHTML);
+  Tags := TRegEx.Matches(AHTML, '<span\b(?:[^<>"'']++|"[^"]*"|''[^'']*'')*>', [roIgnoreCase]);
+  for Index := Tags.Count - 1 downto 0 do begin
+    Wrapper := Tags[Index];
+    Payload := TRegEx.Match(Wrapper.Value, '\sdata-cprs-note-table\s*=\s*["'']?([A-Za-z0-9+/=]+)', [roIgnoreCase]);
+    if not Payload.Success and not TRegEx.IsMatch(Wrapper.Value,
+      '\sclass\s*=\s*(?:"cprs-note-table"|''cprs-note-table''|cprs-note-table(?=\s|>))', [roIgnoreCase]) then begin
+      Continue;
+    end;
+    ContentStart := Wrapper.Index + Wrapper.Length;
+    CloseStart := FindTag(UpperHTML, '/SPAN', ContentStart, Length(AHTML));
+    NextSpan := FindTag(UpperHTML, 'SPAN', ContentStart, Length(AHTML));
+    if (CloseStart = 0) or ((NextSpan > 0) and (NextSpan < CloseStart)) then begin
+      raise EConvertError.Create('A formatted table wrapper is incomplete.');
+    end;
+    CloseEnd := FindTagEnd(AHTML, CloseStart, Length(AHTML));
+    if CloseEnd = 0 then begin
+      raise EConvertError.Create('A formatted table wrapper is incomplete.');
+    end;
+    if Payload.Success then begin
+      // Read drafts formatted by the first version of the menu command.
+      SourceHTML := TEncoding.UTF8.GetString(TNetEncoding.Base64.DecodeStringToBytes(Payload.Groups[1].Value));
+    end else begin
+      EndsWithBreak := TRegEx.IsMatch(Wrapper.Value,
+        '\sdata-cprs-table-tail\s*=\s*(?:"br"|''br''|br(?=\s|>))', [roIgnoreCase]);
+      SourceHTML := NoteTableTextFromMarkup(Copy(AHTML, ContentStart, CloseStart - ContentStart), EndsWithBreak);
+    end;
+    Header := TRegEx.Match(SourceHTML, NoteTableHeaderPattern, [roIgnoreCase]);
+    if not Header.Success or not ReadNoteTableRows(SourceHTML, Header.Length, RowMarkup, Reason, EndsWithBreak) then begin
+      raise EConvertError.Create('A formatted table could not be converted to tagged text. ' + Reason);
+    end;
+    Delete(Result, Wrapper.Index, CloseEnd - Wrapper.Index + 1);
+    Insert(SourceHTML, Result, Wrapper.Index);
+    Inc(Converted);
   end;
 end;
 

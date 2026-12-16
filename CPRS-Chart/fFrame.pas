@@ -778,7 +778,10 @@ begin
     timerCheckStopwatch.Enabled := False;
     pnlTimer.color := colorTimerOff;
     bTimerOn := False;
-    if uTMGOptions.ReadBool('ShowStoppedTimerMsg',false) = True then ShowMessage('Timer was stopped by another session.');
+    //kt //codex original --> if uTMGOptions.ReadBool('ShowStoppedTimerMsg',false) = True then ShowMessage('Timer was stopped by another session.');
+    if uTMGOptions.ReadBool('ShowStoppedTimerMsg', False) then begin //kt //codex 12/14/26 -- begin mod --
+      StatusText('Timer was stopped by another session.');
+    end; //kt //codex 12/14/26 -- end mod --
   end;
 end;
 
@@ -3445,7 +3448,12 @@ begin
         //kt //codex original --> if bTimerOn then begin //kt //codex 11/10/26
         //kt //codex original -->   btnTimerResetClick(nil); //kt //codex 11/10/26
         //kt //codex original --> end; //kt //codex 11/10/26
-        PreparePatientChange(NewDFN); //kt //codex 11/16/26
+        //kt //codex original --> PreparePatientChange(NewDFN); //kt //codex 11/16/26
+        if SaveDFN = '' then begin //kt //codex 12/14/26 -- begin mod --
+          HideEverything('Opening patient...', False);
+        end else begin
+          PreparePatientChange(NewDFN);
+        end; //kt //codex 12/14/26 -- end mod --
         Patient.DFN := NewDFN;
         Encounter.Clear;
         Changes.Clear;
@@ -3770,10 +3778,10 @@ begin
             pnlPatient.Enabled := True;
             exit;
         end;
-        ShowEverything;
+        //kt //codex original --> ShowEverything;
         //HideEverything('Retrieving information - please wait....');  //v27 (pending) RV
-        DisplayEncounterText;
-        FPrevInPatient := Patient.Inpatient;
+        //kt //codex original --> DisplayEncounterText;
+        //kt //codex original --> FPrevInPatient := Patient.Inpatient;
         if Notifications.Active then begin
           // display 'next notification' button
           SetUpNextButton;
@@ -3781,6 +3789,9 @@ begin
           mnuFileNext.Enabled := True;
           mnuFileNextClick(mnuFileOpen);
         end else begin
+          ShowEverything; //kt //codex 12/14/26
+          DisplayEncounterText; //kt //codex 12/14/26
+          FPrevInPatient := Patient.Inpatient; //kt //codex 12/14/26
           // hide the 'next notification' button
           FNextButtonActive := False;
           FNextButton.Free;

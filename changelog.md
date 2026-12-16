@@ -2,6 +2,33 @@
 
 Dated status updates, milestones, compile history, and local checkpoints belong here. Keep [HANDOFF.md](HANDOFF.md) focused on current context and standing instructions. Add new dated entries above the archived history.
 
+## 2026-12-15 — Inline template search, diagnosis links, and snapshot zoom
+
+- Dot-phrase searches in HTML notes now open a borderless edit box over the typed prefix. A scrollable list directly below it shows up to five matches at a time. Enter or a click inserts the selected template, and Escape preserves the typed text. The user confirmed the inline picker works. The regular search dialog and the inline picker share the search and insertion code in `uTemplateSearch`.
+- Opening **Link Topic Name to ICD Code** alphabetizes its display rows while preserving the shared section order. The user confirmed that the Encounter diagnosis categories still show the correct codes after canceling the linker.
+- **Add Diagnosis to Section** in the linker opens the existing diagnosis lookup and adds the selected code to the current section. The section refreshes in place, and linking the code to the topic remains a separate action.
+- **Unlink** enables as soon as exactly one checked topic has a linked ICD code. Right-clicking opens the topic link menu while preserving the checkbox state. The user confirmed the fix at runtime.
+- Snapshot tabs have the document viewer's three zoom buttons at the left of the bottom panel, ordered **Zoom Out**, **View Normal Size**, and **Zoom In**. Zoom is stored per snapshot. The snapshot zoom controls and the linker's Add Diagnosis button still need a confirmed Windows runtime check.
+
+## 2026-12-15 — Reminder Finish and foreground encounter save timeout
+
+- Traced the intermittent Reminder Finish hang to the CPRS UI thread waiting in Winsock `recv` for `ORWPCE SAVE`. The captured call used the existing 300-second limit. Replaying the captured parameters through `SAVE^ORWPCE` on VistA completed normally. The user reproduced the hang intermittently outside the IDE the next day. The underlying cause of the missing or delayed reply remains open.
+- Foreground `ORWPCE SAVE` now opts into a five-second Broker deadline for the entire reply after the request is sent. Winsock `select` enforces that deadline on the calling thread. These calls send once. A receive timeout raises a recoverable exception and keeps the connection open. The next RPC uses the existing buffer flush, and a reply arriving after that flush can still interfere with the next call.
+- The shared Broker reader now collects the full length-prefixed security and application segments, including when TCP splits a segment across reads. Ordinary RPCs retain their existing timeout settings. Added source comments for the timeout and the older byte-oriented `Wire*Pack` helpers.
+- Reminder Finish now displays exceptions from the current encounter's PCE save and continues through the rest of the normal Finish path. The user revised the dialog wording. Timeout details identify `ORWPCE SAVE`, the Broker operation, and the Winsock error code and mnemonic. VistA may still complete a save after the client timeout. The Delphi build, live timeout, dialog close, and subsequent RPC still need verification.
+
+## 2026-12-14 — Notes tables, Topics push, and alert transitions
+
+- Added manual **Convert tables text->html** and **Convert tables html->text** commands in the formatted Notes editor. Formatted tables have read-only wrappers and Topics-style styling. The reverse command rebuilds tagged text from the visible title and rows. Removing the original Base64 backup attribute eliminated the reported Broker packing error. The user confirmed the revised round trip and reported no further packing error during the test.
+- The converter accepts the legacy crossed bold and font tags used for medication highlights, preserves the highlight in the formatted view, and reports the reason for any skipped table. Added spacing below formatted tables and **Edit** and **Delete** links. Edit reuses the Topics table dialog, and Delete removes the selected table from the draft after confirmation. The links and spacing still need a Windows runtime check.
+- Topics push now joins dated entries to the composite on the same line while preserving internal paragraph breaks. The table builder skips printed headers supplied as leading VistA rows before writing the note's table header. Synthetic checks covered a mixed set of tables with and without supplied headers. The Delphi build and live push still need verification.
+- Moved the patient stopwatch takeover notice to the status bar. The modal notice could suppress the messaging heartbeat until a note-release request expired. The two-session retest is pending.
+- Applied the existing patient-loading panel when an alert opens the first chart. The user separately observed a dashboard flash with a chart already open. The debugger showed the transition was called with the dashboard flag off, and a full Delphi rebuild cleared the visible symptom. The cause of the earlier behavior remains undetermined.
+
+## 2026-12-13 — Notes editor Copy and Paste
+
+- Restored right-click **Copy** and **Paste** in the formatted Notes editor. Copy uses the current selection. Paste inserts at the caret or replaces the selection and marks the note as modified. The user confirmed both menu commands work.
+
 ## 2026-12-11 — Split-pane width and splash build fix
 
 - Opening the right pane sizes it before loading Orders and preserves the main window's width. The user confirmed that opening the pane no longer widens the application.

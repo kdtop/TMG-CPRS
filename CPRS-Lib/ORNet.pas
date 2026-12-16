@@ -53,7 +53,7 @@ procedure SetBrokerServer(const AName: string; APort: Integer; WantDebug: Boolea
 function AuthorizedOption(const OptionName: string): Boolean;
 function ConnectToServer(const OptionName: string): Boolean;
 function MRef(glvn: string): string;
-procedure CallV(const RPCName: string; const AParam: array of const);  // call the broker, leaving results in .results property which must be read by caller
+procedure CallV(const RPCName: string; const AParam: array of const; ReplyTimeoutMS: Integer = 0); //kt //codex 12/15/26
 function sCallV(const RPCName: string; const AParam: array of const): string;  // Call the broker and return a scalar value.
 procedure tCallV(ReturnData: TStrings; const RPCName: string; const AParam: array of const); overload;  //kt //codex 11/29/26
 procedure tCallV(ReturnData: TStrings; const RPCName: string; const AParam: array of const; RaiseBrokerErrors: Boolean); overload;  //kt //codex 11/29/26
@@ -808,11 +808,12 @@ end;
 
 function RunRPC(const RPCName: string; const AParam: array of const;
                 ReturnData: TStrings; RaiseBrokerErrors: Boolean;
-                ReadScalar: Boolean = False): string;
+                ReadScalar: Boolean = False; ReplyTimeoutMS: Integer = 0): string; //kt //codex 12/15/26
 //kt //codex added entire function 11/29/26
 var
   //kt //codex original -->   SavedCursor: TCursor;
   SavedClearParameters: Boolean;
+  SavedReplyTimeoutMS: Integer; //kt //codex 12/15/26
   DirectReply: TStrings;
 begin
   BeginBrokerCall(RPCName);
@@ -844,7 +845,15 @@ begin
       if not RaiseBrokerErrors then begin
         UpdateContext(uBaseContext);
       end;
-      ExecuteBrokerCall(DirectReply);
+      // Scope the reply deadline to this RPC. Context setup above and later
+      // calls use their own timeout settings, even when this call raises.
+      SavedReplyTimeoutMS := RPCBrokerV.RPCReplyTimeoutMS; //kt //codex 12/15/26 -- begin mod --
+      RPCBrokerV.RPCReplyTimeoutMS := ReplyTimeoutMS;
+      try
+        ExecuteBrokerCall(DirectReply);
+      finally
+        RPCBrokerV.RPCReplyTimeoutMS := SavedReplyTimeoutMS;
+      end; //kt //codex 12/15/26 -- end mod --
       if ReadScalar and (RPCBrokerV.Results.Count > 0) then begin
         Result := RPCBrokerV.Results[0];
       end else if Assigned(ReturnData) and not RaiseBrokerErrors then begin
@@ -916,10 +925,10 @@ begin
 end;
 
 
-procedure CallV(const RPCName: string; const AParam: array of const);
+procedure CallV(const RPCName: string; const AParam: array of const; ReplyTimeoutMS: Integer); //kt //codex 12/15/26
 // calls the broker leaving results in results property which must be read by caller
 begin
-  RunRPC(RPCName, AParam, nil, False); //kt //codex 11/29/26
+  RunRPC(RPCName, AParam, nil, False, False, ReplyTimeoutMS); //kt //codex 12/15/26
 end;
 
 

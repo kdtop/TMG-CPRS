@@ -300,6 +300,8 @@ protected
   FRpcVersion: TRpcVersion;
   FServer: TServer;
   FSocket: integer;
+  // Optional reply deadline in milliseconds. Zero uses the legacy RPC time limit.
+  FRPCReplyTimeoutMS: Integer; //kt //codex 12/15/26
   FRPCTimeLimit : integer;    //for adjusting client RPC duration timeouts
   FPulse        : TTimer;     //P6
   FKernelLogIn  : Boolean;    //p13
@@ -357,6 +359,7 @@ public
   property    AccessVerifyCodes: TAccessVerifyCodes read FAccessVerifyCodes write FAccessVerifyCodes;
   property    Param: TParams read FParams write FParams;
   property    Socket: integer read FSocket;
+  property    RPCReplyTimeoutMS: Integer read FRPCReplyTimeoutMS write FRPCReplyTimeoutMS; //kt //codex 12/15/26
   property    RPCTimeLimit : integer read FRPCTimeLimit write SetRPCTimeLimit;
   destructor  Destroy; override;
   procedure   Call; virtual;
@@ -1203,7 +1206,7 @@ begin
 }
     try
       Value := TXWBWinsock(XWBWinsock).tCall(Socket, RemoteProcedure, RpcVersion, Param,
-                      Sec, App,FRPCTimeLimit);
+                      Sec, App, FRPCTimeLimit, FRPCReplyTimeoutMS); //kt //codex 12/15/26
 {
       if Assigned(FOnRPCCall) then
       begin

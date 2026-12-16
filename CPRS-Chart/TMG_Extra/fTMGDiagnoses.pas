@@ -55,8 +55,8 @@ type
     procedure edtSearchTermsChange(Sender: TObject);
     procedure btnSearchClick(Sender: TObject);
     procedure lbxSectionContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
-    procedure lbxSectionMouseLeave(Sender: TObject);
-    procedure lbxSectionMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    //kt //codex original --> procedure lbxSectionMouseLeave(Sender: TObject);
+    //kt //codex original --> procedure lbxSectionMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     procedure clbListMouseDown(Sender: TObject; Button: TMouseButton;  Shift: TShiftState; X, Y: Integer);
     procedure popOptEditLinkClick(Sender: TObject);
     procedure popOptRemoveLinkClick(Sender: TObject);
@@ -92,8 +92,8 @@ type
     pnlRight : TPanel;
     memNarrative : TMemo;
     splRight : TSplitter;
-    FlbxSectionRightClickDown : boolean;
-    FlbxSectionRightClickPT : TPoint;
+    //kt //codex original --> FlbxSectionRightClickDown : boolean;
+    //kt //codex original --> FlbxSectionRightClickPT : TPoint;
     FlbxSectionIndex : integer;
     FlbxSectionHoverIndex : integer;
     FListProc: TListSectionsProc;
@@ -108,7 +108,8 @@ type
     procedure UpdateProblem(AplIEN: String; AICDCode: String; ASCTCode: String = '');
     function isProblem(diagnosis: TPCEDiag): Boolean;
     function isEncounterDx(problem: string): Boolean;
-    procedure LoadTMGDxInfo(IEN8925 : integer; TitlesToAdd : TStringList);
+    //kt //codex original --> procedure LoadTMGDxInfo(IEN8925 : integer; TitlesToAdd : TStringList);
+    procedure LoadTMGDxInfo(IEN8925 : integer; TitlesToAdd : TStringList; EncounterSections : TStringList = nil); //kt //codex 12/15/26
     procedure LinkTopicToICD(TopicName: string;  ItemDataStr : TDataStr; Mode:string='SET');
     procedure SetSearchMode(Mode : boolean);
     procedure ConfigureForSearchMode(SearchMode : boolean);
@@ -119,7 +120,10 @@ type
     function CorrectBadOrInactiveSCTCode(ItemDataStr : TDataStr; Index : integer) : boolean; //result is OK, i.e. not Cancelled
     function CorrectMissingSCTCode(ItemDataStr : TDataStr; Index : integer) : boolean; //result is OK, i.e. not Cancelled
     procedure GetlbxSectionInfo(Index : integer; var ADataStr : TDataStr; var OutEntryType : tNodetype);
-    procedure RemoveIndexLink(Index : integer;NoPrompt:boolean = False);
+    //kt //codex original --> procedure RemoveIndexLink(Index : integer;NoPrompt:boolean = False);
+    function RemoveIndexLink(Index: Integer; NoPrompt: Boolean = False): Boolean; //kt //codex 12/15/26
+    function IsLinkedTopicRow(Index: Integer): Boolean; //kt //codex 12/15/26
+    function CheckedTopicLinkIndex: Integer; //kt //codex 12/15/26
     procedure SetUnlinkBtnStatus;
     procedure UpdateStatusForRightSide;
     procedure UpdateStatusForLeftSide;
@@ -138,6 +142,7 @@ type
     procedure InitTab(ACopyProc: TCopyItemsMethod; AListProc: TListSectionsProc; SrcPCEData : TPCEData);
     procedure SendData(var SendErrors,UnpastedHTML:string);
     procedure ReloadSectionData;
+    function RefreshEncounterDiagnosisCodes(const SectionName: string): Boolean; //kt //codex 12/15/26
     procedure LoadSectionItems(AutoSelectIndex : integer = 0);
     procedure GetSelectedDxs(OutDxList : TStringList);
   end;
@@ -434,7 +439,8 @@ begin
 end;
 
 
-procedure TfrmTMGDiagnoses.LoadTMGDxInfo(IEN8925 : integer; TitlesToAdd : TStringList);
+//kt //codex original --> procedure TfrmTMGDiagnoses.LoadTMGDxInfo(IEN8925 : integer; TitlesToAdd : TStringList);
+procedure TfrmTMGDiagnoses.LoadTMGDxInfo(IEN8925 : integer; TitlesToAdd : TStringList; EncounterSections : TStringList); //kt //codex 12/15/26
 //This is called when form first instantiated.  It gets server information and stores locally.
 var SL, tempSL: TStringList;
     TempStr,s2 : string;
@@ -447,9 +453,15 @@ var SL, tempSL: TStringList;
     IsHeader : boolean;
     LastHeaderIdx : integer;
     Saved : boolean;
+    EncounterOnly : Boolean; //kt //codex 12/15/26
 
 begin
-  if (frmNotes.ActiveEditIEN = IEN8925)  then begin
+  EncounterOnly := Assigned(EncounterSections); //kt //codex 12/15/26
+  if not EncounterOnly then begin //kt //codex 12/15/26
+    EncounterSections := TMGInfoEncounterICDs; //kt //codex 12/15/26
+  end; //kt //codex 12/15/26
+  //kt //codex original --> if (frmNotes.ActiveEditIEN = IEN8925)  then begin
+  if (not EncounterOnly) and (frmNotes.ActiveEditIEN = IEN8925) then begin //kt //codex 12/15/26
     frmNotes.SaveCurrentNote(Saved, true);  //ensure server has a saved note to process
   end;
   LastHeaderIdx := -1;
@@ -458,6 +470,8 @@ begin
   CMD := 'LIST FOR NOTE^'+IntToStr(IEN8925);
   try
     tCallV(SL, 'TMG CPRS ENCOUNTER GET DX LIST', [Patient.DFN, CMD, SDT]);
+    //kt //codex 12/15/26 -- prior code below --
+    {
     for j := TopicsDiscussed to EncounterICDs do begin
       if j = EncounterICDs then begin
         //NOTE: NodeTypeSL[EncounterICDs] is different from the others.  It format is:
@@ -470,6 +484,15 @@ begin
       end;
       NodeTypeSL[j].Clear;
     end;
+    }
+    if not EncounterOnly then begin //kt //codex 12/15/26 -- begin mod --
+      for i := 0 to TMGInfoEncounterICDs.Count - 1 do begin
+        TMGInfoEncounterICDs.Objects[i].Free;
+      end;
+      for j := TopicsDiscussed to EncounterICDs do begin
+        NodeTypeSL[j].Clear;
+      end;
+    end; //kt //codex 12/15/26 -- end mod --
 
     for i := 1 to SL.Count - 1 do begin
       Entry := SL.Strings[i];
@@ -477,6 +500,9 @@ begin
       if (IntEntryType < tNODE_FIRST) or (IntEntryType > tNODE_LAST) then continue;
       strEntryTypeNum := IntToStr(-IntEntryType);
       EntryType := tNodeType(IntEntryType);
+      if EncounterOnly and (EntryType <> EncounterICDs) then begin //kt //codex 12/15/26
+        Continue; //kt //codex 12/15/26
+      end; //kt //codex 12/15/26
       case EntryType of
         TopicsDiscussed:   begin
                              TempStr := strEntryTypeNum+'^.^Topics Discussed in note';
@@ -503,12 +529,20 @@ begin
                              IsHeader := (Piece(Entry,'^',2) = 'HEADER');
                              if IsHeader then begin           //fmt: 5^HEADER^<Section Name>^<SubIEN>"
                                TempSL := TStringList.Create;
+                               //kt //codex 12/15/26 -- prior code below --
+                               {
                                LastHeaderIdx := NodeTypeSL[EntryType].AddObject(Entry, TempSL);
                                s2 := ENCOUNTER_STR + Pieces(Entry,'^',3,4);
                                TitlesToAdd.Add(strEntryTypeNum+ '^' + IntToStr(LastHeaderIdx) + '^' + s2);  //fmt: -5^<index>^<Display title>
+                               }
+                               LastHeaderIdx := EncounterSections.AddObject(Entry, TempSL); //kt //codex 12/15/26 -- begin mod --
+                               if not EncounterOnly then begin
+                                 s2 := ENCOUNTER_STR + Pieces(Entry,'^',3,4);
+                                 TitlesToAdd.Add(strEntryTypeNum + '^' + IntToStr(LastHeaderIdx) + '^' + s2);
+                               end; //kt //codex 12/15/26 -- end mod --
                              end else begin                   //fmt: 5^ENTRY^<ICD CODE>^<DISPLAY NAME>^<ICD LONG NAME>^<ICDCODESYS>"
                                if LastHeaderIdx >= 0 then begin
-                                 TempSL := TStringList(NodeTypeSL[EntryType].Objects[LastHeaderIdx]);
+                                 TempSL := TStringList(EncounterSections.Objects[LastHeaderIdx]); //kt //codex 12/15/26
                                  TempSL.Add(Entry)
                                end;
                              end;
@@ -544,6 +578,33 @@ var index : integer;
 begin
   index := lbSection.ItemIndex;
   LoadSectionItems(index);
+end;
+
+function TfrmTMGDiagnoses.RefreshEncounterDiagnosisCodes(const SectionName: string): Boolean;
+//kt //codex added entire function 12/15/26
+var
+  RefreshedSections: TStringList;
+  SectionIndex, RefreshedIndex: Integer;
+begin
+  RefreshedSections := TStringList.Create;
+  try
+    RefreshedSections.OwnsObjects := True;
+    LoadTMGDxInfo(FSrcPCEData.NoteIEN, nil, RefreshedSections);
+    Result := False;
+    // Both forms already hold indexes into the shared list.
+    for SectionIndex := 0 to TMGInfoEncounterICDs.Count - 1 do begin
+      RefreshedIndex := RefreshedSections.IndexOf(TMGInfoEncounterICDs[SectionIndex]);
+      if RefreshedIndex >= 0 then begin
+        TStringList(TMGInfoEncounterICDs.Objects[SectionIndex]).Assign(
+          TStringList(RefreshedSections.Objects[RefreshedIndex]));
+        if SameText(Piece(TMGInfoEncounterICDs[SectionIndex], U, 3), SectionName) then begin
+          Result := True;
+        end;
+      end;
+    end;
+  finally
+    RefreshedSections.Free;
+  end;
 end;
 
 procedure TfrmTMGDiagnoses.LoadSectionItems(AutoSelectIndex : integer = 0);
@@ -661,6 +722,8 @@ end;
 procedure TfrmTMGDiagnoses.clbListMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 begin
   inherited;
+  //kt //codex 12/15/26 -- prior code below --
+  {
   if Button = mbRight then begin
     FlbxSectionRightClickDown := true;
     FlbxSectionRightClickPT.X := X;
@@ -668,14 +731,21 @@ begin
     FlbxSectionRightClickPT := lbxSection.ClientToScreen(FlbxSectionRightClickPT);
   end;
   SetDirtyStatus(True);
+  }
+  if Button <> mbRight then begin //kt //codex 12/15/26 -- begin mod --
+    SetDirtyStatus(True);
+  end; //kt //codex 12/15/26 -- end mod --
 end;
 
+//kt //codex 12/15/26 -- prior code below --
+{
 procedure TfrmTMGDiagnoses.lbxSectionMouseLeave(Sender: TObject);
 begin
   inherited;
   FlbxSectionRightClickDown := false;
 
 end;
+}
 
 procedure TfrmTMGDiagnoses.lbxSectionMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
 var  HoverIndex : integer;
@@ -702,20 +772,32 @@ begin
   memNarrative.Text := TopicNarrative;
 end;
 
+//kt //codex 12/15/26 -- prior code below --
+{
 procedure TfrmTMGDiagnoses.lbxSectionMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 begin
   inherited;
   if Button = mbRight then FlbxSectionRightClickDown := false;
 end;
+}
 
 procedure TfrmTMGDiagnoses.lbxSectionContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
 var IntEntryType : integer;
 begin
   inherited;
 
+  //kt //codex 12/15/26 -- prior code below --
+  {
   FlbxSectionIndex := lbxSection.ItemAtPos(MousePos, true);
 //    clbList.Itemindex := clbList.itemAtPos(Point(X,Y), TRUE);
   SetUnlinkBtnStatus;
+  }
+  if (MousePos.X = -1) and (MousePos.Y = -1) then begin //kt //codex 12/15/26 -- begin mod --
+    FlbxSectionIndex := lbxSection.ItemIndex;
+  end else begin
+    FlbxSectionIndex := lbxSection.ItemAtPos(MousePos, True);
+  end;
+  popOptRemoveLink.Enabled := IsLinkedTopicRow(FlbxSectionIndex); //kt //codex 12/15/26 -- end mod --
 
   Handled := true;  //Setting Handled=true prevents popup   DEFAULT
   IntEntryType := -lbSection.ItemIEN;
@@ -782,11 +864,15 @@ procedure TfrmTMGDiagnoses.popOptRemoveLinkClick(Sender: TObject);
 begin
   inherited;
   if lbSection.ItemIEN >= 0 then exit;
-  RemoveIndexLink(FlbxSectionIndex);
-  ReloadSectionData;    //TEST
+  //kt //codex original --> RemoveIndexLink(FlbxSectionIndex);
+  //kt //codex original --> ReloadSectionData;    //TEST
+  if RemoveIndexLink(FlbxSectionIndex) then begin //kt //codex 12/15/26
+    ReloadSectionData; //kt //codex 12/15/26
+  end; //kt //codex 12/15/26
 end;
 
-procedure TfrmTMGDiagnoses.RemoveIndexLink(Index : integer;NoPrompt:boolean = False);
+//kt //codex original --> procedure TfrmTMGDiagnoses.RemoveIndexLink(Index : integer;NoPrompt:boolean = False);
+function TfrmTMGDiagnoses.RemoveIndexLink(Index: Integer; NoPrompt: Boolean): Boolean; //kt //codex 12/15/26
 var
   SrcIndex, IntEntryType, ModalResult : integer;
   ItemStr, SrcLine, TopicName, ICDName, ICDCode : string;
@@ -794,6 +880,10 @@ var
   EntryType : tNodeType;
 
 begin
+  Result := False; //kt //codex 12/15/26
+  if not IsLinkedTopicRow(Index) then begin //kt //codex 12/15/26
+    Exit; //kt //codex 12/15/26
+  end; //kt //codex 12/15/26
   ItemDataStr := TDataStr.Create();
   try
     TopicName := '';
@@ -829,6 +919,7 @@ begin
     ItemDataStr.DataStr := ItemStr;
 
     LinkTopicToICD(TopicName, ItemDataStr, 'KILL');  //This will delete link because ICD Code = "@"
+    Result := True; //kt //codex 12/15/26
   finally
     ItemDataStr.Free;
   end;
@@ -858,7 +949,9 @@ begin
   FPCECode := 'POV';
   FSectionTabCount := 3;
 
-  FlbxSectionRightClickDown := false;
+  //kt //codex original --> FlbxSectionRightClickDown := false;
+  lbxSection.SuppressRightClickCheck := True; //kt //codex 12/15/26
+  btnUnlink.Enabled := False; //kt //codex 12/15/26
   FlbxSectionHoverIndex := -1;
 
   //Make changes to form.  This is inherited from parent, so have to do at runtime (I don't want to change parent, which may break other forms)
@@ -950,8 +1043,11 @@ end;
 procedure TfrmTMGDiagnoses.btnUnlinkClick(Sender: TObject);
 begin
   inherited;
-  RemoveIndexLink(FlbxSectionIndex);
-  ReloadSectionData;
+  //kt //codex original --> RemoveIndexLink(FlbxSectionIndex);
+  //kt //codex original --> ReloadSectionData;
+  if RemoveIndexLink(CheckedTopicLinkIndex) then begin //kt //codex 12/15/26
+    ReloadSectionData; //kt //codex 12/15/26
+  end; //kt //codex 12/15/26
 end;
 
 procedure TfrmTMGDiagnoses.ConfigureForSearchMode(SearchMode : boolean);
@@ -1503,6 +1599,8 @@ begin
         ProbIEN     := EntryDataStr.Value['ProblemIEN'];
         ICDCSYS     := EntryDataStr.Value['ICDCodeSys'];
 
+//kt //codex 12/15/26 -- prior code below --
+{
         if FlbxSectionRightClickDown and (SelICDCode <> '???') then begin
           if (EntryType <> TopicsDiscussed) and (EntryType <> TopicsUndiscussed) then begin
             lbxSection.Checked[Index] := false;
@@ -1512,6 +1610,7 @@ begin
           popSectionRClick.Popup(FlbxSectionRightClickPT.X, FlbxSectionRightClickPT.Y);
           exit;
         end;
+}
 
         if (SelICDCode = '???') and ((EntryType = TopicsDiscussed) or (EntryType = TopicsUndiscussed)) then begin
           if not HandleNeedsLink(TopicName, Index) then exit;
@@ -1564,13 +1663,59 @@ begin
     UpdateStatusForRightSide;
   finally
     SrcDataStr.Free;
+    SetUnlinkBtnStatus; //kt //codex 12/15/26
+  end;
+end;
+
+function TfrmTMGDiagnoses.IsLinkedTopicRow(Index: Integer): Boolean;
+//kt //codex added entire function 12/15/26
+var
+  ICDCode, CodeSystem: string;
+begin
+  Result := False;
+  if (lbSection.ItemIEN <> -Ord(TopicsDiscussed)) and
+     (lbSection.ItemIEN <> -Ord(TopicsUndiscussed)) then begin
+    Exit;
+  end;
+  if (Index < 0) or (Index >= lbxSection.Items.Count) then begin
+    Exit;
+  end;
+  ICDCode := Piece(lbxSection.Items[Index], U, 1);
+  CodeSystem := Piece(lbxSection.Items[Index], U, 6);
+  Result := (ICDCode <> '') and (ICDCode <> '???') and
+    (ICDCode <> SIGNAL_ICD_FOR_STAFF_LOOKUP) and not SameText(CodeSystem, 'TMGTOPIC');
+end;
+
+function TfrmTMGDiagnoses.CheckedTopicLinkIndex: Integer;
+//kt //codex added entire function 12/15/26
+var
+  Index, CheckedIndex: Integer;
+begin
+  Result := -1;
+  if (lbSection.ItemIEN <> -Ord(TopicsDiscussed)) and
+     (lbSection.ItemIEN <> -Ord(TopicsUndiscussed)) then begin
+    Exit;
+  end;
+  CheckedIndex := -1;
+  for Index := 0 to lbxSection.Items.Count - 1 do begin
+    if not lbxSection.Checked[Index] then begin
+      Continue;
+    end;
+    if CheckedIndex >= 0 then begin
+      Exit;
+    end;
+    CheckedIndex := Index;
+  end;
+  if IsLinkedTopicRow(CheckedIndex) then begin
+    Result := CheckedIndex;
   end;
 end;
 
 procedure TfrmTMGDiagnoses.SetUnlinkBtnStatus;
 begin
   //btnUnlink.Visible := false;  //kt removing this functionality for now.  Not sure if it is still needed.  
-  btnUnlink.Enabled := (FlbxSectionIndex <> -1)
+  //kt //codex original --> btnUnlink.Enabled := (FlbxSectionIndex <> -1)
+  btnUnlink.Enabled := CheckedTopicLinkIndex >= 0; //kt //codex 12/15/26
 end;
 
 
@@ -1995,6 +2140,7 @@ begin
   end;
   UpdateStatusForLeftSide;
   inherited;//Note: --> calls @FPCEListCodesProc = ListTMGDiagnosisCodesExternal()  (setup in FormCreate)
+  SetUnlinkBtnStatus; //kt //codex 12/15/26
 end;
 
 procedure TfrmTMGDiagnoses.lbSectionDrawItem(Control: TWinControl;
@@ -2113,7 +2259,7 @@ procedure TfrmTMGDiagnoses.UpdateStatusForLeftSide;
 var
   SrchEnable : boolean;
 begin
-  SetUnlinkBtnStatus;
+  //kt //codex original --> SetUnlinkBtnStatus;
   btnAddDx.Visible := (SelectedSectionType = EncounterICDs)
                       and (SelectedSectionName <> 'All Encounter Dx''s');
   SrchEnable := (SelectedSectionType = EncounterICDs);
@@ -2130,7 +2276,7 @@ var
   HaveICD : boolean;
   NumChecked, i : integer;
 begin
-  SetUnlinkBtnStatus;
+  //kt //codex original --> SetUnlinkBtnStatus;
   ICDCode := EntryDataStr.Value['ICDCode'];
   ProblemText := EntryDataStr.Value['ProblemText'];
   HaveICD := (ICDCode <> '');

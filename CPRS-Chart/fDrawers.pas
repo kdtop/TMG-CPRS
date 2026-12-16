@@ -1437,6 +1437,9 @@ procedure TfrmDrawers.popAutoAddProblemsClick(Sender: TObject);
 //kt added  11/15
 begin
   inherited;
+  if not Assigned(frmProblems) then begin  //kt //codex 12/16/26
+    Exit;  //kt //codex 12/16/26
+  end;  //kt //codex 12/16/26
   frmFrame.SetActiveTab(CT_PROBLEMS);
   frmProblems.mnuAutoAddProbsClick(Sender);
   ReloadProblemNodes(tvProblems, false);
@@ -1448,7 +1451,10 @@ var Node : TTreeNode;
 begin
   inherited;
   Node := tvProblems.Selected;
-  mnuEditProblem.Enabled := (ProbNodeCategory(Node) <> '');
+  //kt //codex original --> mnuEditProblem.Enabled := (ProbNodeCategory(Node) <> '');
+  mnuEditProblem.Enabled := Assigned(frmProblems) and (ProbNodeCategory(Node) <> '');  //kt //codex 12/16/26
+  mnuNewProblem.Enabled := Assigned(frmProblems);  //kt //codex 12/16/26
+  popAutoAddProblems.Enabled := Assigned(frmProblems);  //kt //codex 12/16/26
   //mnuNewProblem.Enabled := IsProblemListNode(Node);
 
 end;
@@ -1742,6 +1748,9 @@ var Node: TTreeNode;
     x, ProbIEN, ProbCategory : string;
 begin
   inherited;
+  if not Assigned(frmProblems) then begin  //kt //codex 12/16/26
+    Exit;  //kt //codex 12/16/26
+  end;  //kt //codex 12/16/26
   //MessageDlg('Here I can edit problem', mtInformation, [mbOK], 0);
   Node := tvProblems.Selected;
   if not assigned(Node) then exit;
@@ -1769,6 +1778,9 @@ procedure TfrmDrawers.mnuNewProblemClick(Sender: TObject);
 //kt added 6/15
 begin
   inherited;
+  if not Assigned(frmProblems) then begin  //kt //codex 12/16/26
+    Exit;  //kt //codex 12/16/26
+  end;  //kt //codex 12/16/26
   frmFrame.SetActiveTab(CT_PROBLEMS);
   if PlPt = nil then begin
     frmProblems.LoadProblems;

@@ -1002,7 +1002,6 @@ inherited frmFrame: TfrmFrame
         Top = 1
         Width = 64
         Height = 39
-        Cursor = crHandPoint
         Align = alClient
         Alignment = taRightJustify
         BevelEdges = [beLeft]
@@ -1019,8 +1018,6 @@ inherited frmFrame: TfrmFrame
         ShowCaption = False
         ShowHint = True
         TabOrder = 11
-        TabStop = True
-        OnClick = pnlScheduleClick
       end
     end
     object stsArea: TStatusBar

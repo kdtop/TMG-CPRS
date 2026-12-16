@@ -42,9 +42,9 @@ object frmMemoEdit: TfrmMemoEdit
     ParentFont = False
   end
   object memEdit: TMemo
-    Left = -6
+    Left = 8
     Top = 29
-    Width = 459
+    Width = 445
     Height = 248
     Anchors = [akLeft, akTop, akRight, akBottom]
     Lines.Strings = (

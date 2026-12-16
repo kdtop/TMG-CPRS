@@ -20,9 +20,8 @@ object frmChangeLog: TfrmChangeLog
     Top = 0
     Width = 629
     Height = 359
-    Align = alTop
+    Anchors = [akLeft, akTop, akRight, akBottom]
     TabOrder = 0
-    ExplicitTop = 3
     ControlData = {
       4C000000024100001B2500000000000000000000000000000000000000000000
       000000004C000000000000000000000001000000E0D057007335CF11AE690800
@@ -35,6 +34,7 @@ object frmChangeLog: TfrmChangeLog
     Top = 368
     Width = 75
     Height = 25
+    Anchors = [akRight, akBottom]
     Caption = '&Close'
     ModalResult = 1
     TabOrder = 1

@@ -395,9 +395,9 @@ var
   Entry: string;
 begin
   Entry := Lines[EntryIndex];
-  Result := Piece(Entry, '^', 2) + ' from ' +
-    RxHxExternalDateTime(Piece(Entry, '^', 3)) + ' to ' +
-    RxHxExternalDateTime(Piece(Entry, '^', 4));
+  Result := RxHxExternalDateTime(Piece(Entry, '^', 3)) + ' - ' +  //kt //codex 12/16/26
+    RxHxExternalDateTime(Piece(Entry, '^', 4)) + ': ' +  //kt //codex 12/16/26
+    Piece(Entry, '^', 2);  //kt //codex 12/16/26
 end;
 
 function RxHxNoteLabel(const NoteLine: string): string;

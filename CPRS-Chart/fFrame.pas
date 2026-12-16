@@ -296,7 +296,7 @@ type
     procedure lblLoadSequelPatClick(Sender: TObject);
     procedure timCheckSequelTimer(Sender: TObject);
     procedure mnuAnticoagulationToolClick(Sender: TObject);
-    procedure pnlScheduleClick(Sender: TObject);
+    //kt //codex original --> procedure pnlScheduleClick(Sender: TObject);
     procedure timScheduleTimer(Sender: TObject);
     procedure timMessageHeartbeatTimer(Sender: TObject); //kt //codex 11/29/26
     procedure mnuLabTextClick(Sender: TObject);
@@ -1976,7 +1976,7 @@ begin
 
   CreateTab(tpsLeft, CT_DASHBOARD,'Dashboard');  //tmg 4/19/24
   CreateTab(tpsLeft, CT_COVER,    'Cover Sheet');
-  CreateTab(tpsLeft, CT_PROBLEMS, 'Problems');
+  //kt //codex original --> CreateTab(tpsLeft, CT_PROBLEMS, 'Problems');
   { //kt removing 8/24/26 since we don't use
   CreateTab(tpsLeft, CT_MEDS,     'Meds');
   }
@@ -2589,7 +2589,10 @@ begin
   if FCreateProgress > FCP_FORMS then begin
     mnuFrame.Merge(nil);
     frmCover.Close;      //frmCover.Release;
-    frmProblems.Close;   //frmProblems.Release;
+    //kt //codex original --> frmProblems.Close;   //frmProblems.Release;
+    if Assigned(frmProblems) then begin  //kt //codex 12/16/26
+      frmProblems.Close;  //kt //codex 12/16/26
+    end;  //kt //codex 12/16/26
     //kt //codex original --> frmMeds.Close;       //frmMeds.Release;
     if Assigned(frmMeds) then frmMeds.Close;       //frmMeds.Release;  //kt //codex 8/25/26
     frmOrders.Close;     //frmOrders.Release;
@@ -2642,7 +2645,10 @@ begin
   with Message do begin
     if assigned(frmEncounterFrame) then frmEncounterFrame.NotifyOrder(WParam, TOrder(LParam));  //kt added
     frmCover.NotifyOrder(WParam, TOrder(LParam));
-    frmProblems.NotifyOrder(WParam, TOrder(LParam));
+    //kt //codex original --> frmProblems.NotifyOrder(WParam, TOrder(LParam));
+    if Assigned(frmProblems) then begin  //kt //codex 12/16/26
+      frmProblems.NotifyOrder(WParam, TOrder(LParam));  //kt //codex 12/16/26
+    end;  //kt //codex 12/16/26
     //kt //codex original --> frmMeds.NotifyOrder(WParam, TOrder(LParam));
     if Assigned(frmMeds) then frmMeds.NotifyOrder(WParam, TOrder(LParam));  //kt //codex 8/25/26
     frmOrders.NotifyOrder(WParam, TOrder(LParam));
@@ -4363,7 +4369,10 @@ begin
   ChangeFont(UserFontSize);
   //kt 5/26/14 SetUserBounds(TControl(frmFrame));
   SetFormPosition(TForm(frmFrame));  //kt 5/26/14
-  SetUserWidths(TControl(frmProblems.pnlLeft));
+  //kt //codex original --> SetUserWidths(TControl(frmProblems.pnlLeft));
+  if Assigned(frmProblems) then begin  //kt //codex 12/16/26
+    SetUserWidths(TControl(frmProblems.pnlLeft));  //kt //codex 12/16/26
+  end;  //kt //codex 12/16/26
   //SetUserWidths(TControl(frmMeds.pnlLeft));
   SetUserWidths(TControl(frmOrders.pnlLeft));
   SetUserWidths(TControl(frmNotes.pnlLeft));
@@ -4435,7 +4444,10 @@ begin
       //kt 5/26/14 Add(StrUserBounds(frmFrame));
       SaveUserBounds(frmFrame);  //kt added 5/26/14
       Add(StrUserBounds(frmFrame));
-      Add(StrUserWidth(frmProblems.pnlLeft));
+      //kt //codex original --> Add(StrUserWidth(frmProblems.pnlLeft));
+      if Assigned(frmProblems) then begin  //kt //codex 12/16/26
+        Add(StrUserWidth(frmProblems.pnlLeft));  //kt //codex 12/16/26
+      end;  //kt //codex 12/16/26
       //Add(StrUserWidth(frmMeds.pnlLeft));
       Add(StrUserWidth(frmOrders.pnlLeft));
       Add(StrUserWidth(frmNotes.pnlLeft));
@@ -4768,7 +4780,10 @@ begin
 
   //Now that the form elements are resized, the pages will know what size to take.
   frmCover.SetFontSize(NewFontSize);                // child pages lack a ParentFont property
-  frmProblems.SetFontSize(NewFontSize);
+  //kt //codex original --> frmProblems.SetFontSize(NewFontSize);
+  if Assigned(frmProblems) then begin  //kt //codex 12/16/26
+    frmProblems.SetFontSize(NewFontSize);  //kt //codex 12/16/26
+  end;  //kt //codex 12/16/26
   //kt //codex original --> frmMeds.SetFontSize(NewFontSize);
   if Assigned(frmMeds) then frmMeds.SetFontSize(NewFontSize);  //kt //codex 8/25/26
   frmOrders.SetFontSize(NewFontSize);
@@ -5013,7 +5028,10 @@ begin
   CT_IMAGING:  frmImagingReports.RequestPrint; //kt //codex 11/17/26
   CT_LABS:     frmLabs.RequestPrint;
   CT_ORDERS:   frmOrders.RequestPrint;
-  CT_PROBLEMS: frmProblems.RequestPrint;
+  //kt //codex original --> CT_PROBLEMS: frmProblems.RequestPrint;
+  CT_PROBLEMS: if Assigned(frmProblems) then begin  //kt //codex 12/16/26
+    frmProblems.RequestPrint;  //kt //codex 12/16/26
+  end;  //kt //codex 12/16/26
   CT_SURGERY:  if Assigned(frmSurgery) then frmSurgery.RequestPrint;
   {//kt 8/24/26
   CT_WEBTAB1..CT_LAST_WEBTAB:  begin                                                     //kt 9/11
@@ -5061,7 +5079,10 @@ begin
   if Message.WParam = SC_MAXIMIZE then begin
     // form becomes maximized;
     frmOrders.mnuOptimizeFieldsClick(self);
-    frmProblems.mnuOptimizeFieldsClick(self);
+    //kt //codex original --> frmProblems.mnuOptimizeFieldsClick(self);
+    if Assigned(frmProblems) then begin  //kt //codex 12/16/26
+      frmProblems.mnuOptimizeFieldsClick(self);  //kt //codex 12/16/26
+    end;  //kt //codex 12/16/26
     //kt //codex original --> frmMeds.mnuOptimizeFieldsClick(self);
     if Assigned(frmMeds) then frmMeds.mnuOptimizeFieldsClick(self);  //kt //codex 8/25/26
   end else if Message.WParam = SC_MINIMIZE then begin
@@ -5069,7 +5090,10 @@ begin
   end else if Message.WParam = SC_RESTORE then begin
     // form is restored (from maximized);
     frmOrders.mnuOptimizeFieldsClick(self);
-    frmProblems.mnuOptimizeFieldsClick(self);
+    //kt //codex original --> frmProblems.mnuOptimizeFieldsClick(self);
+    if Assigned(frmProblems) then begin  //kt //codex 12/16/26
+      frmProblems.mnuOptimizeFieldsClick(self);  //kt //codex 12/16/26
+    end;  //kt //codex 12/16/26
     //kt //codex original --> frmMeds.mnuOptimizeFieldsClick(self);
     if Assigned(frmMeds) then frmMeds.mnuOptimizeFieldsClick(self);  //kt //codex 8/25/26
   end;
@@ -5146,11 +5170,11 @@ begin
     ViewInfo(mnuViewReminders);
 end;
 
-procedure TfrmFrame.pnlScheduleClick(Sender: TObject);
-begin
-  inherited;
-  Showmessage('Schedule report coming soon.');
-end;
+//kt //codex original --> procedure TfrmFrame.pnlScheduleClick(Sender: TObject);
+//kt //codex original --> begin
+//kt //codex original -->   inherited;
+//kt //codex original -->   Showmessage('Schedule report coming soon.');
+//kt //codex original --> end;
 
 procedure TfrmFrame.pnlTimerMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 begin
@@ -5899,7 +5923,10 @@ begin
 
   // Forms for other tabs:
   frmCover.visible := false;
-  frmProblems.visible := false;
+  //kt //codex original --> frmProblems.visible := false;
+  if Assigned(frmProblems) then begin  //kt //codex 12/16/26
+    frmProblems.visible := false;  //kt //codex 12/16/26
+  end;  //kt //codex 12/16/26
   //kt //codex original --> frmMeds.visible := false;
   if Assigned(frmMeds) then frmMeds.visible := false;  //kt //codex 8/25/26
   frmOrders.visible := false;

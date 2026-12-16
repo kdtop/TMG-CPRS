@@ -7,6 +7,18 @@ Project: `CPRS-Chart\CPRSChart.dproj`
 <!-- Put dated status updates and session history in changelog.md, not HANDOFF.md. -->
 Status updates and historical milestones belong in [changelog.md](changelog.md). Keep this handoff focused on current context, standing instructions, and next steps.
 
+## Updating the CPRS Changelog
+
+- Add new entries at the top of [changelog.md](changelog.md), newest date first. Use UTF-8 Markdown with a heading such as `## 2026-12-04 — Display RTF and plain text from both Billable Items report buttons`. Use an ISO date, spaces around the em dash, and a concise, action-oriented heading that tells a CPRS user what changed. Keep the heading text to 170 characters or fewer.
+- Leave a blank line after the heading, then write the details as Markdown bullets, one source line per bullet. Record runtime confirmation and pending verification accurately. Keep detailed handoff notes and Wine experiments in their existing files.
+- Separate work sessions can share the same date. `IMPORTLOG^TMGCHNG1` groups their headings and bullets into one FileMan 22760 date entry per CPRS version. It skips identical records and updates changed descriptions and details in place.
+- When the user asks to update the changelog, import it after saving the Markdown. With an empty version argument, the wrapper uses the Win32 Debug `FileDescription` from `CPRS-Chart/CPRSChart.dproj`. To target another build or refresh a previous version, pass its exact `FileDescription` first space-delimited token, including the date format, as used by `ViewChangeLog` in `fFrame.pas`.
+- Use the approved direct-mode context and `IMPORTCPRS^TMGCHNG1`, which supplies the repository changelog path. If the M routine changed, ask the user to compile it and wait for confirmation before calling it. Check `RESULT(0)` for success and report the added, updated, and unchanged counts.
+
+```bash
+./codex_direct_ydb 'SET DUZ=168 DO DUZ^XUP(DUZ) DO IMPORTCPRS^TMGCHNG1("",.RESULT) ZWRITE RESULT'
+```
+
 ## Environment
 
 - Delphi 12 compilation must be run from inside the Windows Server session where Delphi is installed and licensed.

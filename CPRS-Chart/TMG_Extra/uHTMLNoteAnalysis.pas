@@ -80,13 +80,19 @@ function AnalyzeHTMLNote(const AHTML: string): TJSONObject; overload;
 function AnalyzeHTMLNote(const AHTML: string; const AsOfDate: TDateTime): TJSONObject; overload;
 function FormatNoteTables(const AHTML: string; out Converted: Integer; Skipped: TStrings): string; //kt //codex 12/14/26
 function RestoreNoteTextTables(const AHTML: string; out Converted: Integer): string; //kt //codex 12/14/26
+function HasTaggedNoteTables(const AHTML: string): Boolean; //kt //codex 12/20/26
 
 const
   NoteTableClass = 'cprs-note-table'; //kt //codex 12/14/26
+  NoteTableIDAttribute = 'data-cprs-table-id'; //kt //codex 12/20/26
+  NoteTableOriginalAttribute = 'data-cprs-table-original'; //kt //codex 12/20/26
+  NoteTableIndentAttribute = 'data-cprs-table-indent'; //kt //codex 12/20/26
+  NoteTableRowIndentAttribute = 'data-cprs-row-indent'; //kt //codex 12/20/26
   NoteTableEditURL = 'about:CPRSNoteTableEdit^'; //kt //codex 12/14/26
   NoteTableDeleteURL = 'about:CPRSNoteTableDelete^'; //kt //codex 12/14/26
 
-function NoteTableRowMarkup(const RowHTML: string): string; //kt //codex 12/14/26
+function NoteTableRowMarkup(const RowHTML: string; IndentOverride: Integer = -1): string; //kt //codex 12/20/26
+function NoteTableRowIndent(const RowMarkup: string): Integer; //kt //codex 12/20/26
 
 implementation
 
@@ -341,21 +347,73 @@ begin
   end;
 end;
 
-function NoteTableRowMarkup(const RowHTML: string): string;
-//kt //codex added entire function 12/14/26
-const
-  CellStart = '<code style="display:block;font:12px Consolas,Courier New,monospace;' +
-    'line-height:1.1;padding:1px 8px;white-space:pre">';
+function HasTaggedNoteTables(const AHTML: string): Boolean;
+//kt //codex added entire function 12/20/26
+var
+  Tables: THTMLTableRanges;
 begin
-  if RowHTML = '' then begin
-    Result := CellStart + '&nbsp;</code>';
-  end else begin
-    Result := CellStart + RowHTML + '</code>';
+  FindTables(AHTML, UpperCase(AHTML), Tables);
+  Result := Length(Tables) > 0;
+end;
+
+function StripNoteTableIndent(const RowHTML: string; out Spaces: Integer): string;
+//kt //codex added entire function 12/20/26
+const
+  SpaceEntity = '^&(?:nbsp|#0*32|#0*160|#x0*20|#x0*a0);';
+var
+  Position, TagEnd: Integer;
+  Entity: TMatch;
+begin
+  Spaces := 0;
+  Position := 1;
+  Result := RowHTML;
+  while Position <= Length(Result) do begin
+    if Result[Position] = '<' then begin
+      TagEnd := PosEx('>', Result, Position + 1);
+      if TagEnd = 0 then begin
+        Break;
+      end;
+      Position := TagEnd + 1;
+    end else if CharInSet(Result[Position], [' ', #160]) then begin
+      Delete(Result, Position, 1);
+      Inc(Spaces);
+    end else if Result[Position] = '&' then begin
+      Entity := TRegEx.Match(Copy(Result, Position, 12), SpaceEntity, [roIgnoreCase]);
+      if not Entity.Success then begin
+        Break;
+      end;
+      Delete(Result, Position, Entity.Length);
+      Inc(Spaces);
+    end else begin
+      Break;
+    end;
   end;
 end;
 
+function NoteTableRowMarkup(const RowHTML: string; IndentOverride: Integer): string; //kt //codex 12/20/26
+//kt //codex added entire function 12/14/26
+const
+  CellStyle = ' style="display:block;font:12px Consolas,Courier New,monospace;' + //kt //codex 12/20/26
+    'line-height:1.1;padding:1px 8px;white-space:pre">'; //kt //codex 12/20/26
+var //kt //codex 12/20/26
+  CellStart, Content: string; //kt //codex 12/20/26
+  RemovedSpaces: Integer; //kt //codex 12/20/26
+begin
+  CellStart := '<code'; //kt //codex 12/20/26 -- begin mod --
+  if IndentOverride >= 0 then begin
+    CellStart := CellStart + ' ' + NoteTableRowIndentAttribute + '="' + IntToStr(IndentOverride) + '"';
+  end;
+  CellStart := CellStart + CellStyle;
+  Content := StripNoteTableIndent(RowHTML, RemovedSpaces);
+  if Content = '' then begin
+    Result := CellStart + '&nbsp;</code>';
+  end else begin
+    Result := CellStart + Content + '</code>';
+  end; //kt //codex 12/20/26 -- end mod --
+end;
+
 function ReadNoteTableRows(const SourceHTML: string; HeaderLength: Integer; out RowMarkup, Reason: string; //kt //codex 12/14/26
-  out EndsWithBreak: Boolean): Boolean; //kt //codex 12/14/26
+  out EndsWithBreak: Boolean; out TableIndent: Integer): Boolean; //kt //codex 12/20/26
 //kt //codex added entire function 12/14/26
 const
   InlineTags = ' A B BIG CODE EM FONT I MARK S SMALL SPAN STRIKE STRONG SUB SUP TT U ';
@@ -379,13 +437,26 @@ var
   procedure FinishRow;
   var
     FormatIndex: Integer;
+    RowIndent: Integer; //kt //codex 12/20/26
   begin
     for FormatIndex := Tags.Count - 1 downto 0 do begin //kt //codex 12/14/26 -- begin mod --
       if OpenFormatting[FormatIndex] <> '' then begin
         RowHTML := RowHTML + '</' + Tags[FormatIndex] + '>';
       end;
     end;
-    Rows.Append(NoteTableRowMarkup(RowHTML)); //kt //codex 12/14/26 -- end mod --
+    //kt //codex original --> Rows.Append(NoteTableRowMarkup(RowHTML));
+    if StripNoteTableIndent(RowText, RowIndent) = '' then begin //kt //codex 12/20/26 -- begin mod --
+      Rows.Append(NoteTableRowMarkup(''));
+      Exit;
+    end;
+    if TableIndent < 0 then begin
+      TableIndent := RowIndent;
+    end;
+    if RowIndent = TableIndent then begin
+      Rows.Append(NoteTableRowMarkup(RowHTML));
+    end else begin
+      Rows.Append(NoteTableRowMarkup(RowHTML, RowIndent));
+    end; //kt //codex 12/20/26 -- end mod --
   end;
 
 begin
@@ -393,7 +464,10 @@ begin
   RowMarkup := '';
   Reason := '';
   EndsWithBreak := False;
+  TableIndent := -1; //kt //codex 12/20/26
   BodyHTML := Copy(SourceHTML, HeaderLength + 1, MaxInt);
+  // A source newline after BR separates markup and does not indent the next row. //kt //codex 12/20/26
+  BodyHTML := TRegEx.Replace(BodyHTML, '(<br\s*/?>)[ \t]*(?:\r\n|\r|\n)', '$1', [roIgnoreCase]); //kt //codex 12/20/26
   BodyHTML := StringReplace(BodyHTML, #13#10, ' ', [rfReplaceAll]);
   BodyHTML := StringReplace(BodyHTML, #13, ' ', [rfReplaceAll]);
   BodyHTML := StringReplace(BodyHTML, #10, ' ', [rfReplaceAll]);
@@ -504,6 +578,9 @@ begin
       FinishRow;
     end;
     RowMarkup := Rows.ToString;
+    if TableIndent < 0 then begin //kt //codex 12/20/26
+      TableIndent := 0; //kt //codex 12/20/26
+    end; //kt //codex 12/20/26
     Result := True;
   finally
     Rows.Free;
@@ -522,8 +599,9 @@ const
 var
   TableGuid: TGUID;
   Header: TMatch;
-  RowMarkup, BreakAttribute, HeadingID: string;
+  RowMarkup, BreakAttribute, HeadingID, OriginalPayload: string; //kt //codex 12/20/26
   EndsWithBreak: Boolean;
+  TableIndent: Integer; //kt //codex 12/20/26
 begin
   Result := '';
   Header := TRegEx.Match(SourceHTML, NoteTableHeaderPattern, [roIgnoreCase]);
@@ -531,7 +609,7 @@ begin
     Reason := 'Unrecognized table header.';
     Exit;
   end;
-  if not ReadNoteTableRows(SourceHTML, HeaderLength, RowMarkup, Reason, EndsWithBreak) then begin
+  if not ReadNoteTableRows(SourceHTML, HeaderLength, RowMarkup, Reason, EndsWithBreak, TableIndent) then begin //kt //codex 12/20/26
     Exit;
   end;
   BreakAttribute := '';
@@ -543,8 +621,15 @@ begin
     Exit;
   end;
   HeadingID := 'cprs-table-' + Copy(GuidToString(TableGuid), 2, 36);
+  OriginalPayload := TNetEncoding.Base64.EncodeBytesToString(TEncoding.UTF8.GetBytes(SourceHTML)); //kt //codex 12/20/26
+  OriginalPayload := StringReplace(OriginalPayload, #13, '', [rfReplaceAll]); //kt //codex 12/20/26
+  OriginalPayload := StringReplace(OriginalPayload, #10, '', [rfReplaceAll]); //kt //codex 12/20/26
   // A span keeps the wrapper valid inside both note paragraphs and list items.
   Result := '<span class="' + NoteTableClass + '"' + BreakAttribute + //kt //codex 12/14/26 -- begin mod --
+    ' ' + NoteTableIDAttribute + '="' + HeadingID + '"' + //kt //codex 12/20/26
+    ' ' + NoteTableIndentAttribute + '="' + IntToStr(TableIndent) + '"' + //kt //codex 12/20/26
+    ' ' + NoteTableOriginalAttribute + '="' + //kt //codex 12/20/26
+    OriginalPayload + '"' + //kt //codex 12/20/26
     ' contenteditable="false" style="display:block;margin-bottom:1em;overflow-x:auto;overflow-y:hidden;' +
     'border:1px solid #9fbad0;border-radius:4px;background:#fff;color:#202020;padding-bottom:14px">' +
     '<b style="display:block;background:#2f75b5;color:#fff;' +
@@ -555,7 +640,33 @@ begin
     '</b>' + RowMarkup + '</span>'; //kt //codex 12/14/26 -- end mod --
 end;
 
-function NoteTableTextFromMarkup(const Markup: string; EndsWithBreak: Boolean): string;
+function ReadNoteTableIndent(const Tag, Attribute: string; DefaultIndent: Integer): Integer;
+//kt //codex added entire function 12/20/26
+var
+  Indent: TMatch;
+begin
+  //kt //codex 12/20/26 -- prior code below --
+  //kt //codex original --> Indent := TRegEx.Match(Tag, '\s' + Attribute +
+  //kt //codex original -->   '\s*=\s*(?:"(\d+)"|''(\d+)''|(\d+)(?=\s|>))', [roIgnoreCase]);
+  //kt //codex original --> if Indent.Success then begin
+  //kt //codex original -->   Result := StrToIntDef(Indent.Groups[1].Value + Indent.Groups[2].Value + Indent.Groups[3].Value, DefaultIndent);
+  Indent := TRegEx.Match(Tag, '\s' + Attribute + //kt //codex 12/20/26 -- begin mod --
+    '\s*=\s*(["'']?)([0-9]+)\1(?=\s|/?>)', [roIgnoreCase]);
+  if Indent.Success then begin
+    Result := StrToIntDef(Indent.Groups[2].Value, DefaultIndent); //kt //codex 12/20/26 -- end mod --
+  end else begin
+    Result := DefaultIndent;
+  end;
+end;
+
+function NoteTableRowIndent(const RowMarkup: string): Integer;
+//kt //codex added entire function 12/20/26
+begin
+  Result := ReadNoteTableIndent(RowMarkup, NoteTableRowIndentAttribute, -1);
+end;
+
+function NoteTableTextFromMarkup(const Markup: string; EndsWithBreak: Boolean;
+  TableIndent: Integer): string; //kt //codex 12/20/26
 //kt //codex added entire function 12/14/26
 const
   TagAttributes = '(?:[^<>"'']++|"[^"]*"|''[^'']*'')*';
@@ -565,6 +676,7 @@ var
   UpperMarkup, RowHTML: string;
   Rows: TStringBuilder;
   Position, CloseStart, CloseEnd: Integer;
+  RowIndent, RemovedSpaces: Integer; //kt //codex 12/20/26
 begin
   Position := 1; //kt //codex 12/14/26 -- begin mod --
   HeaderContainer := TRegEx.Match(Markup, '^\s*<b\b' + TagAttributes + '>', [roIgnoreCase]);
@@ -612,7 +724,19 @@ begin
       if SameText(Trim(RowHTML), '&nbsp;') or (Trim(RowHTML) = #160) then begin
         RowHTML := '';
       end;
-      Rows.Append('<BR>' + RowHTML);
+      //kt //codex original --> Rows.Append('<BR>' + RowHTML);
+      Rows.Append('<BR>'); //kt //codex 12/20/26 -- begin mod --
+      RowIndent := NoteTableRowIndent(Row.Value);
+      if RowIndent < 0 then begin
+        RowIndent := TableIndent;
+      end;
+      if (RowHTML <> '') and (RowIndent >= 0) then begin
+        RowHTML := StripNoteTableIndent(RowHTML, RemovedSpaces);
+        if (RowHTML <> '') and (RowIndent > 0) then begin
+          Rows.Append(DupeString('&nbsp;', RowIndent));
+        end;
+      end;
+      Rows.Append(RowHTML); //kt //codex 12/20/26 -- end mod --
       Position := SkipVisualWhitespace(Markup, UpperMarkup, CloseEnd + 1, Length(Markup));
     end;
     if EndsWithBreak then begin
@@ -671,15 +795,22 @@ var
   Wrapper, Payload, Header: TMatch;
   UpperHTML, SourceHTML, RowMarkup, Reason: string;
   Index, ContentStart, CloseStart, CloseEnd, NextSpan: Integer;
+  TableIndent, ValidatedIndent: Integer; //kt //codex 12/20/26
   EndsWithBreak: Boolean;
 begin
   Result := AHTML;
   Converted := 0;
   UpperHTML := UpperCase(AHTML);
+  if (Pos(UpperCase(NoteTableClass), UpperHTML) = 0) and //kt //codex 12/20/26
+    (Pos('DATA-CPRS-NOTE-TABLE', UpperHTML) = 0) then begin //kt //codex 12/20/26
+    Exit; //kt //codex 12/20/26
+  end; //kt //codex 12/20/26
   Tags := TRegEx.Matches(AHTML, '<span\b(?:[^<>"'']++|"[^"]*"|''[^'']*'')*>', [roIgnoreCase]);
   for Index := Tags.Count - 1 downto 0 do begin
     Wrapper := Tags[Index];
-    Payload := TRegEx.Match(Wrapper.Value, '\sdata-cprs-note-table\s*=\s*["'']?([A-Za-z0-9+/=]+)', [roIgnoreCase]);
+    //kt //codex original --> Payload := TRegEx.Match(Wrapper.Value, '\sdata-cprs-note-table\s*=\s*["'']?([A-Za-z0-9+/=]+)', [roIgnoreCase]);
+    Payload := TRegEx.Match(Wrapper.Value, //kt //codex 12/20/26
+      '\s(?:' + NoteTableOriginalAttribute + '|data-cprs-note-table)\s*=\s*["'']?([A-Za-z0-9+/=]+)', [roIgnoreCase]); //kt //codex 12/20/26
     if not Payload.Success and not TRegEx.IsMatch(Wrapper.Value,
       '\sclass\s*=\s*(?:"cprs-note-table"|''cprs-note-table''|cprs-note-table(?=\s|>))', [roIgnoreCase]) then begin
       Continue;
@@ -695,15 +826,19 @@ begin
       raise EConvertError.Create('A formatted table wrapper is incomplete.');
     end;
     if Payload.Success then begin
-      // Read drafts formatted by the first version of the menu command.
+      // Preserve the original markup of an untouched table, including older drafts. //kt //codex 12/20/26
       SourceHTML := TEncoding.UTF8.GetString(TNetEncoding.Base64.DecodeStringToBytes(Payload.Groups[1].Value));
     end else begin
       EndsWithBreak := TRegEx.IsMatch(Wrapper.Value,
         '\sdata-cprs-table-tail\s*=\s*(?:"br"|''br''|br(?=\s|>))', [roIgnoreCase]);
-      SourceHTML := NoteTableTextFromMarkup(Copy(AHTML, ContentStart, CloseStart - ContentStart), EndsWithBreak);
+      //kt //codex original --> SourceHTML := NoteTableTextFromMarkup(Copy(AHTML, ContentStart, CloseStart - ContentStart), EndsWithBreak);
+      TableIndent := ReadNoteTableIndent(Wrapper.Value, NoteTableIndentAttribute, -1); //kt //codex 12/20/26
+      SourceHTML := NoteTableTextFromMarkup(Copy(AHTML, ContentStart, CloseStart - ContentStart), //kt //codex 12/20/26
+        EndsWithBreak, TableIndent); //kt //codex 12/20/26
     end;
     Header := TRegEx.Match(SourceHTML, NoteTableHeaderPattern, [roIgnoreCase]);
-    if not Header.Success or not ReadNoteTableRows(SourceHTML, Header.Length, RowMarkup, Reason, EndsWithBreak) then begin
+    if not Header.Success or not ReadNoteTableRows(SourceHTML, Header.Length, RowMarkup, Reason, //kt //codex 12/20/26
+      EndsWithBreak, ValidatedIndent) then begin //kt //codex 12/20/26
       raise EConvertError.Create('A formatted table could not be converted to tagged text. ' + Reason);
     end;
     Delete(Result, Wrapper.Index, CloseEnd - Wrapper.Index + 1);

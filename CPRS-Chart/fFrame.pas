@@ -114,6 +114,7 @@ type
     mnuView: TMenuItem;
     mnuViewChart: TMenuItem;
     mnuChartReports: TMenuItem;
+    mnuChartData: TMenuItem; //kt //codex 12/20/26
     mnuChartLabs: TMenuItem;
     mnuChartDCSumm: TMenuItem;
     mnuChartCslts: TMenuItem;
@@ -701,6 +702,8 @@ uses
   fDashboard,     //TMG   4/19/24
   fPopHealth,       //TMG 8/6/24
   fTopics,          //kt //codex 9/14/26
+  fTableData, //kt //codex 12/20/26
+  rTableData, //kt //codex 12/20/26
   fRxHistory,       //kt //codex 11/2/26
   fChartExportHistory,   //TMG 5/14/24
   fAddSuspectConditions,     //kt 3/19/24
@@ -1148,6 +1151,7 @@ begin
     if Assigned(frmGraphData) then begin
       frmGraphData.InitializePatientData;
     end;
+    ReloadTableDiscreteEntries(Patient.DFN); //kt //codex 12/20/26
   end;
   if frmFrame.TimedOut then begin
     infoBox('CPRS has encountered a serious problem and is unable to display the selected patient''s data. '
@@ -1489,6 +1493,9 @@ begin
   if Assigned(frmTopics) then begin
     frmTopics.ClearPtData;
   end;
+  if Assigned(frmTableData) then begin //kt //codex 12/20/26
+    frmTableData.ClearPtData; //kt //codex 12/20/26
+  end; //kt //codex 12/20/26
   if Assigned(frmRxHistory) then begin
     frmRxHistory.ClearPtData;
   end;
@@ -1994,6 +2001,7 @@ begin
   CreateTab(tpsLeft, CT_IMAGING, 'Imaging'); //kt //codex 11/17/26
   CreateTab(tpsLeft, CT_REPORTS,  'Reports'); //kt //codex 11/17/26
   CreateTab(tpsLeft, CT_TOPICS,   'Topics'); //kt //codex 11/19/26
+  CreateTab(tpsLeft, CT_TABLEDATA, 'Data'); //kt //codex 12/20/26
   CreateTab(tpsLeft, CT_IMAGES,   'Pics', ImagesEnabled);  //kt 9/11  //kt changed 'Images' -> 'Pics' 8/24/26
   { //kt removing 8/26/26 since we don't use
   CreateTab(tpsLeft, CT_MAILBOX,  'Mailbox');  //kt 9/11
@@ -3181,6 +3189,7 @@ begin
     CT_DASHBOARD: SwitchToPage(Aside,frmDashboard);  //tmg  4/19/24
     CT_POPHEALTH: SwitchToPage(Aside,frmPopHealth);
     CT_TOPICS:    SwitchToPage(Aside,frmTopics);  //kt //codex 9/14/26
+    CT_TABLEDATA: SwitchToPage(Aside,frmTableData); //kt //codex 12/20/26
     CT_RXHISTORY: SwitchToPage(Aside,frmRxHistory);  //kt //codex 11/2/26
     //kt 8/24/26 CT_WEBTAB1..CT_LAST_WEBTAB:  SwitchToPage(Aside,TfrmPage(WebTabsList[PageID-CT_WEBTAB1]));  //kt 9/11
   end; {case}
@@ -5776,6 +5785,12 @@ begin
                     frmTopics.Parent := HolderPanel;                    //kt //codex 9/14/26
                     FfrmPagesList.AddObject(frmTopics.Name, frmTopics); //kt //codex 9/14/26
                   end;                                                   //kt //codex 9/14/26
+    CT_TABLEDATA: begin //kt //codex 12/20/26
+                    frmTableData := TfrmTableData.Create(Self); //kt //codex 12/20/26
+                    frmTableData.PageID := CT_TABLEDATA; //kt //codex 12/20/26
+                    frmTableData.Parent := HolderPanel; //kt //codex 12/20/26
+                    FfrmPagesList.AddObject(frmTableData.Name, frmTableData); //kt //codex 12/20/26
+                  end; //kt //codex 12/20/26
     CT_RXHISTORY : begin  //kt //codex 11/2/26
                     frmRxHistory := TfrmRxHistory.Create(Self);  //kt //codex 11/2/26
                     frmRxHistory.Parent := HolderPanel;  //kt //codex 11/2/26

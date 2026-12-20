@@ -16,7 +16,6 @@ object frmConsultLink: TfrmConsultLink
   Position = poMainFormCenter
   OnCreate = FormCreate
   OnDestroy = FormDestroy
-  OnShow = FormShow
   DesignSize = (
     348
     291)

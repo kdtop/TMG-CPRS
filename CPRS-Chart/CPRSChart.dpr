@@ -463,7 +463,9 @@ uses
   MSHTMLEvents in 'TMG_Extra\HTMLEdit\MSHTMLEvents.pas',
   fSnapshotTab in 'TMG_Extra\fSnapshotTab.pas' {frmSnapshotTab},
   rRPCsACM in 'TMG_Extra\AnticoagMgmtTool\rRPCsACM.pas',
-  SubfilesU in 'TMG_Extra\SubfilesU.pas' {SubfileForm};
+  SubfilesU in 'TMG_Extra\SubfilesU.pas' {SubfileForm}, //kt //codex 12/20/26
+  rTableData in 'rTableData.pas', //kt //codex 12/18/26
+  fTableData in 'TMG_Extra\fTableData.pas' {frmTableData}; //kt //codex 12/20/26
 
 {$R *.TLB}
 

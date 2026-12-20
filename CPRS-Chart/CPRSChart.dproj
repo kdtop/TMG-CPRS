@@ -1233,6 +1233,11 @@
             <Form>SubfileForm</Form>
             <FormType>dfm</FormType>
         </DCCReference>
+        <DCCReference Include="rTableData.pas"/>
+        <DCCReference Include="TMG_Extra\fTableData.pas">
+            <Form>frmTableData</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

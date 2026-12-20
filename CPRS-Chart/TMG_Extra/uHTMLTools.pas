@@ -168,6 +168,7 @@ implementation
        uImages,
        fTemplateDialog,
        WinSock,    // kt 5/22/25
+       System.NetEncoding, //kt //codex 12/20/26
        uTMGOptions;    //5/2/25
 
   type
@@ -1593,6 +1594,8 @@ const
 
 
   function HTMLEncode(const Data: string; var Modified : boolean): string;
+  //kt //codex 12/20/26 -- prior code below --
+  {
   //downloaded from here: https://stackoverflow.com/questions/2968082/is-there-a-delphi-standard-function-for-escaping-html
   var i: Integer;
   begin
@@ -1606,6 +1609,11 @@ const
         else result := result + Data[i];
       end; //case
     end;
+  end;
+  }
+  begin
+    Result := TNetEncoding.HTML.Encode(Data); //kt //codex 12/20/26 -- begin mod --
+    Modified := Result <> Data; //kt //codex 12/20/26 -- end mod --
   end;
 
   procedure HTMLEncode(const SL : TStringList); overload;

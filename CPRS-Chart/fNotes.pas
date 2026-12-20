@@ -68,6 +68,10 @@ type
   THandleLooseDoc = (hlMoveToScan,hlDelete,hlMoveToTIU);
   TNoteVerbs = (nvNone,nvNoteSelect);
   TTOCLocation = (toclInside,toclOutside);
+  TEditableNoteTable = record //kt //codex 12/20/26 -- begin mod --
+    ID: string;
+    Name: string;
+  end; //kt //codex 12/20/26 -- end mod --
 
 const
   vmHTML_MODE : array [false..true] of TViewModes = (vmText,vmHTML); //kt 9/11
@@ -487,6 +491,7 @@ type
     //kt //codex original --> FClearingForPatientClose: Boolean; //kt //codex 11/16/26
     FNavigatingTab : Boolean; //Currently Using tab to navigate
     FEditingIndex: Integer;                      // index of note being currently edited
+    FEditableNoteTables: TArray<TEditableNoteTable>; //kt //codex 12/20/26
     FChanged: Boolean;                           // true if any text has changed in the note
     FEditCtrl: TCustomEdit;
     FSilent: Boolean;
@@ -624,11 +629,14 @@ type
 //kt //codex original -->                             ParentData : string; DocSubject : string =  '';
 //kt //codex original -->                             Lines : TStrings = nil) : string;                           //kt 5/15
     function GetEditorHTMLText : string;
+    function TryGetEditorHTMLForSave(out HTML, ErrorText: string): Boolean; //kt //codex 12/20/26
     procedure RunMacro(Sender:TObject);                                                 //kt 3/16
     procedure HandleLooseDocument(LooseDocHandler:THandleLooseDoc);                     //kt 1/21
     procedure WebBrowserBeforeNavigate2(ASender: TObject; const pDisp: IDispatch; const URL, Flags, TargetFrameName, PostData, Headers: OleVariant; var Cancel: WordBool);  //TMG  4/12/22
     function FindEditableNoteTable(const HeadingID: string; out Heading: IHTMLElement): IHTMLElement; //kt //codex 12/14/26
     procedure HandleNoteTableAction(const HeadingID: string; DeleteTable: Boolean); //kt //codex 12/14/26
+    function SaveNoteTableRows(const DFN, TableHeading: string; NoteIEN: Int64; //kt //codex 12/20/26
+      Changes, Updates: TStrings): string; //kt //codex 12/20/26
     procedure HtmlEditorClick(Sender: TObject);                                         //kt 5/22
     procedure HandleMDMClosure(Sender: TObject);                                        //kt 1/21
     procedure DoDeleteDocument(DataString : string; ItemIndex : integer; NoPrompt : boolean = false);  //kt 5/15
@@ -654,6 +662,11 @@ type
     TOCLocation : TTOCLocation;             //TMG 2/19/24
     frmNoteTOC: TfrmNoteTOC;    //1/30/24
     FLoadingNotes: boolean;   //6/9/26 ELH added to limit user interruptions
+    procedure IndexEditableNoteTables; //kt //codex 12/20/26
+    function FormatInsertedNoteTables(const HTML: string): string; //kt //codex 12/20/26
+    function ActiveTableEditIEN: Int64; //kt //codex 12/20/26
+    function ApplyTableDataLinks(const DFN: string; NoteIEN: Int64; Links: TStrings; //kt //codex 12/20/26
+      out ErrorText: string; const ExcludeTableID: string = ''): Boolean; //kt //codex 12/20/26
     function SetClipText(szText:string):Boolean;
     procedure SaveCurrentNote(var Saved: Boolean; AltMode : boolean = false);           //kt moved from private to public.  //kt added AltMode Param 4/7/23
     function CanReleaseEditedNote(const DFN: string; NoteIEN: Int64): Boolean; //kt //codex 11/29/26
@@ -764,7 +777,7 @@ uses fFrame, fVisit, fEncnt, rCore, uCore, fNoteBA, fNoteBD, fSignItem, fEncount
      fMultiTIUSign,    //6/5/26
 //kt //codex original -->      VAUtils;
      //kt //codex original --> VAUtils, uHTMLNoteAnalysis, System.JSON, uTMGMsg; //kt //codex 11/30/26
-     VAUtils, uHTMLNoteAnalysis, System.JSON, uTMGMsg, fTopicTableEdit; //kt //codex 12/14/26
+     VAUtils, uHTMLNoteAnalysis, System.JSON, System.Variants, uTMGMsg, fTopicTableEdit, rTableData; //kt //codex 12/20/26
 
 const
 
@@ -2014,7 +2027,9 @@ begin
 //kt //codex original -->   if FEditNote.IsComponent then ChangesMode := CH_SIGN_NA else ChangesMode := CH_SIGN_YES;  //kt added
   ChangesMode := CH_SIGN_YES; //kt //codex 9/8/26
   Changes.Add(CH_DOC, SelectedNoteIDStr, GetTitleText(EditingIndex), '', ChangesMode);
-  Mode := [vmEdit] + [vmHTML_MODE[IsHTML(FEditNote.Lines) or (vmHTML in FViewMode)]]; //kt 9/11
+  //kt //codex original --> Mode := [vmEdit] + [vmHTML_MODE[IsHTML(FEditNote.Lines) or (vmHTML in FViewMode)]];
+  Mode := [vmEdit] + [vmHTML_MODE[IsHTML(FEditNote.Lines) or (vmHTML in FViewMode) or //kt //codex 12/20/26
+    HasTaggedNoteTables(FEditNote.Lines.Text)]]; //kt //codex 12/20/26
   SetDisplayToHTMLvsText(Mode,FEditNote.Lines);                                       //kt 9/11
   FChanged := False;
   if FEditNote.Title = TYP_ADDENDUM then begin
@@ -2098,7 +2113,7 @@ var
   EditingNoteIENVal: Int64;
   EmptyNote : boolean; //kt 9/11
   EditIsHTML : boolean;  //kt 5/15
-  HTMLText : string;
+  HTMLText, ErrorText: string; //kt //codex 12/20/26
 
   //kt NOTICE: I was previously using FViewMode to determine how to save edited note.
   //    This doesn't always work.  For example, if one note is being edited, but the user
@@ -2112,7 +2127,13 @@ begin
   //kt mods below 5/15
   EditIsHTML := (FHTMLEditMode = emHTML);
   if EditIsHTML then begin
-    HTMLText := GetEditorHTMLText;
+    //kt //codex original --> HTMLText := GetEditorHTMLText;
+    if not TryGetEditorHTMLForSave(HTMLText, ErrorText) then begin //kt //codex 12/20/26 -- begin mod --
+      if not FSilent then begin
+        InfoBox(TX_SAVE_ERROR1 + ErrorText + TX_SAVE_ERROR2, TC_SAVE_ERROR, MB_OK or MB_ICONWARNING);
+      end;
+      Exit;
+    end; //kt //codex 12/20/26 -- end mod --
     EmptyNote := (HtmlEditor.GetTextLen = 0) or not HTMLContainsVisibleItems(HTMLText);
     EmptyNote := False;   //This gets set far too often, ignoring HTML for some reason. Turning off this test for HTML for now   2/2/21
   end else begin
@@ -2239,8 +2260,226 @@ begin
   Result := True;
 end;
 
+function TfrmNotes.ActiveTableEditIEN: Int64;
+//kt //codex added entire function 12/20/26
+begin
+  Result := 0;
+  if EditingNoteActive and (FHTMLEditMode = emHTML) and not TMGLoadingForEdit and
+    Assigned(HtmlEditor) and HtmlEditor.Editable and Assigned(HtmlEditor.DOC) and
+    Assigned(HtmlEditor.DOC.body) then begin
+    Result := ActiveEditIEN;
+  end;
+end;
+
+procedure TfrmNotes.IndexEditableNoteTables;
+//kt //codex added entire procedure 12/20/26
+var
+  Elements: TInterfaceList;
+  Element, Heading: IHTMLElement;
+  Headings: IHTMLElementCollection;
+  TableID: string;
+  Index, Count: Integer;
+begin
+  FEditableNoteTables := nil;
+  if not Assigned(HtmlEditor) or not Assigned(HtmlEditor.DOC) or
+    not Assigned(HtmlEditor.DOC.body) then begin
+    Exit;
+  end;
+  Elements := TInterfaceList.Create;
+  try
+    HtmlEditor.GetElementsArrayByTagName('SPAN', Elements);
+    for Index := 0 to Elements.Count - 1 do begin
+      Element := IHTMLElement(Elements[Index]);
+      if not SameText(HTMLElement_GetClassName(Element), NoteTableClass) then begin
+        Continue;
+      end;
+      Headings := (Element as IHTMLElement2).getElementsByTagName('STRONG');
+      if Headings.length <> 1 then begin
+        Continue;
+      end;
+      Heading := Headings.item(0, EmptyParam) as IHTMLElement;
+      TableID := VarToStr(Element.getAttribute(NoteTableIDAttribute, 0));
+      if TableID = '' then begin
+        TableID := Heading.id;
+      end;
+      if (TableID = '') or not SameText(TableID, Heading.id) then begin
+        Continue;
+      end;
+      Count := Length(FEditableNoteTables);
+      SetLength(FEditableNoteTables, Count + 1);
+      FEditableNoteTables[Count].ID := TableID;
+      FEditableNoteTables[Count].Name := Trim(StringReplace(Heading.innerText, #160, ' ', [rfReplaceAll]));
+    end;
+  finally
+    Elements.Free;
+  end;
+end;
+
+function TfrmNotes.ApplyTableDataLinks(const DFN: string; NoteIEN: Int64; Links: TStrings;
+  out ErrorText: string; const ExcludeTableID: string): Boolean; //kt //codex 12/20/26
+//kt //codex added entire function 12/20/26
+var
+  TableInfo: TEditableNoteTable;
+  Body, Table, Heading, Row, TargetRow: IHTMLElement;
+  Rows: IHTMLElementCollection;
+  SavedRange: IHTMLTxtRange;
+  Skipped: TStringList;
+  Link, LinkName, LabelText, Value, RowText, NewText, CandidateIEN, TableIEN, HTML: string;
+  Index, Separator, Matches, Converted, ScrollPosition: Integer;
+  Ambiguous, Modified, MissingTable: Boolean; //kt //codex 12/20/26
+begin
+  Result := True;
+  ErrorText := '';
+  if (NoteIEN <= 0) or (ActiveTableEditIEN <> NoteIEN) or (Patient.DFN <> DFN) or
+    (Links.Count = 0) then begin
+    Exit;
+  end;
+  Body := HtmlEditor.DOC.body;
+  SavedRange := HtmlEditor.GetTextRange;
+  if Assigned(SavedRange) then begin
+    SavedRange := SavedRange.duplicate;
+  end;
+  ScrollPosition := HtmlEditor.GetScrollLocation;
+  Skipped := TStringList.Create;
+  try
+    try
+      HTML := FormatNoteTables(Body.innerHTML, Converted, Skipped);
+      if Converted > 0 then begin
+        Body.innerHTML := HTML;
+        GLOBAL_HTMLTemplateDialogsMgr.SyncFromHTMLDocument(HtmlEditor);
+      end;
+      for Index := 0 to Skipped.Count - 1 do begin
+        for Link in Links do begin
+          if StartsText(Trim(Piece(Link, '^', 2)) + ' - ', Skipped[Index]) then begin
+            ErrorText := ErrorText + Skipped[Index] + sLineBreak;
+            Break;
+          end;
+        end;
+      end;
+      IndexEditableNoteTables;
+      MissingTable := False; //kt //codex 12/20/26
+      for TableInfo in FEditableNoteTables do begin
+        if (Patient.DFN <> DFN) or (ActiveTableEditIEN <> NoteIEN) then begin //kt //codex 12/20/26
+          Break; //kt //codex 12/20/26
+        end; //kt //codex 12/20/26
+        if SameText(TableInfo.ID, ExcludeTableID) then begin //kt //codex 12/20/26
+          Continue; //kt //codex 12/20/26
+        end; //kt //codex 12/20/26
+        TableIEN := '';
+        Ambiguous := False;
+        for Link in Links do begin
+          if not SameText(TableInfo.Name, Trim(Piece(Link, '^', 2))) then begin
+            Continue;
+          end;
+          CandidateIEN := Piece(Link, '^', 1);
+          if (TableIEN <> '') and (TableIEN <> CandidateIEN) then begin
+            Ambiguous := True;
+            Break;
+          end;
+          TableIEN := CandidateIEN;
+        end;
+        if Ambiguous then begin
+          ErrorText := ErrorText + 'More than one table definition is named "' + TableInfo.Name + '".' + sLineBreak;
+          Continue;
+        end;
+        if TableIEN = '' then begin
+          Continue;
+        end;
+        Table := FindEditableNoteTable(TableInfo.ID, Heading);
+        if not Assigned(Table) then begin
+          //kt //codex original --> ErrorText := ErrorText + 'Could not locate "' + TableInfo.Name + '" in the editor.' + sLineBreak;
+          MissingTable := True; //kt //codex 12/20/26
+          Continue;
+        end;
+        for Link in Links do begin
+          LinkName := Piece(Link, '^', 1);
+          if LinkName <> TableIEN then begin
+            Continue;
+          end;
+          LabelText := Trim(Piece(Link, '^', 3));
+          Value := Piece(Link, '^', 5);
+          Rows := (Table as IHTMLElement2).getElementsByTagName('CODE');
+          Matches := 0;
+          TargetRow := nil;
+          NewText := LabelText + ' -> ' + Value;
+          for Index := 0 to Rows.length - 1 do begin
+            Row := Rows.item(Index, EmptyParam) as IHTMLElement;
+            RowText := StringReplace(Row.innerText, #160, ' ', [rfReplaceAll]);
+            //kt //codex original --> Separator := Pos(' -> ', RowText);
+            Separator := Pos(' ->', RowText); //kt //codex 12/20/26 -- begin mod --
+            if (Separator > 0) and ((Length(RowText) = Separator + 2) or
+              (Copy(RowText, Separator + 3, 1) = ' ')) and
+              SameText(Trim(Copy(RowText, 1, Separator - 1)), LabelText) then begin
+              Inc(Matches);
+              TargetRow := Row;
+              //kt //codex original --> NewText := Copy(string(Row.innerText), 1, Separator + 2) + ' ' + Value;
+              NewText := TrimLeft(Copy(RowText, 1, Separator + 2)) + ' ' + Value; //kt //codex 12/20/26
+            end; //kt //codex 12/20/26 -- end mod --
+          end;
+          if Matches > 1 then begin
+            ErrorText := ErrorText + 'More than one "' + LabelText + '" row appears in "' +
+              TableInfo.Name + '".' + sLineBreak;
+            Continue;
+          end;
+          if Assigned(TargetRow) and (string(TargetRow.innerText) = NewText) then begin
+            Continue;
+          end;
+          Table.removeAttribute(NoteTableOriginalAttribute, 0);
+          if Assigned(TargetRow) then begin
+            TargetRow.innerText := NewText;
+          end else begin
+            Table.insertAdjacentHTML('beforeEnd', NoteTableRowMarkup(HTMLEncode(NewText, Modified)));
+          end;
+          HtmlEditor.KeyStruck := True;
+          FChanged := True;
+        end;
+      end;
+      if MissingTable and (Patient.DFN = DFN) and (ActiveTableEditIEN = NoteIEN) then begin //kt //codex 12/20/26
+        IndexEditableNoteTables; //kt //codex 12/20/26
+      end; //kt //codex 12/20/26
+    except
+      on E: Exception do begin
+        ErrorText := ErrorText + E.Message;
+      end;
+    end;
+  finally
+    Skipped.Free;
+    //kt //codex original --> if Assigned(SavedRange) and InEditMode then begin
+    if (Patient.DFN = DFN) and (ActiveTableEditIEN = NoteIEN) then begin //kt //codex 12/20/26 -- begin mod --
+      if Assigned(SavedRange) and InEditMode then begin
+        try
+          SavedRange.select;
+        except
+          // An editor refresh can invalidate a saved range.
+        end;
+      end;
+      HtmlEditor.ScrollDoc(ScrollPosition);
+    end; //kt //codex 12/20/26 -- end mod --
+  end;
+  ErrorText := TrimRight(ErrorText);
+  Result := ErrorText = '';
+end;
+
+function TfrmNotes.TryGetEditorHTMLForSave(out HTML, ErrorText: string): Boolean;
+//kt //codex added entire function 12/20/26
+begin
+  ErrorText := '';
+  try
+    HTML := GetEditorHTMLText;
+    Result := True;
+  except
+    on E: EConvertError do begin
+      HTML := '';
+      ErrorText := 'Unable to restore a formatted note table. ' + E.Message;
+      Result := False;
+    end;
+  end;
+end;
+
 function TfrmNotes.GetEditorHTMLText : string;
 //kt added function 3/16
+var //kt //codex 12/20/26
+  Converted: Integer; //kt //codex 12/20/26
 begin
   if GLOBAL_HTMLTemplateDialogsMgr.HasEmbeddedDialog(HtmlEditor) then begin
     //later I can embed this functionality in THtmlObj, i.e. in GetHTMLText function...
@@ -2248,6 +2487,7 @@ begin
   end else begin
     Result := HtmlEditor.HTMLText;
   end;
+  Result := RestoreNoteTextTables(Result, Converted); //kt //codex 12/20/26
 end;
 
 function TfrmNotes.GetActiveEditorHTML(out HTML, ErrorText: string): Boolean;
@@ -2269,7 +2509,10 @@ begin
     ErrorText := 'The HTML note editor is not available.';
     Exit;
   end;
-  HTML := GetEditorHTMLText;
+  //kt //codex original --> HTML := GetEditorHTMLText;
+  if not TryGetEditorHTMLForSave(HTML, ErrorText) then begin //kt //codex 12/20/26
+    Exit; //kt //codex 12/20/26
+  end; //kt //codex 12/20/26
   if HTML = '' then begin
     ErrorText := 'The HTML note editor did not return its source.';
     Exit;
@@ -2570,6 +2813,9 @@ var
     RawHTML, TailHTML: string;
     TableAnalysis, TableInfo: TJSONObject;
     TableItems: TJSONArray;
+    Spans: IHTMLElementCollection; //kt //codex 12/20/26
+    Span: IHTMLElement; //kt //codex 12/20/26
+    SpanRange: IHTMLTxtRange; //kt //codex 12/20/26
   begin
     Result := False;
     ReplaceRange := nil;
@@ -2672,6 +2918,20 @@ var
     if not HasTable and (Pos('-- [', string(TopicContainer.innerText)) > 0) then begin
       Exit;
     end;
+    Spans := (TopicContainer as IHTMLElement2).getElementsByTagName('SPAN'); //kt //codex 12/20/26 -- begin mod --
+    for TableIndex := 0 to Spans.length - 1 do begin
+      Span := Spans.item(TableIndex, EmptyParam) as IHTMLElement;
+      if not SameText(HTMLElement_GetClassName(Span), NoteTableClass) then begin
+        Continue;
+      end;
+      SpanRange := Body.createTextRange;
+      SpanRange.moveToElementText(Span);
+      SpanRange.collapse(True);
+      if not HasTable or (SpanRange.compareEndPoints('StartToStart', TableRange) < 0) then begin
+        TableRange := SpanRange;
+        HasTable := True;
+      end;
+    end; //kt //codex 12/20/26 -- end mod --
     if not HasTable then begin
       TableRange := TopicRange.duplicate;
       TableRange.collapse(False);
@@ -2815,6 +3075,8 @@ var
   HPIStart, HPIEnd, ElementRange, SavedRange: IHTMLTxtRange;
   Elements, Containers: TInterfaceList;
   OriginalHTML, UpdatedHTML: TStringList;
+  Skipped: TStringList; //kt //codex 12/20/26
+  Converted: Integer; //kt //codex 12/20/26
   Element, Container, FoundContainer: IHTMLElement;
   Analysis: TJSONObject;
   Tables: TJSONArray;
@@ -2980,6 +3242,7 @@ begin
   Containers := TInterfaceList.Create;
   OriginalHTML := TStringList.Create;
   UpdatedHTML := TStringList.Create;
+  Skipped := TStringList.Create; //kt //codex 12/20/26
   try
     HtmlEditor.GetElementsArrayByTagName('U', Elements);
     for Index := 0 to TopicNames.Count - 1 do begin
@@ -3029,7 +3292,9 @@ begin
         OriginalHTML.Add(Container.innerHTML);
         UpdatedHTML.Add(Container.innerHTML);
       end;
-      HTML := StringReplace(UpdatedHTML[ContainerIndex], '--&nbsp;[', '-- [', [rfReplaceAll, rfIgnoreCase]);
+      //kt //codex original --> HTML := StringReplace(UpdatedHTML[ContainerIndex], '--&nbsp;[', '-- [', [rfReplaceAll, rfIgnoreCase]);
+      HTML := RestoreNoteTextTables(UpdatedHTML[ContainerIndex], Converted); //kt //codex 12/20/26
+      HTML := StringReplace(HTML, '--&nbsp;[', '-- [', [rfReplaceAll, rfIgnoreCase]); //kt //codex 12/20/26
       Analysis := AnalyzeHTMLNote(HTML);
       try
         Tables := Analysis.GetValue('tables') as TJSONArray;
@@ -3073,7 +3338,8 @@ begin
           end;
           HTML := HTML + '<BR><BR>' + TableHTML[Index] + '<BR>';
         end;
-        UpdatedHTML[ContainerIndex] := HTML;
+        //kt //codex original --> UpdatedHTML[ContainerIndex] := HTML;
+        UpdatedHTML[ContainerIndex] := FormatNoteTables(HTML, Converted, Skipped); //kt //codex 12/20/26
       finally
         Analysis.Free;
       end;
@@ -3090,6 +3356,7 @@ begin
         end;
         Container.innerHTML := UpdatedHTML[Index];
       end;
+      IndexEditableNoteTables; //kt //codex 12/20/26
       HtmlEditor.KeyStruck := True;
       FChanged := True;
       GLOBAL_HTMLTemplateDialogsMgr.SyncFromHTMLDocument(HtmlEditor);
@@ -3126,6 +3393,7 @@ begin
     end;
     (HtmlEditor.DOC.body as IHTMLElement2).ScrollTop := SavedScroll;
   finally
+    Skipped.Free; //kt //codex 12/20/26
     UpdatedHTML.Free;
     OriginalHTML.Free;
     Containers.Free;
@@ -3301,9 +3569,10 @@ var
 begin
   Result := nil;
   Heading := nil;
-  if not EditingNoteActive or not InEditMode or (FHTMLEditMode <> emHTML) or
-     not Assigned(HtmlEditor) or not HtmlEditor.Editable or not Assigned(HtmlEditor.DOC) or
-     not Assigned(HtmlEditor.DOC.body) then begin
+  //kt //codex original --> if not EditingNoteActive or not InEditMode or (FHTMLEditMode <> emHTML) or
+  //kt //codex original -->    not Assigned(HtmlEditor) or not HtmlEditor.Editable or not Assigned(HtmlEditor.DOC) or
+  //kt //codex original -->    not Assigned(HtmlEditor.DOC.body) then begin
+  if ActiveTableEditIEN <= 0 then begin //kt //codex 12/20/26
     Exit;
   end;
   Matches := TInterfaceList.Create;
@@ -3326,6 +3595,195 @@ begin
   end;
 end;
 
+function TfrmNotes.FormatInsertedNoteTables(const HTML: string): string;
+//kt //codex added entire function 12/20/26
+var
+  Converted: Integer;
+  Skipped: TStringList;
+  Source, Formatted: string;
+begin
+  Result := HTML;
+  if not HasTaggedNoteTables(HTML) then begin
+    Exit;
+  end;
+  Source := HTML;
+  if not TextIsHTML(Source) and (Pos(#10, Source) > 0) and (Pos('<', Source) = 0) then begin
+    Source := Text2HTML(Source, False);
+  end;
+  Skipped := TStringList.Create;
+  try
+    Formatted := FormatNoteTables(Source, Converted, Skipped);
+    if Converted > 0 then begin
+      Result := Formatted;
+    end;
+  finally
+    Skipped.Free;
+  end;
+end;
+
+function TryReadNoteDataRow(const Line: string; out RowLabel, Value: string): Boolean;
+//kt //codex added entire function 12/20/26
+var
+  Text: string;
+  Separator: Integer;
+begin
+  Text := StringReplace(Line, #160, ' ', [rfReplaceAll]);
+  Separator := Pos(' ->', Text);
+  if (Separator <= 1) or ((Separator + 2 < Length(Text)) and (Text[Separator + 3] <> ' ')) then begin
+    Exit(False);
+  end;
+  RowLabel := Trim(Copy(Text, 1, Separator - 1));
+  Value := Trim(Copy(Text, Separator + 3, MaxInt));
+  Result := RowLabel <> '';
+end;
+
+procedure CollectNoteDataChanges(Original, Edited, Changes: TStrings);
+//kt //codex added entire procedure 12/20/26
+var
+  Line, PriorLine, RowLabel, Value, PriorLabel, PriorValue: string;
+  Unchanged: Boolean;
+begin
+  Changes.Clear;
+  for Line in Edited do begin
+    if not TryReadNoteDataRow(Line, RowLabel, Value) or (Value = '') then begin
+      Continue;
+    end;
+    Unchanged := False;
+    for PriorLine in Original do begin
+      if TryReadNoteDataRow(PriorLine, PriorLabel, PriorValue) and
+        SameText(RowLabel, PriorLabel) and (Value = PriorValue) then begin
+        Unchanged := True;
+        Break;
+      end;
+    end;
+    if not Unchanged then begin
+      Changes.Add(RowLabel + #9 + Value);
+    end;
+  end;
+end;
+
+function TfrmNotes.SaveNoteTableRows(const DFN, TableHeading: string; NoteIEN: Int64;
+  Changes, Updates: TStrings): string;
+//kt //codex added entire function 12/20/26
+var
+  Entries: TArray<TTableDiscreteEntry>;
+  Entry: TTableDiscreteEntry;
+  TableInfo: TEditableNoteTable;
+  ChangesByKey, CurrentHeadings, TargetKeys, TargetRows, Matches: TStringList;
+  Match, KeySpec, Value, LabelText: string;
+  Index, LinkIndex, ExistingIndex, TargetIndex: Integer;
+
+  function FindLink(const Heading, DisplayLabel: string): Integer;
+  var
+    Item: Integer;
+  begin
+    Result := -1;
+    for Item := 0 to High(Entries) do begin
+      if SameText(Trim(Entries[Item].TableHeading), Trim(Heading)) and
+        SameText(Trim(Entries[Item].DisplayLabel), Trim(DisplayLabel)) then begin
+        if Result >= 0 then begin
+          Exit(-2);
+        end;
+        Result := Item;
+      end;
+    end;
+  end;
+
+begin
+  Updates.Clear;
+  Result := ListTableDiscreteEntries(DFN, Entries);
+  if Result <> '1^OK' then begin
+    Exit;
+  end;
+  if (Patient.DFN <> DFN) or (ActiveTableEditIEN <> NoteIEN) then begin
+    Exit('-1^The note context changed.');
+  end;
+  ChangesByKey := TStringList.Create;
+  CurrentHeadings := TStringList.Create;
+  TargetKeys := TStringList.Create;
+  TargetRows := TStringList.Create;
+  Matches := TStringList.Create;
+  try
+    ChangesByKey.NameValueSeparator := #9;
+    for Index := 0 to Changes.Count - 1 do begin
+      LabelText := Changes.Names[Index];
+      LinkIndex := FindLink(TableHeading, LabelText);
+      if LinkIndex = -2 then begin
+        Exit('-1^More than one linked row is named "' + LabelText + '" in "' + TableHeading + '".');
+      end;
+      if LinkIndex < 0 then begin
+        Continue;
+      end;
+      KeySpec := Entries[LinkIndex].KeySpec;
+      Value := Changes.ValueFromIndex[Index];
+      ExistingIndex := ChangesByKey.IndexOfName(KeySpec);
+      if ExistingIndex < 0 then begin
+        ChangesByKey.Add(KeySpec + #9 + Value);
+      end else if ChangesByKey.ValueFromIndex[ExistingIndex] <> Value then begin
+        Exit('-1^Conflicting changes for "' + KeySpec + '".');
+      end;
+    end;
+    if ChangesByKey.Count = 0 then begin
+      Exit;
+    end;
+    IndexEditableNoteTables;
+    CurrentHeadings.CaseSensitive := False;
+    for TableInfo in FEditableNoteTables do begin
+      CurrentHeadings.Add(TableInfo.Name);
+    end;
+    for Index := 0 to High(Entries) do begin
+      Entry := Entries[Index];
+      if (CurrentHeadings.IndexOf(Trim(Entry.TableHeading)) < 0) or
+        (FindLink(Entry.TableHeading, Entry.DisplayLabel) <> Index) then begin
+        Continue;
+      end;
+      TargetKeys.Add(Entry.KeySpec);
+      TargetRows.Add(Entry.TableIEN + '^' + Entry.TableHeading + '^' +
+        Entry.DisplayLabel + '^' + Entry.KeySpec);
+    end;
+    Result := SetNoteTableValues(DFN, ChangesByKey, TargetKeys, Matches);
+    if Result <> '1^OK' then begin
+      Exit;
+    end;
+    for Match in Matches do begin
+      TargetIndex := StrToIntDef(Piece(Match, '^', 1), 0) - 1;
+      if (TargetIndex >= 0) and (TargetIndex < TargetRows.Count) then begin
+        Updates.Add(TargetRows[TargetIndex] + '^' + Piece(Match, '^', 2));
+      end;
+    end;
+  finally
+    Matches.Free;
+    TargetRows.Free;
+    TargetKeys.Free;
+    CurrentHeadings.Free;
+    ChangesByKey.Free;
+  end;
+end;
+
+function PreviousNoteDataRowIndent(const EditedLine: string; OriginalLines, OriginalRows: TStrings): Integer;
+//kt //codex added entire function 12/20/26
+var
+  RowLabel, PriorLabel, UnusedValue: string;
+  Index, MatchIndex: Integer;
+begin
+  Result := -1;
+  if not TryReadNoteDataRow(EditedLine, RowLabel, UnusedValue) then begin
+    Exit;
+  end;
+  MatchIndex := -1;
+  for Index := 0 to OriginalLines.Count - 1 do begin
+    if TryReadNoteDataRow(OriginalLines[Index], PriorLabel, UnusedValue) and SameText(PriorLabel, RowLabel) then begin
+      if MatchIndex >= 0 then begin
+        Exit;
+      end;
+      MatchIndex := Index;
+    end;
+  end;
+  if MatchIndex >= 0 then begin
+    Result := NoteTableRowIndent(OriginalRows[MatchIndex]);
+  end;
+end;
+
 procedure TfrmNotes.HandleNoteTableAction(const HeadingID: string; DeleteTable: Boolean);
 //kt //codex added entire procedure 12/14/26
 var
@@ -3333,12 +3791,12 @@ var
   TableNode: IHTMLDOMNode;
   Rows: IHTMLElementCollection;
   Editor: TfrmTopicTableEdit;
-  OriginalLines, OriginalRows, EditedLines: TStringList;
+  OriginalLines, OriginalRows, EditedLines, Changes, Updates: TStringList; //kt //codex 12/20/26
   UpdatedMarkup: TStringBuilder;
   NoteIEN: Int64;
   Index, OriginalIndex, ScrollPosition: Integer;
-  Name, RowText: string;
-  Modified: Boolean;
+  Name, RowText, DFN, Status, PushError: string; //kt //codex 12/20/26
+  Modified, AutoSaveEnabled: Boolean; //kt //codex 12/20/26
 begin
   try
     Table := FindEditableNoteTable(HeadingID, Heading);
@@ -3346,24 +3804,30 @@ begin
       Exit;
     end;
     NoteIEN := ActiveEditIEN;
+    DFN := Patient.DFN; //kt //codex 12/20/26
     Name := Heading.innerText;
     if DeleteTable then begin
       if MessageDlg('Delete "' + Name + '" from this note?', mtConfirmation, [mbYes, mbNo], 0) <> mrYes then begin
         Exit;
       end;
       Table := FindEditableNoteTable(HeadingID, Heading);
-      if (ActiveEditIEN <> NoteIEN) or not Supports(Table, IHTMLDOMNode, TableNode) or
+      if (Patient.DFN <> DFN) or (ActiveEditIEN <> NoteIEN) or //kt //codex 12/20/26
+         not Supports(Table, IHTMLDOMNode, TableNode) or //kt //codex 12/20/26
          not Assigned(TableNode.parentNode) then begin
         Exit;
       end;
       ScrollPosition := HtmlEditor.GetScrollLocation;
       TableNode.parentNode.removeChild(TableNode);
+      IndexEditableNoteTables; //kt //codex 12/20/26
     end else begin
       OriginalLines := TStringList.Create;
       OriginalRows := TStringList.Create;
       EditedLines := TStringList.Create;
+      Changes := TStringList.Create; //kt //codex 12/20/26
+      Updates := TStringList.Create; //kt //codex 12/20/26
       UpdatedMarkup := TStringBuilder.Create;
       try
+        Changes.NameValueSeparator := #9; //kt //codex 12/20/26
         OriginalLines.CaseSensitive := True;
         Rows := (Table as IHTMLElement2).getElementsByTagName('CODE');
         for Index := 0 to Rows.length - 1 do begin
@@ -3372,25 +3836,64 @@ begin
           if RowText = #160 then begin
             RowText := '';
           end;
-          OriginalLines.Add(HTMLEncode(RowText, Modified));
+          //kt //codex original --> OriginalLines.Add(HTMLEncode(RowText, Modified));
+          OriginalLines.Add(RowText); //kt //codex 12/20/26
           OriginalRows.Add(Row.outerHTML);
         end;
-        Editor := TfrmTopicTableEdit.Create(Self, Name, OriginalLines);
+        //kt //codex 12/20/26 -- prior code below --
+        //kt //codex original --> Editor := TfrmTopicTableEdit.Create(Self, Name, OriginalLines);
+        //kt //codex original --> try
+        //kt //codex original -->   if Editor.ShowModal <> mrOk then begin
+        //kt //codex original -->     Exit;
+        //kt //codex original -->   end;
+        //kt //codex original -->   Editor.CopyEditedLines(EditedLines);
+        //kt //codex original --> finally
+        //kt //codex original -->   Editor.Free;
+        //kt //codex original --> end;
+        //kt //codex original --> if EditedLines.Text = OriginalLines.Text then begin
+        //kt //codex original -->   Exit;
+        //kt //codex original --> end;
+        //kt //codex original --> Table := FindEditableNoteTable(HeadingID, Heading);
+        //kt //codex original --> if (ActiveEditIEN <> NoteIEN) or not Assigned(Table) then begin
+        //kt //codex original -->   Exit;
+        //kt //codex original --> end;
+        Editor := TfrmTopicTableEdit.Create(Self, Name, OriginalLines, True); //kt //codex 12/20/26 -- begin mod --
+        AutoSaveEnabled := timAutoSave.Enabled;
+        timAutoSave.Enabled := False;
         try
-          if Editor.ShowModal <> mrOk then begin
-            Exit;
-          end;
-          Editor.CopyEditedLines(EditedLines);
+          repeat
+            if Editor.ShowModal <> mrOK then begin
+              Exit;
+            end;
+            Table := FindEditableNoteTable(HeadingID, Heading);
+            if (Patient.DFN <> DFN) or (ActiveEditIEN <> NoteIEN) or not Assigned(Table) then begin
+              Exit;
+            end;
+            Editor.CopyEditedLines(EditedLines);
+            if EditedLines.Text = OriginalLines.Text then begin
+              Exit;
+            end;
+            CollectNoteDataChanges(OriginalLines, EditedLines, Changes);
+            Status := '1^OK';
+            if Changes.Count > 0 then begin
+              //kt //codex original --> Status := PushNoteTableChanges(DFN, Name, NoteIEN, Changes);
+              Status := SaveNoteTableRows(DFN, Name, NoteIEN, Changes, Updates); //kt //codex 12/20/26
+            end;
+            if Status <> '1^OK' then begin
+              MessageDlg('Could not update the shared Data table.' + sLineBreak + //kt //codex 12/20/26
+                Copy(Status, Pos('^', Status) + 1, MaxInt), mtError, [mbOK], 0);
+            end;
+          until Status = '1^OK';
         finally
           Editor.Free;
-        end;
-        if EditedLines.Text = OriginalLines.Text then begin
-          Exit;
+          if (Patient.DFN = DFN) and (ActiveEditIEN = NoteIEN) then begin
+            timAutoSave.Enabled := AutoSaveEnabled;
+          end;
         end;
         Table := FindEditableNoteTable(HeadingID, Heading);
-        if (ActiveEditIEN <> NoteIEN) or not Assigned(Table) then begin
+        if (Patient.DFN <> DFN) or (ActiveEditIEN <> NoteIEN) or not Assigned(Table) then begin
           Exit;
-        end;
+        end; //kt //codex 12/20/26 -- end mod --
         UpdatedMarkup.Append(string(Heading.parentElement.outerHTML));
         for Index := 0 to EditedLines.Count - 1 do begin
           if (Index < OriginalLines.Count) and (EditedLines[Index] = OriginalLines[Index]) then begin
@@ -3401,13 +3904,25 @@ begin
           if OriginalIndex >= 0 then begin
             UpdatedMarkup.Append(OriginalRows[OriginalIndex]);
           end else begin
-            UpdatedMarkup.Append(NoteTableRowMarkup(EditedLines[Index]));
+            //kt //codex original --> UpdatedMarkup.Append(NoteTableRowMarkup(EditedLines[Index]));
+            //kt //codex original --> UpdatedMarkup.Append(NoteTableRowMarkup(HTMLEncode(EditedLines[Index], Modified)));
+            UpdatedMarkup.Append(NoteTableRowMarkup(HTMLEncode(EditedLines[Index], Modified), //kt //codex 12/20/26
+              PreviousNoteDataRowIndent(EditedLines[Index], OriginalLines, OriginalRows))); //kt //codex 12/20/26
           end;
         end;
         ScrollPosition := HtmlEditor.GetScrollLocation;
         Table.innerHTML := UpdatedMarkup.ToString;
+        Table.removeAttribute(NoteTableOriginalAttribute, 0); //kt //codex 12/20/26
+        if Updates.Count > 0 then begin //kt //codex 12/20/26 -- begin mod --
+          if not ApplyTableDataLinks(DFN, NoteIEN, Updates, PushError, HeadingID) then begin
+            MessageDlg('Shared data was saved. Some linked rows could not be updated.' +
+              sLineBreak + PushError, mtWarning, [mbOK], 0);
+          end;
+        end; //kt //codex 12/20/26 -- end mod --
       finally
         UpdatedMarkup.Free;
+        Updates.Free; //kt //codex 12/20/26
+        Changes.Free; //kt //codex 12/20/26
         EditedLines.Free;
         OriginalRows.Free;
         OriginalLines.Free;
@@ -3482,10 +3997,13 @@ begin
       MessageDlg('Error with macro' + CRLF + ErrMsg, mtError, [mbOK], 0);
     end else begin
       if Selection = '1' then begin
-        HtmlEditor.SelText := OriginalNote.Text;
+        //kt //codex original --> HtmlEditor.SelText := OriginalNote.Text;
+        HtmlEditor.SelText := FormatInsertedNoteTables(OriginalNote.Text); //kt //codex 12/20/26
       end else begin
-        HtmlEditor.HTMLText := OriginalNote.Text;
+        //kt //codex original --> HtmlEditor.HTMLText := OriginalNote.Text;
+        HtmlEditor.HTMLText := FormatInsertedNoteTables(OriginalNote.Text); //kt //codex 12/20/26
       end;
+      IndexEditableNoteTables; //kt //codex 12/20/26
       GLOBAL_HTMLTemplateDialogsMgr.SyncFromHTMLDocument(HtmlEditor);
     end;
   finally
@@ -3503,7 +4021,9 @@ begin
   if not (vmEdit in FViewMode) then begin
     result := '-1^Not in edit mode.';
   end else begin
-    HTMLEditor.InsertHTMLAtCaret(TextToInsert); //kt //codex 8/30/26
+    //kt //codex original --> HTMLEditor.InsertHTMLAtCaret(TextToInsert);
+    HTMLEditor.InsertHTMLAtCaret(FormatInsertedNoteTables(TextToInsert)); //kt //codex 12/20/26
+    IndexEditableNoteTables; //kt //codex 12/20/26
     result := '1^Successful';
   end;
 end;
@@ -4121,42 +4641,87 @@ begin
   UpdateFormForInput;
 end;
 
+//kt //codex 12/20/26 -- prior code below --
+//kt //codex original --> procedure TfrmNotes.DoAutoSave(Suppress: integer = 1);
+//kt //codex original --> var
+//kt //codex original -->   ErrMsg: string;
+//kt //codex original -->   HTMLText : string; //kt 3/16
+//kt //codex original -->   Changed : boolean; //kt 9/11
+//kt //codex original --> begin
+//kt //codex original -->   if fFrame.frmFrame.DLLActive = true then Exit;
+//kt //codex original -->   boolAutosaving := True;  //elh 11/18/16
+//kt //codex original -->   if (vmHTML in FViewMode) then begin             //kt 9/11
+//kt //codex original -->     Changed := HTMLEditor.KeyStruck;              //kt 9/11
+//kt //codex original -->   end else begin                                  //kt 9/11
+//kt //codex original -->     Changed := FChanged;                          //kt 9/11
+//kt //codex original -->   end;                                            //kt 9/11
+//kt //codex original -->   if EditingNoteActive and Changed then begin   //kt  9/11
+//kt //codex original -->     StatusText('Autosaving note...');
+//kt //codex original -->     timAutoSave.Enabled := False;
+//kt //codex original -->     try
+//kt //codex original -->       if (vmHTML in FViewMode) then begin                                        //kt 9/11
+//kt //codex original -->         HTMLText := GetEditorHTMLText;                                           //kt 3/16
+//kt //codex original -->         SplitHTMLToArray (HTMLText, FEditNote.Lines);                            //kt 9/11
+//kt //codex original -->         //original -->         SetText(ErrMsg, FEditNote.Lines, lstNotes.GetIEN(EditingIndex),Suppress);//kt 9/11
+//kt //codex original -->         SetText(ErrMsg, FEditNote.Lines, NoteIENAt(EditingIndex),Suppress);//kt 9/11
+//kt //codex original -->       end else begin                                                             //kt 9/11
+//kt //codex original -->         //original -->         SetText(ErrMsg, memNewNote.Lines, lstNotes.GetIEN(EditingIndex), Suppress);
+//kt //codex original -->         SetText(ErrMsg, memNewNote.Lines, NoteIENAt(EditingIndex), Suppress);
+//kt //codex original -->       end;                                                                       //kt 9/11
+//kt //codex original -->     finally
+//kt //codex original -->       timAutoSave.Enabled := True;
+//kt //codex original -->     end;
+//kt //codex original -->     FChanged := False;
+//kt //codex original -->     HTMLEditor.KeyStruck := false; //kt 9/11
+//kt //codex original -->     StatusText('');
+//kt //codex original -->   end;
+//kt //codex original -->   boolAutosaving := False;  //elh 11/18/16
+//kt //codex original -->   if ErrMsg <> '' then
+//kt //codex original -->     InfoBox(TX_SAVE_ERROR1 + ErrMsg + TX_SAVE_ERROR2, TC_SAVE_ERROR, MB_OK or MB_ICONWARNING);
+//kt //codex original --> end;
+
 procedure TfrmNotes.DoAutoSave(Suppress: integer = 1);
 var
   ErrMsg: string;
   HTMLText : string; //kt 3/16
   Changed : boolean; //kt 9/11
 begin
-  if fFrame.frmFrame.DLLActive = true then Exit;
-  boolAutosaving := True;  //elh 11/18/16
-  if (vmHTML in FViewMode) then begin             //kt 9/11
-    Changed := HTMLEditor.KeyStruck;              //kt 9/11
-  end else begin                                  //kt 9/11
-    Changed := FChanged;                          //kt 9/11
-  end;                                            //kt 9/11
-  if EditingNoteActive and Changed then begin   //kt  9/11
-    StatusText('Autosaving note...');
-    timAutoSave.Enabled := False;
-    try
-      if (vmHTML in FViewMode) then begin                                        //kt 9/11
-        HTMLText := GetEditorHTMLText;                                           //kt 3/16
-        SplitHTMLToArray (HTMLText, FEditNote.Lines);                            //kt 9/11
-        //original -->         SetText(ErrMsg, FEditNote.Lines, lstNotes.GetIEN(EditingIndex),Suppress);//kt 9/11
-        SetText(ErrMsg, FEditNote.Lines, NoteIENAt(EditingIndex),Suppress);//kt 9/11
-      end else begin                                                             //kt 9/11
-        //original -->         SetText(ErrMsg, memNewNote.Lines, lstNotes.GetIEN(EditingIndex), Suppress);
-        SetText(ErrMsg, memNewNote.Lines, NoteIENAt(EditingIndex), Suppress);
-      end;                                                                       //kt 9/11
-    finally
-      timAutoSave.Enabled := True;
-    end;
-    FChanged := False;
-    HTMLEditor.KeyStruck := false; //kt 9/11
-    StatusText('');
+  if fFrame.frmFrame.DLLActive or boolAutosaving then begin //kt //codex 12/20/26 -- begin mod --
+    Exit;
   end;
-  boolAutosaving := False;  //elh 11/18/16
-  if ErrMsg <> '' then
+  boolAutosaving := True;
+  try
+    Changed := FChanged;
+    if FHTMLEditMode = emHTML then begin
+      Changed := HTMLEditor.KeyStruck;
+    end;
+    if EditingNoteActive and Changed then begin
+      StatusText('Autosaving note...');
+      timAutoSave.Enabled := False;
+      try
+        if FHTMLEditMode = emHTML then begin
+          if TryGetEditorHTMLForSave(HTMLText, ErrMsg) then begin
+            SplitHTMLToArray(HTMLText, FEditNote.Lines);
+            SetText(ErrMsg, FEditNote.Lines, NoteIENAt(EditingIndex), Suppress);
+          end;
+        end else begin
+          SetText(ErrMsg, memNewNote.Lines, NoteIENAt(EditingIndex), Suppress);
+        end;
+        if ErrMsg = '' then begin
+          FChanged := False;
+          HTMLEditor.KeyStruck := False;
+        end;
+      finally
+        StatusText('');
+        timAutoSave.Enabled := True;
+      end;
+    end;
+  finally
+    boolAutosaving := False;
+  end;
+  if ErrMsg <> '' then begin
     InfoBox(TX_SAVE_ERROR1 + ErrMsg + TX_SAVE_ERROR2, TC_SAVE_ERROR, MB_OK or MB_ICONWARNING);
+  end; //kt //codex 12/20/26 -- end mod --
 end;
 
 procedure TfrmNotes.timAutoSaveTimer(Sender: TObject);
@@ -4893,6 +5458,8 @@ var
   SavedDocID, tmpItem, SelectedNoteText, SelectedNoteTitle: string;
   EditingID: string;                                         //v22.12 - RV
   tmpNode: TTreeNode;
+  UnsignedNotesGroup, NextNoteNode: TORTreeNode; //kt //codex 12/17/26
+  AdvanceAfterCosign: Boolean; //kt //codex 12/17/26
 //kt //codex original -->   ChildNode : TTreeNode; //kt 5/15
 //kt //codex original -->   EditingIsChildComp : boolean;   //kt 5/15  Default is FALSE
   ForceSignPrompt : boolean;  //TMG 4/1/22
@@ -4939,6 +5506,7 @@ begin
   if not LockConsultRequestAndNote(SelectedNoteIENVal) then Exit;
   // no exits after things are locked
   NoteUnlocked := False;
+  AdvanceAfterCosign := False; //kt //codex 12/17/26
   ActOnDocument(ActionSts, SelectedNoteIENVal, ActionType);
   if ActionSts.Success then begin
     OK := IsOK2Sign(uPCEShow, SelectedNoteIENVal);
@@ -4962,11 +5530,15 @@ begin
         Changes.Remove(CH_DOC, SelectedNoteIDStr);  // this will unlock if in Changes
 //kt //codex original -->         if EditingIsChildComp then Changes.Remove(CH_DOC, EditingID); //kt 5/15
         if SignSts.Success then begin
+          AdvanceAfterCosign := ActionType = SIG_COSIGN; //kt //codex 12/17/26
           if fSignItem.PrintAfterSignature then PrintNote(SelectedNoteIENVal, MakeNoteDisplayText(SelectedNoteText));   //TMG 7/1/21
           SendMessage(frmConsults.Handle, UM_NEWORDER, ORDER_SIGN, 0);      //REV
           DisplaySelectedNote;  //kt //codex 8/17/26
           if DisplayCosignerDialog(SelectedNoteIENVal) then mnuActIdentifyAddlSignersClick(Self);  //elh  1/30/14
-          if GetTMGPSCode(SelectedNoteIENVal) = 'C' then popNoteMemoLinkToConsultClick(Self);
+          //kt //codex original --> if GetTMGPSCode(SelectedNoteIENVal) = 'C' then popNoteMemoLinkToConsultClick(Self);
+          if GetTMGPSCode(SelectedNoteIENVal) = 'C' then begin //kt //codex 12/17/26
+            fConsultLink.LinkConsult(SelectedNoteIENVal, True); //kt //codex 12/17/26
+          end; //kt //codex 12/17/26
         end else begin
           InfoBox(SignSts.Reason, TX_SIGN_ERR, MB_OK);
         end;
@@ -4996,7 +5568,21 @@ begin
     //kt //codex original --> EditingIndex := SelectNoteIDViaModel(EditingID);
     EditingIndex := NoteIndexOfIEN(StrToInt64Def(EditingID, -1)); //kt //codex 9/8/26
   end;
-  SelectTreeNodeByID(IntToStr(SelectedNoteIENVal)); //kt //codex 9/8/26
+  //kt //codex original --> SelectTreeNodeByID(IntToStr(SelectedNoteIENVal));
+  NextNoteNode := nil; //kt //codex 12/17/26 -- begin mod --
+  if AdvanceAfterCosign then begin
+    UnsignedNotesGroup := tvNotes.FindPieceNode(IntToStr(NC_OTHER_UNSIGNED), 1, U, nil);
+    if Assigned(UnsignedNotesGroup) and IsNonSelectableGroupNode(UnsignedNotesGroup) then begin
+      UnsignedNotesGroup.Expand(False);
+      NextNoteNode := GetFirstSelectableNoteNode(UnsignedNotesGroup);
+    end;
+  end;
+  if Assigned(NextNoteNode) then begin
+    tvNotes.Selected := NextNoteNode;
+    FLastNoteID := tvNotes.GetNodeID(NextNoteNode, 1, U);
+  end else begin
+    SelectTreeNodeByID(IntToStr(SelectedNoteIENVal));
+  end; //kt //codex 12/17/26 -- end mod --
   if Assigned(tvNotes.Selected) then tvNotes.Selected.MakeVisible; //kt //codex 9/8/26
   //kt //codex original --> with tvNotes do begin
   //kt //codex original -->   if not SelectAndActivateTreeNodeByID(FLastNoteID) then begin
@@ -5082,7 +5668,10 @@ begin
           InfoBox(SignSts.Reason, TX_SIGN_ERR, MB_OK);
         end else begin
           if DisplayCosignerDialog(IEN) then mnuActIdentifyAddlSignersClick(Self);  //elh  1/30/14
-          if GetTMGPSCode(IEN) = 'C' then popNoteMemoLinkToConsultClick(Self);
+          //kt //codex original --> if GetTMGPSCode(IEN) = 'C' then popNoteMemoLinkToConsultClick(Self);
+          if GetTMGPSCode(IEN) = 'C' then begin //kt //codex 12/17/26
+            fConsultLink.LinkConsult(IEN, True); //kt //codex 12/17/26
+          end; //kt //codex 12/17/26
         end;
         if not SignSts.Success then InfoBox(SignSts.Reason, TX_SIGN_ERR, MB_OK);
       end; {if OK}
@@ -5125,6 +5714,7 @@ begin
       if Converted > 0 then begin
         ScrollPosition := HtmlEditor.GetScrollLocation;
         Body.innerHTML := UpdatedHTML;
+        IndexEditableNoteTables; //kt //codex 12/20/26
         HtmlEditor.KeyStruck := True;
         FChanged := True;
         GLOBAL_HTMLTemplateDialogsMgr.SyncFromHTMLDocument(HtmlEditor);
@@ -5954,8 +6544,11 @@ end;
 procedure TfrmNotes.SetEditingIndex(const Value: Integer);
 begin
   FEditingIndex := Value;
-  if(FEditingIndex < 0) then
+  //kt //codex original --> if(FEditingIndex < 0) then
+  if FEditingIndex < 0 then begin //kt //codex 12/20/26
+    FEditableNoteTables := nil; //kt //codex 12/20/26
     KillReminderDialog(Self);
+  end; //kt //codex 12/20/26
   if(assigned(frmReminderTree)) then
     frmReminderTree.EnableActions;
 end;
@@ -7581,6 +8174,8 @@ end;
 procedure TfrmNotes.SetHTMLEditMode(HTMLEditMode : boolean; Quiet : boolean);
 //kt 9/11 added function
 var   Mode      : TViewModeSet; //kt
+      Converted: Integer; //kt //codex 12/20/26
+      RestoredHTML: string; //kt //codex 12/20/26
 const HTML_MODE_S : Array[false..true] of string[16] = ('PLAIN','FORMATTED');
 begin
   if FEditNote.Lines = nil then FEditNote.Lines := TStringList.Create; //kt
@@ -7595,6 +8190,19 @@ begin
         exit;
       end;
     end;
+    try //kt //codex 12/20/26 -- begin mod --
+      if Assigned(HtmlEditor.DOC) and Assigned(HtmlEditor.DOC.body) then begin
+        RestoredHTML := RestoreNoteTextTables(HtmlEditor.DOC.body.innerHTML, Converted);
+        if Converted > 0 then begin
+          HtmlEditor.DOC.body.innerHTML := RestoredHTML;
+        end;
+      end;
+    except
+      on E: EConvertError do begin
+        InfoBox(E.Message, TC_SAVE_ERROR, MB_OK or MB_ICONWARNING);
+        Exit;
+      end;
+    end; //kt //codex 12/20/26 -- end mod --
     FEditNote.Lines.Text := HTMLEditor.Text;
   end;
   Mode := [vmEdit] + [vmHTML_MODE[HTMLEditMode]]; //kt
@@ -7694,6 +8302,8 @@ type
                                 ActivateOnly : boolean {default=False});
     procedure ActivateHtmlEditor(Lines : TStrings);
     var HTMLText : string;
+        Converted: Integer; //kt //codex 12/20/26
+        Skipped: TStringList; //kt //codex 12/20/26
     begin
       //kt moved below... 3/22/16 HtmlEditor.Editable := true;
       if ActivateOnly=false then begin
@@ -7705,9 +8315,16 @@ type
             if HTMLText='' then HTMLText := ' ';
           end;
         end else HTMLText := ' ';
+        Skipped := TStringList.Create; //kt //codex 12/20/26 -- begin mod --
+        try
+          HTMLText := FormatNoteTables(HTMLText, Converted, Skipped);
+        finally
+          Skipped.Free;
+        end; //kt //codex 12/20/26 -- end mod --
         HtmlEditor.HTMLText := HTMLText;
         HTMLEditor.KeyStruck := false;
         GLOBAL_HTMLTemplateDialogsMgr.EnsureEditViewMode(HtmlEditor);
+        IndexEditableNoteTables; //kt //codex 12/20/26
       end;
       HtmlEditor.Editable := true;  //Sets ContentEditable=true to doc.body, so needs to be done AFTER loading document.
     end; {SetDisplayToHTMLvsText.SetHTMLorTextEditor.ActivateHtmlEditor}
@@ -7719,6 +8336,7 @@ type
         //memNewNote.Lines.Assign(Lines); //kt new
       end;
       //kt HtmlEditor.Active := false; //stop intercepting OnMessages
+      FEditableNoteTables := nil; //kt //codex 12/20/26
       HtmlEditor.Clear;
     end; {SetDisplayToHTMLvsText.SetHTMLorTextEditor.ActiveMemoEditor}
 
@@ -7744,6 +8362,8 @@ type
     //Set forms such that either HTML Viewer is visible, or standard edit window.
     procedure ActivateHtmlViewer(Lines : TStrings);
     var TMGDebugEditLines : boolean;
+        Converted: Integer; //kt //codex 12/20/26
+        ViewerHTML: string; //kt //codex 12/20/26
     begin
       TMGDebugEditLines := false;  //kt 4/16  -- can change while walking through to edit StringList;
       with frmNotes do begin
@@ -7756,7 +8376,16 @@ type
           if TMGDebugEditLines = true then EditSL(Lines);   //kt 4/16
           FixHTML(Lines);
           if TMGDebugEditLines = true then EditSL(Lines);   //kt 4/16
-          HtmlViewer.HTMLText := Lines.Text;
+          //kt //codex original --> HtmlViewer.HTMLText := Lines.Text;
+          ViewerHTML := Lines.Text; //kt //codex 12/20/26 -- begin mod --
+          try
+            ViewerHTML := RestoreNoteTextTables(ViewerHTML, Converted);
+          except
+            on E: EConvertError do begin
+              // A malformed older table must not prevent reading the note.
+            end;
+          end;
+          HtmlViewer.HTMLText := ViewerHTML; //kt //codex 12/20/26 -- end mod --
         end;
         HtmlViewer.Editable := false;
         HtmlViewer.BackgroundColor := clCream;

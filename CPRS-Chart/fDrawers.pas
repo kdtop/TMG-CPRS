@@ -1360,6 +1360,7 @@ procedure TfrmDrawers.PutTemplateTextIntoEditControl(txt: string; PrintName: str
 //   Instead, a copy of the original InsertText() will be included above.
 var
   BeforeLine, AfterTop: integer;
+  IsNotesEditor: Boolean; //kt //codex 12/20/26
   //tempSL : TStringList;
   //TemplateComponentClusterRoot: TCompNode;
 
@@ -1406,7 +1407,14 @@ begin
       end;  //kt //codex 12/6/26
       PrefixRange.Select;  //kt //codex 12/6/26
     end;  //kt //codex 12/6/26
+    IsNotesEditor := Assigned(frmNotes) and (FHtmlEditControl = frmNotes.HtmlEditor); //kt //codex 12/20/26
+    if IsNotesEditor then begin //kt //codex 12/20/26
+      txt := frmNotes.FormatInsertedNoteTables(txt); //kt //codex 12/20/26
+    end; //kt //codex 12/20/26
     FHtmlEditControl.SelText := txt;
+    if IsNotesEditor then begin //kt //codex 12/20/26
+      frmNotes.IndexEditableNoteTables; //kt //codex 12/20/26
+    end; //kt //codex 12/20/26
     FHtmlEditControl.SetFocus;
     //FHtmlEditControl.InsertHTMLAtCaret('INSERT 4<P>');//elh
   end else begin

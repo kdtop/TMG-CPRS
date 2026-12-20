@@ -49,7 +49,7 @@ type
     Label1: TLabel;
     cbShowAll: TCheckBox;
     btnLinkOnlyOK: TBitBtn;
-    procedure FormShow(Sender: TObject);
+    //kt //codex original --> procedure FormShow(Sender: TObject);
     procedure cbShowAllClick(Sender: TObject);
     procedure btnLinkOnlyOKClick(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
@@ -61,7 +61,8 @@ type
     PendingConsultList : TStringList;
     function InternalLinkConsult(IEN8925: integer; CompleteConsult: boolean):string;
     procedure DoComplete(Complete: Boolean);
-    procedure UpdateDisplay();
+    procedure UpdateDisplay(AllowShowAllFallback: Boolean = True); //kt //codex 12/17/26
+    function ShowLinkDialog(RequirePendingConsult: Boolean): TModalResult; //kt //codex 12/17/26
   public
     { Public declarations }
     TIUIEN : integer;
@@ -75,7 +76,7 @@ type
 //  frmConsultLink: TfrmConsultLink;
 
 //forwards
-procedure LinkConsult(IEN8925: integer);
+procedure LinkConsult(IEN8925: integer; RequirePendingConsult: Boolean = False); //kt //codex 12/17/26
 function DeferLinkConsult(IEN8925: integer;
                           ADFN : string;
                           var DeferredConsultItemIEN : integer;
@@ -90,7 +91,7 @@ implementation
 
 uses fConsults, rConsults, uCore, uConsults, ORFn;
 
-procedure LinkConsult(IEN8925: integer);
+procedure LinkConsult(IEN8925: integer; RequirePendingConsult: Boolean); //kt //codex 12/17/26
 var
    //PendingConsultList : TStringList;
    //RPCResult : string;
@@ -99,14 +100,18 @@ var
    frmConsultLink: TfrmConsultLink;
 begin
   Application.CreateForm(TfrmConsultLink, frmConsultLink);
-  frmConsultLink.Caption := 'Link Note To Consult';
-  frmConsultLink.TIUIEN := IEN8925;
-  frmConsultLink.ADFN := Patient.DFN;
-  frmConsultLink.DeferredMode := false;
-  frmConsultLink.DeferredConsultItemIEN := 0;
-  frmConsultLink.DeferredConsultCompletionDesired := false;
-  frmConsultLink.ShowModal;
-  frmConsultLink.Release;
+  try //kt //codex 12/17/26 -- begin mod --
+    frmConsultLink.Caption := 'Link Note To Consult';
+    frmConsultLink.TIUIEN := IEN8925;
+    frmConsultLink.ADFN := Patient.DFN;
+    frmConsultLink.DeferredMode := false;
+    frmConsultLink.DeferredConsultItemIEN := 0;
+    frmConsultLink.DeferredConsultCompletionDesired := false;
+    //kt //codex original --> frmConsultLink.ShowModal;
+    frmConsultLink.ShowLinkDialog(RequirePendingConsult);
+  finally
+    frmConsultLink.Release;
+  end; //kt //codex 12/17/26 -- end mod --
 end;
 
 function DeferLinkConsult(IEN8925: integer;
@@ -123,16 +128,20 @@ var
 begin
   Result := false;
   frmConsultLink := TfrmConsultLink.Create(Application);
-  frmConsultLink.Caption := 'Link Note To Consult';
-  frmConsultLink.TIUIEN := IEN8925;
-  frmConsultLink.ADFN := ADFN;
-  frmConsultLink.DeferredMode := true;
-  frmConsultLink.DeferredConsultItemIEN := 0;
-  frmConsultLink.DeferredConsultCompletionDesired := false;
-  Result := (frmConsultLink.ShowModal = mrOK);
-  DeferredConsultItemIEN := frmConsultLink.DeferredConsultItemIEN;
-  DeferredConsultCompletionDesired := frmConsultLink.DeferredConsultCompletionDesired;
-  frmConsultLink.Free;
+  try //kt //codex 12/17/26 -- begin mod --
+    frmConsultLink.Caption := 'Link Note To Consult';
+    frmConsultLink.TIUIEN := IEN8925;
+    frmConsultLink.ADFN := ADFN;
+    frmConsultLink.DeferredMode := true;
+    frmConsultLink.DeferredConsultItemIEN := 0;
+    frmConsultLink.DeferredConsultCompletionDesired := false;
+    //kt //codex original --> Result := (frmConsultLink.ShowModal = mrOK);
+    Result := (frmConsultLink.ShowLinkDialog(True) = mrOK);
+    DeferredConsultItemIEN := frmConsultLink.DeferredConsultItemIEN;
+    DeferredConsultCompletionDesired := frmConsultLink.DeferredConsultCompletionDesired;
+  finally
+    frmConsultLink.Free;
+  end; //kt //codex 12/17/26 -- end mod --
 end;
 
 
@@ -179,7 +188,7 @@ end;
 
 procedure TfrmConsultLink.cbShowAllClick(Sender: TObject);
 begin
-  UpdateDisplay();
+  UpdateDisplay; //kt //codex 12/17/26
 end;
 
 
@@ -250,12 +259,12 @@ begin
 end; //kt //codex 11/28/26 -- end mod --
 
 
-procedure TfrmConsultLink.UpdateDisplay();
+procedure TfrmConsultLink.UpdateDisplay(AllowShowAllFallback: Boolean); //kt //codex 12/17/26
 const
   SHOW_MODE : array [false..true] of string = ('5','');
 begin
   GetConsultsListEx(PendingConsultList,0,0,'',SHOW_MODE[cbShowAll.Checked], FALSE, ADFN);  // <- 5 should be set as a constant
-  if (PendingConsultList.Count<1) AND (NOT cbShowAll.Checked) then begin
+  if AllowShowAllFallback and (PendingConsultList.Count = 0) and not cbShowAll.Checked then begin //kt //codex 12/17/26
     cbShowAll.Checked := True;
   end else begin
     LBConsultList.Items.Assign(PendingConsultList);
@@ -273,9 +282,27 @@ begin
   PendingConsultList.Free;
 end;
 
-procedure TfrmConsultLink.FormShow(Sender: TObject);
+//kt //codex 12/17/26 -- prior code below --
+//kt //codex original --> procedure TfrmConsultLink.FormShow(Sender: TObject);
+//kt //codex original --> begin
+//kt //codex original -->   UpdateDisplay();
+//kt //codex original --> end;
+
+function TfrmConsultLink.ShowLinkDialog(RequirePendingConsult: Boolean): TModalResult;
+//kt //codex added entire function 12/17/26
+var
+  Index: Integer;
 begin
-  UpdateDisplay();
+  UpdateDisplay(not RequirePendingConsult);
+  if RequirePendingConsult then begin
+    for Index := 0 to LBConsultList.Items.Count - 1 do begin
+      if LBConsultList.GetIEN(Index) > 0 then begin
+        Exit(ShowModal);
+      end;
+    end;
+    Exit(mrCancel);
+  end;
+  Result := ShowModal;
 end;
 
 procedure TfrmConsultLink.LBConsultListChange(Sender: TObject);

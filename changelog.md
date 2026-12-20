@@ -2,6 +2,22 @@
 
 Dated status updates, milestones, compile history, and local checkpoints belong here. Keep [HANDOFF.md](HANDOFF.md) focused on current context and standing instructions. Add new dated entries at the top. See [changelog_older.md](changelog_older.md) for the original handoff notes through August 2026.
 
+Build version: 12/16/2026
+
+## 2026-12-20 — Add shared table data editing and persistent Grid/List views
+
+- Added the Data tab with one section table per configured table data section, stable section colors, optional empty sections, and section editing through the Topics table editor. Edits save changed `key:value` rows through the shared data RPC.
+- Added persistent Grid and List display modes. Grid keeps section cards side by side; List places each section on its own full-width row. The user confirmed both modes work.
+- Added table link metadata loading on patient change and refresh, and connected note table edits to immediate shared data updates and propagation to matching tables in the active note. The user confirmed updates across three linked tables synchronized correctly.
+- Converted eligible text tables to HTML while editing notes and restored tagged text for save and autosave. Deleting a table updates note table metadata, and formatting conversion preserves leading indentation when returning to text.
+- Updated [table_data_plans.md](table_data_plans.md) to record the completed implementation and runtime confirmation.
+
+## 2026-12-17 — Skip empty consult prompts and open the next unsigned note after cosigning
+
+- During individual and batch signing, **Link Note To Consult** opens only when the patient has a selectable pending consult. The Notes context menu still opens **Link To Consult** and offers **Show All Consults**.
+- After a successful cosignature in Notes, CPRS expands **All other users’ unsigned notes** and opens the first selectable note in the refreshed tree. If no notes remain in that group, CPRS keeps the signed note selected when it is still in the current view.
+- Both changes passed source review and whitespace checks. The Windows Delphi build and runtime checks are pending.
+
 ## 2026-12-16 — Show changelog details, tidy the chart banner, and put Rx History dates first
 
 - Made the **Help → View Change Log** browser resize with its dialog and anchored **Close** to the bottom right. The server report sorts entries newest first across builds, highlights the entry date, and displays the build version beside it. **Show details** expands the daily bullets in place.
@@ -12,6 +28,8 @@ Dated status updates, milestones, compile history, and local checkpoints belong 
 - Hid the Problems tab by commenting out its creation line. The existing form remains available for future restoration, and the Notes drawer's problem-editing commands are disabled while the form is absent.
 - Traced **Orders → Write Orders** to the VistA `ORWOR WRITE ORDERS LIST` parameter. The user removed unused shortcuts through parameter editing. The underlying order dialogs remain in file 101.41.
 - The user reviewed the changelog report in CPRS. The banner, Rx History, and Problems tab changes still need a Windows Delphi build and runtime check.
+
+Build version: 12/15/2026
 
 ## 2026-12-15 — Open dot-phrase results inline, manage Topic diagnosis links, and zoom snapshots
 

@@ -1654,6 +1654,11 @@ inherited frmFrame: TfrmFrame
           ShortCut = 16466
           OnClick = mnuChartTabClick
         end
+        object mnuChartData: TMenuItem
+          Tag = 22
+          Caption = 'Data'
+          OnClick = mnuChartTabClick
+        end
       end
       object mnuViewInformation: TMenuItem
         Caption = 'Information'

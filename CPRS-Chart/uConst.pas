@@ -98,6 +98,7 @@ const
   CT_TOPICS    = 19;                            // chart tab - topics //kt //codex 9/14/26
   CT_RXHISTORY = 20;                            // chart tab - Medication history  //kt added.  11/2/26
   CT_IMAGING = 21; //kt //codex 11/17/26
+  CT_TABLEDATA = 22; //kt //codex 12/20/26
 
 
   { Changes object item types }

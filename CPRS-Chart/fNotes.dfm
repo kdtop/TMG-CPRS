@@ -1135,7 +1135,7 @@ inherited frmNotes: TfrmNotes
             Left = 18
             Top = 0
             Width = 109
-            Height = 21
+            Height = 18
             ParentShowHint = False
             ShowHint = True
             TabOrder = 0
@@ -2149,8 +2149,8 @@ inherited frmNotes: TfrmNotes
         'Status = stsDefault'))
   end
   object mnuNotes: TMainMenu
-    Left = 737
-    Top = 256
+    Left = 665
+    Top = 192
     object mnuView: TMenuItem
       Caption = '&View'
       GroupIndex = 3
@@ -2466,8 +2466,8 @@ inherited frmNotes: TfrmNotes
   end
   object popNoteMemo: TPopupMenu
     OnPopup = popNoteMemoPopup
-    Left = 580
-    Top = 200
+    Left = 748
+    Top = 112
     object popNoteMemoCut: TMenuItem
       Caption = 'Cu&t'
       ShortCut = 16472
@@ -2678,8 +2678,8 @@ inherited frmNotes: TfrmNotes
   end
   object popNoteList: TPopupMenu
     OnPopup = popNoteListPopup
-    Left = 452
-    Top = 273
+    Left = 652
+    Top = 113
     object popNoteListAll: TMenuItem
       Tag = 1
       Caption = '&Signed Notes (All)'
@@ -2791,14 +2791,14 @@ inherited frmNotes: TfrmNotes
     Enabled = False
     Interval = 300000
     OnTimer = timAutoSaveTimer
-    Left = 592
-    Top = 27
+    Left = 432
+    Top = 131
   end
   object dlgFindText: TFindDialog
     Options = [frDown, frHideUpDown]
     OnFind = dlgFindTextFind
-    Left = 412
-    Top = 400
+    Left = 428
+    Top = 288
   end
   object dlgReplaceText: TReplaceDialog
     OnFind = dlgReplaceTextFind
@@ -2817,8 +2817,8 @@ inherited frmNotes: TfrmNotes
     Top = 195
   end
   object popupAddImage: TPopupMenu
-    Left = 620
-    Top = 336
+    Left = 852
+    Top = 112
     object mnuSelectExistingImage: TMenuItem
       Bitmap.Data = {
         F6000000424DF600000000000000760000002800000010000000100000000100
@@ -2884,8 +2884,8 @@ inherited frmNotes: TfrmNotes
   object TOCImages: TImageList
     ColorDepth = cdDefault
     Width = 12
-    Left = 464
-    Top = 176
+    Left = 336
+    Top = 200
     Bitmap = {
       494C01010200080004000C001000FFFFFFFF0510FFFFFFFFFFFFFFFF424D7600
       0000000000007600000028000000300000001000000001000400000000008001

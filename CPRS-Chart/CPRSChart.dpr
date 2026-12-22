@@ -326,11 +326,10 @@ uses
   fCarePlan in 'Careplan-Letters\fCarePlan.pas' {frmCarePlan},
   uCore in 'uCore.pas',
   fUploadImages in 'TMG_Extra\fUploadImages.pas' {frmImageUpload},
-  fPatientVitals in 'TMG_Extra\tmg-vitals\fPatientVitals.pas' {frmPatientVitals},  //kt //codex 11/29/26
-  uGMV_VitalTypes in 'TMG_Extra\tmg-vitals\uGMV_VitalTypes.pas',  //kt //codex 11/29/26
-  mGMV_GridGraph in 'TMG_Extra\tmg-vitals\mGMV_GridGraph.pas' {fraGMV_GridGraph: TFrame},  //kt //codex 11/29/26
-  fGMV_InputLite in 'TMG_Extra\tmg-vitals\fGMV_InputLite.pas' {frmGMV_InputLite},  //kt //codex 11/29/26
-  //kt //codex original --> uTMGVitalsBridge in 'TMG_Extra\uTMGVitalsBridge.pas',
+  fPatientVitals in 'TMG_Extra\tmg-vitals\fPatientVitals.pas' {frmPatientVitals},
+  uGMV_VitalTypes in 'TMG_Extra\tmg-vitals\uGMV_VitalTypes.pas',
+  mGMV_GridGraph in 'TMG_Extra\tmg-vitals\mGMV_GridGraph.pas' {fraGMV_GridGraph: TFrame},
+  fGMV_InputLite in 'TMG_Extra\tmg-vitals\fGMV_InputLite.pas' {frmGMV_InputLite},
   uTMGUtil in 'TMG_Extra\uTMGUtil.pas',
   AddOneFileEntryU in 'TMG_Extra\AddOneFileEntryU.pas',
   ColorUtil in 'TMG_Extra\ColorUtil.pas',
@@ -373,8 +372,8 @@ uses
   fTMGServerSearch in 'TMG_Extra\fTMGServerSearch.pas' {frmTMGServerSearch},
   fSearchResults in 'TMG_Extra\fSearchResults.pas' {frmSrchResults},
   rTMGRPCs in 'TMG_Extra\rTMGRPCs.pas',
-  rTMGMsg in 'TMG_Extra\rTMGMsg.pas', //kt //codex 11/29/26
-  uTMGMsg in 'TMG_Extra\uTMGMsg.pas', //kt //codex 11/29/26
+  rTMGMsg in 'TMG_Extra\rTMGMsg.pas',
+  uTMGMsg in 'TMG_Extra\uTMGMsg.pas',
   PostU in 'TMG_Extra\PostU.pas' {PostForm},
   fProbEdt in 'fProbEdt.pas' {frmdlgProb},
   fProbLex in 'fProbLex.pas' {frmPLLex},
@@ -393,8 +392,8 @@ uses
   Monkey_Datepicker in 'TMG_Extra\Monkey_Datepicker.pas',
   TMGInlineHTMLDatePicker in 'TMG_Extra\TMGInlineHTMLDatePicker.pas',
   uHTMLTemplateFields in 'TMG_Extra\uHTMLTemplateFields.pas',
-  uTemplateSearch in 'TMG_Extra\uTemplateSearch.pas', //kt //codex 12/15/26
-  fEmbeddedTemplateSearch in 'TMG_Extra\fEmbeddedTemplateSearch.pas' {frmEmbeddedTemplateSearch}, //kt //codex 12/15/26
+  uTemplateSearch in 'TMG_Extra\uTemplateSearch.pas',
+  fEmbeddedTemplateSearch in 'TMG_Extra\fEmbeddedTemplateSearch.pas' {frmEmbeddedTemplateSearch},
   fPtDiscreteData in 'TMG_Extra\fPtDiscreteData.pas' {frmPtDiscreteData},
   ORFn in '..\CPRS-Lib\ORFn.pas',
   WinMsgLog in 'TMG_Extra\WinMsgLog.pas' {frmWinMessageLog},
@@ -463,9 +462,12 @@ uses
   MSHTMLEvents in 'TMG_Extra\HTMLEdit\MSHTMLEvents.pas',
   fSnapshotTab in 'TMG_Extra\fSnapshotTab.pas' {frmSnapshotTab},
   rRPCsACM in 'TMG_Extra\AnticoagMgmtTool\rRPCsACM.pas',
-  SubfilesU in 'TMG_Extra\SubfilesU.pas' {SubfileForm}, //kt //codex 12/20/26
-  rTableData in 'rTableData.pas', //kt //codex 12/18/26
-  fTableData in 'TMG_Extra\fTableData.pas' {frmTableData}; //kt //codex 12/20/26
+  SubfilesU in 'TMG_Extra\SubfilesU.pas' {SubfileForm},
+  rTableData in 'rTableData.pas',
+  fTableData in 'TMG_Extra\fTableData.pas' {frmTableData},
+  fMedChangeDestination in 'TMG_Extra\fMedChangeDestination.pas' {frmMedChangeDest};
+
+//kt //codex 12/20/26
 
 {$R *.TLB}
 
@@ -501,6 +503,7 @@ begin
   Application.CreateForm(TdmodShared, dmodShared);
   Application.CreateForm(TfrmFrame, frmFrame);
   Application.CreateForm(TfrmPatientPhotoID, frmPatientPhotoID);
+  Application.CreateForm(TfrmMedChangeDest, frmMedChangeDest);
   if assigned(frmSplash) then frmSplash.Free;   // close & free splash screen
     Application.Run;
   end;

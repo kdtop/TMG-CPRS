@@ -1499,6 +1499,9 @@ begin
   if Assigned(frmRxHistory) then begin
     frmRxHistory.ClearPtData;
   end;
+  if Assigned(frmNoteMeds) then begin //kt //codex 12/21/26
+    frmNoteMeds.ClearPtData; //kt //codex 12/21/26
+  end; //kt //codex 12/21/26
   if Assigned(frmImages) then begin
     frmImages.ClearPtData;
   end;
@@ -1988,6 +1991,7 @@ begin
   CreateTab(tpsLeft, CT_MEDS,     'Meds');
   }
   CreateTab(tpsLeft, CT_ORDERS,   'Orders');
+  CreateTab(tpsLeft, CT_NOTEMEDS, 'Meds'); //kt //codex 12/21/26
   CreateTab(tpsLeft, CT_RXHISTORY, 'Rx History'); //kt //codex 11/19/26
   CreateTab(tpsLeft, CT_NOTES,    'Notes');
   CreateTab(tpsLeft, CT_CONSULTS, 'Consults');
@@ -2002,6 +2006,7 @@ begin
   CreateTab(tpsLeft, CT_REPORTS,  'Reports'); //kt //codex 11/17/26
   CreateTab(tpsLeft, CT_TOPICS,   'Topics'); //kt //codex 11/19/26
   CreateTab(tpsLeft, CT_TABLEDATA, 'Data'); //kt //codex 12/20/26
+  //kt //codex original --> CreateTab(tpsLeft, CT_NOTEMEDS, 'Meds'); //kt //codex 12/21/26
   CreateTab(tpsLeft, CT_IMAGES,   'Pics', ImagesEnabled);  //kt 9/11  //kt changed 'Images' -> 'Pics' 8/24/26
   { //kt removing 8/26/26 since we don't use
   CreateTab(tpsLeft, CT_MAILBOX,  'Mailbox');  //kt 9/11
@@ -3190,6 +3195,7 @@ begin
     CT_POPHEALTH: SwitchToPage(Aside,frmPopHealth);
     CT_TOPICS:    SwitchToPage(Aside,frmTopics);  //kt //codex 9/14/26
     CT_TABLEDATA: SwitchToPage(Aside,frmTableData); //kt //codex 12/20/26
+    CT_NOTEMEDS: SwitchToPage(Aside, frmNoteMeds); //kt //codex 12/21/26
     CT_RXHISTORY: SwitchToPage(Aside,frmRxHistory);  //kt //codex 11/2/26
     //kt 8/24/26 CT_WEBTAB1..CT_LAST_WEBTAB:  SwitchToPage(Aside,TfrmPage(WebTabsList[PageID-CT_WEBTAB1]));  //kt 9/11
   end; {case}
@@ -5791,6 +5797,14 @@ begin
                     frmTableData.Parent := HolderPanel; //kt //codex 12/20/26
                     FfrmPagesList.AddObject(frmTableData.Name, frmTableData); //kt //codex 12/20/26
                   end; //kt //codex 12/20/26
+    CT_NOTEMEDS: begin //kt //codex 12/21/26
+                   frmNoteMeds := TfrmTableData.Create(nil); //kt //codex 12/21/26
+                   frmNoteMeds.Name := 'frmNoteMeds'; //kt //codex 12/21/26
+                   InsertComponent(frmNoteMeds); //kt //codex 12/21/26
+                   frmNoteMeds.PageID := CT_NOTEMEDS; //kt //codex 12/21/26
+                   frmNoteMeds.Parent := HolderPanel; //kt //codex 12/21/26
+                   FfrmPagesList.AddObject(frmNoteMeds.Name, frmNoteMeds); //kt //codex 12/21/26
+                 end; //kt //codex 12/21/26
     CT_RXHISTORY : begin  //kt //codex 11/2/26
                     frmRxHistory := TfrmRxHistory.Create(Self);  //kt //codex 11/2/26
                     frmRxHistory.Parent := HolderPanel;  //kt //codex 11/2/26

@@ -78,7 +78,8 @@ uses
 
 function AnalyzeHTMLNote(const AHTML: string): TJSONObject; overload;
 function AnalyzeHTMLNote(const AHTML: string; const AsOfDate: TDateTime): TJSONObject; overload;
-function FormatNoteTables(const AHTML: string; out Converted: Integer; Skipped: TStrings): string; //kt //codex 12/14/26
+function FormatNoteTables(const AHTML: string; out Converted: Integer; Skipped: TStrings; //kt //codex 12/21/26
+  const OnlyNames: TStrings = nil): string; //kt //codex 12/21/26
 function RestoreNoteTextTables(const AHTML: string; out Converted: Integer): string; //kt //codex 12/14/26
 function HasTaggedNoteTables(const AHTML: string): Boolean; //kt //codex 12/20/26
 
@@ -748,7 +749,8 @@ begin
   end;
 end;
 
-function FormatNoteTables(const AHTML: string; out Converted: Integer; Skipped: TStrings): string;
+function FormatNoteTables(const AHTML: string; out Converted: Integer; Skipped: TStrings; //kt //codex 12/21/26
+  const OnlyNames: TStrings): string; //kt //codex 12/21/26
 //kt //codex added entire function 12/14/26
 var
   Tables: THTMLTableRanges;
@@ -763,6 +765,9 @@ begin
   FindTables(AHTML, UpperHTML, Tables);
   for Index := High(Tables) downto Low(Tables) do begin
     TableRange := Tables[Index];
+    if Assigned(OnlyNames) and (OnlyNames.IndexOf(Trim(TableRange.Name)) < 0) then begin //kt //codex 12/21/26
+      Continue; //kt //codex 12/21/26
+    end; //kt //codex 12/21/26
     // Only convert a header in text, never a marker inside an HTML tag.
     PreviousOpen := LastDelimiter('<', Copy(AHTML, 1, TableRange.StartOffset));
     PreviousClose := LastDelimiter('>', Copy(AHTML, 1, TableRange.StartOffset));

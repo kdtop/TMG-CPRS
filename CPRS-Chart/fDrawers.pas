@@ -1413,6 +1413,7 @@ begin
     end; //kt //codex 12/20/26
     FHtmlEditControl.SelText := txt;
     if IsNotesEditor then begin //kt //codex 12/20/26
+      frmNotes.FormatPastedMedicationTables(txt); //kt //codex 12/21/26
       frmNotes.IndexEditableNoteTables; //kt //codex 12/20/26
     end; //kt //codex 12/20/26
     FHtmlEditControl.SetFocus;

@@ -71,6 +71,7 @@ Status updates and historical milestones belong in [changelog.md](changelog.md).
 - For FileMan FDA writes made with the external-input `E` flag, pass pointer IENs in external form with a leading backtick (for example, `` `74592 ``); do not pass a bare internal IEN. Non-pointer external values such as `NOW` remain appropriate.
 - Native VistA M routines under `/opt/worldvista/EHR/r/` are read-only: they may be inspected for behavior and RPC contracts, but must not be modified. The user may explicitly authorize an edit there under special circumstances.
 - Never run `MUPIP RUNDOWN` or any database-maintenance, repair, or manipulation command. Do not invoke live M routines/RPCs for testing when they could write or otherwise mutate database globals; keep database work read-only unless the user explicitly directs a specific database operation.
+- Never create, modify, disable, or delete database data or records without the user's explicit permission for that specific operation. Tool or command escalation approval is not database authorization. Before a permitted write, state the exact target record and fields in user-facing commentary, and show the direct-mode M write command itself; do not hide database writes inside a script.
 - The RPCBroker talks to a server expecting single-byte character strings. Be careful around Broker/RPC payload paths; do not casually convert wire data to Unicode/multibyte behavior.
 - Windows filesystem/API path fixes may use `string`/`PChar`; byte-oriented RPC/file-transfer payloads should stay `AnsiString`/`AnsiChar` unless deliberately changed.
 - Leave Delphi `__recovery` folders alone and ignore them unless the user explicitly asks to clean them.
@@ -102,6 +103,7 @@ Important Git workflow:
 - Preserve existing file encodings and byte-oriented Broker/image-transfer behavior. Avoid broad Unicode or encoding rewrites.
 - `convert_ansi_to_utf8.sh` converts Windows-1252 Delphi source to UTF-8 and creates `.bak` backups. Use cautiously; conversion can expose character-set compatibility issues.
 - Never repeat the broad automated unused-local cleanup that damaged Pascal declaration blocks. Work in small, manually reviewed scopes.
+- In Delphi class declarations, put all fields before any method or property in the same visibility section. Before adding a procedure or function, find the last field in that section and add the method below it. Check the entire section for fields after the new declaration. This prevents Delphi's "Field definition not allowed after methods or properties" compiler error.
 - Preserve the user's manual `FastAssign`/`FastAddStrings` rewrites and designer-generated event signatures; read current code before changing them.
 - Do not reintroduce Delphi `[Ref]` on public string helpers casually; it previously caused runtime instability.
 - `THtmlObj` now descends from `TWebBrowser`; the active EmbeddedED implementation has been removed. Historical references do not establish a current dependency.

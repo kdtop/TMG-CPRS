@@ -32,7 +32,9 @@ type
     FDisplayedDFN, FEditSectionIEN, FDisplayMessage: string;
     FDisplayedRows: TArray<string>;
     FEditing: Boolean;
+    FDisplayedNoteIEN: Int64; //kt //codex 12/21/26
     FListMode: Boolean;
+    procedure RefreshMedicationTables; //kt //codex 12/21/26
     procedure UMEditSection(var Message: TMessage); message UM_TABLE_DATA_EDIT;
     procedure RefreshTableData;
     procedure RenderTableData;
@@ -50,12 +52,13 @@ type
 
 var
   frmTableData: TfrmTableData;
+  frmNoteMeds: TfrmTableData; //kt //codex 12/21/26
 
 implementation
 
 uses
   System.SysUtils, System.Variants, Winapi.ActiveX, MSHTML, ORFn, rTableData,
-  System.NetEncoding, uCore, VA508AccessibilityRouter, Vcl.Dialogs, Vcl.Forms, fTopicTableEdit, fNotes, uTMGOptions;
+  System.NetEncoding, uCore, VA508AccessibilityRouter, Vcl.Dialogs, Vcl.Forms, fTopicTableEdit, fNotes, uTMGOptions, uConst, rCover; //kt //codex 12/21/26
 
 {$R *.dfm}
 
@@ -100,6 +103,7 @@ begin
   FDisplayedDFN := '';
   FDisplayedRows := nil;
   FDisplayMessage := '';
+  FDisplayedNoteIEN := 0; //kt //codex 12/21/26
   FEditSectionIEN := '';
   if wbTableData.HandleAllocated then begin
     if Supports(wbTableData.Document, IHTMLDocument2, Document) and Assigned(Document.body) then begin
@@ -113,7 +117,78 @@ procedure TfrmTableData.DisplayPage;
 begin
   inherited DisplayPage;
   if not FEditing then begin
-    RefreshTableData;
+    if PageID = CT_NOTEMEDS then begin //kt //codex 12/21/26
+      cbShowEmptySections.Visible := False; //kt //codex 12/21/26
+      RefreshMedicationTables; //kt //codex 12/21/26
+    end else begin //kt //codex 12/21/26
+      RefreshTableData; //kt //codex 12/21/26
+    end; //kt //codex 12/21/26
+  end;
+end;
+
+procedure TfrmTableData.RefreshMedicationTables;
+//kt //codex added entire procedure 12/21/26
+var
+  Rows, MedicationRows: TStringList;
+  Index, Kind, Generation: Integer;
+  Line, CaptionText, EditID, DFN: string;
+begin
+  Inc(FLoadGeneration);
+  Generation := FLoadGeneration;
+  DFN := Patient.DFN;
+  FDisplayedDFN := '';
+  FDisplayedNoteIEN := 0;
+  FDisplayMessage := '';
+  if Assigned(frmNotes) then begin
+    FDisplayedNoteIEN := frmNotes.ActiveTableEditIEN;
+  end;
+  Rows := TStringList.Create;
+  MedicationRows := TStringList.Create;
+  try
+    if FDisplayedNoteIEN = 0 then begin
+      Rows.Add('0^Medication list^');
+      if DFN = '' then begin
+        MedicationRows.Add('Select a patient to view medications.');
+      end else begin
+        ListCoverSheetMedications(MedicationRows);
+        if (Patient.DFN <> DFN) or (Generation <> FLoadGeneration) then begin
+          Exit;
+        end;
+        if MedicationRows.Count = 0 then begin
+          MedicationRows.Add('No active medications found.');
+        end;
+      end;
+      for Line in MedicationRows do begin
+        Rows.Add('1^' + Line);
+      end;
+    end else begin
+      for Kind := 1 to 2 do begin
+        CaptionText := 'Initial medications';
+        if Kind = 2 then begin
+          CaptionText := 'Final medications';
+        end;
+        EditID := '';
+        MedicationRows.Clear;
+        if frmNotes.ReadMedicationTable(Kind = 2, MedicationRows) then begin
+          EditID := IntToStr(Kind);
+        end else begin
+          MedicationRows.Add('One ' + LowerCase(CaptionText) + ' table is required in the note.');
+        end;
+        Rows.Add('0^' + CaptionText + '^' + EditID);
+        for Line in MedicationRows do begin
+          Rows.Add('1^' + Line);
+        end;
+      end;
+    end;
+    FDisplayedDFN := DFN;
+    SetLength(FDisplayedRows, Rows.Count);
+    for Index := 0 to Rows.Count - 1 do begin
+      FDisplayedRows[Index] := Rows[Index];
+    end;
+    RenderTableData;
+  finally
+    MedicationRows.Free;
+    Rows.Free;
   end;
 end;
 
@@ -213,7 +288,14 @@ begin
   FEditSectionIEN := '';
   FEditing := True;
   try
-    EditSection(SectionIEN);
+    if PageID = CT_NOTEMEDS then begin //kt //codex 12/21/26
+      if Assigned(frmNotes) then begin //kt //codex 12/21/26
+        frmNotes.EditMedicationTable(FDisplayedDFN, FDisplayedNoteIEN, SectionIEN = '2'); //kt //codex 12/21/26
+      end; //kt //codex 12/21/26
+      RefreshMedicationTables; //kt //codex 12/21/26
+    end else begin //kt //codex 12/21/26
+      EditSection(SectionIEN); //kt //codex 12/21/26
+    end; //kt //codex 12/21/26
   finally
     FEditing := False;
   end;
@@ -513,32 +595,80 @@ begin
   end;
 end;
 
+procedure AddMedicationRowSelectionScript(HTML: TStrings);
+//kt //codex added entire procedure 12/21/26
+begin
+  HTML.Add('<script type="text/javascript">');
+  HTML.Add('function selectMedicationRow(selected) {');
+  HTML.Add('  var rows = document.querySelectorAll("tr.med-row");');
+  HTML.Add('  var list = selected.getAttribute("data-med-list");');
+  HTML.Add('  var key = selected.getAttribute("data-med-key"), occurrence = 0, match = null, row, i;');
+  HTML.Add('  for (i = 0; i < rows.length; i++) {');
+  HTML.Add('    row = rows[i];');
+  HTML.Add('    if (row === selected) { break; }');
+  HTML.Add('    if (row.getAttribute("data-med-list") === list && row.getAttribute("data-med-key") === key) { occurrence++; }');
+  HTML.Add('  }');
+  HTML.Add('  for (i = 0; i < rows.length; i++) {');
+  HTML.Add('    row = rows[i];');
+  HTML.Add('    row.className = "med-row";');
+  HTML.Add('    if (row.getAttribute("data-med-list") !== list && row.getAttribute("data-med-key") === key && !match) {');
+  HTML.Add('      if (occurrence === 0) { match = row; } else { occurrence--; }');
+  HTML.Add('    }');
+  HTML.Add('  }');
+  HTML.Add('  selected.className = "med-row med-selected";');
+  HTML.Add('  if (match) {');
+  HTML.Add('    match.className = "med-row med-match";');
+  HTML.Add('    var bounds = match.getBoundingClientRect();');
+  HTML.Add('    if (bounds.top < 0 || bounds.bottom > document.documentElement.clientHeight) {');
+  HTML.Add('      match.scrollIntoView(bounds.top < 0);');
+  HTML.Add('    }');
+  HTML.Add('  }');
+  HTML.Add('}');
+  HTML.Add('function selectMedicationRowFromKey(event, row) {');
+  HTML.Add('  if (event.keyCode !== 13 && event.keyCode !== 32) { return true; }');
+  HTML.Add('  selectMedicationRow(row);');
+  HTML.Add('  return false;');
+  HTML.Add('}');
+  HTML.Add('</script>');
+end;
+
 function TfrmTableData.BuildTableHTML(const Rows: TArray<string>; const MessageText: string): string;
 //kt //codex added entire function 12/20/26
 const
   EmptySection = '<tr><td colspan="2" class="empty">No values recorded.</td></tr>';
   EndSection = '<tr class="spacer"><td colspan="2">&nbsp;</td></tr></tbody></table></div>';
 var
-  HTML, SectionRows: TStringList;
+  HTML, SectionRows, MedicationKeys: TStringList; //kt //codex 12/21/26
   Line, RowType, SectionName, SectionIEN, KeyName, Value: string;
+  MedicationKey: Integer; //kt //codex 12/21/26
   SectionOpen, HasValues, DisplayedSection: Boolean;
 
   procedure DisplaySection;
   begin
-    if not SectionOpen or (not HasValues and not cbShowEmptySections.Checked) then begin
+    if not SectionOpen or ((PageID <> CT_NOTEMEDS) and not HasValues and
+      not cbShowEmptySections.Checked) then begin //kt //codex 12/21/26
       Exit;
     end;
     HTML.Add('<div class="section"><table class="data">' +
       '<colgroup><col style="width: 40%"><col></colgroup><thead><tr>' +
       '<th colspan="2" scope="colgroup" style="background-color:' + TableSectionColor(SectionIEN) +
-      '">' + TNetEncoding.HTML.Encode(TableSectionCaption(SectionName)));
+      '">'); //kt //codex 12/21/26
+    if PageID = CT_NOTEMEDS then begin //kt //codex 12/21/26
+      HTML.Add(TNetEncoding.HTML.Encode(SectionName)); //kt //codex 12/21/26
+    end else begin //kt //codex 12/21/26
+      HTML.Add(TNetEncoding.HTML.Encode(TableSectionCaption(SectionName))); //kt //codex 12/21/26
+    end; //kt //codex 12/21/26
     if SectionIEN <> '' then begin
       HTML.Add('<a class="edit" href="about:TableDataEdit^' +
         TNetEncoding.HTML.Encode(SectionIEN) + '">Edit</a>');
     end;
     HTML.Add('</th></tr></thead><tbody>');
     if SectionRows.Count = 0 then begin
-      HTML.Add(EmptySection);
+      if PageID = CT_NOTEMEDS then begin //kt //codex 12/21/26
+        HTML.Add('<tr><td colspan="2" class="empty">No rows available.</td></tr>'); //kt //codex 12/21/26
+      end else begin //kt //codex 12/21/26
+        HTML.Add(EmptySection); //kt //codex 12/21/26
+      end; //kt //codex 12/21/26
     end else begin
       HTML.AddStrings(SectionRows);
     end;
@@ -549,7 +679,9 @@ var
 begin
   HTML := TStringList.Create;
   SectionRows := TStringList.Create;
+  MedicationKeys := TStringList.Create; //kt //codex 12/21/26
   try
+    MedicationKeys.CaseSensitive := True; //kt //codex 12/21/26
     HTML.Add('<!DOCTYPE html><html><head><meta http-equiv="X-UA-Compatible" content="IE=edge"><style>');
     HTML.Add('body { color: #202020; font-family: Segoe UI, Tahoma, Arial, sans-serif; margin: 0; padding: 8px; }');
     if FListMode then begin
@@ -563,7 +695,25 @@ begin
     HTML.Add('.data .edit { color: #fff; font-size: 11px; font-weight: normal; margin-left: 12px; text-decoration: underline; }');
     HTML.Add('.data .spacer td { height: 14px; padding: 0; }');
     HTML.Add('.empty, .data .empty { color: #666; font: italic 12px Segoe UI, Tahoma, Arial, sans-serif; }');
-    HTML.Add('</style></head><body>');
+    if PageID = CT_NOTEMEDS then begin //kt //codex 12/21/26
+      HTML.Add('.data td { line-height: 14px; padding-top: 0; padding-bottom: 0; }'); //kt //codex 12/21/26
+      HTML.Add('.data .spacer td { height: 4px; line-height: 4px; }'); //kt //codex 12/21/26
+      if not FListMode then begin //kt //codex 12/21/26 -- begin mod --
+        HTML.Add('.section { width: 680px; overflow-x: auto; overflow-y: hidden; }');
+        HTML.Add('.data { table-layout: auto; }');
+        HTML.Add('.data td { white-space: pre; word-wrap: normal; }');
+      end; //kt //codex 12/21/26 -- end mod --
+    end; //kt //codex 12/21/26
+    if (PageID = CT_NOTEMEDS) and (FDisplayedNoteIEN > 0) then begin //kt //codex 12/21/26
+      HTML.Add('.med-row { cursor: pointer; }'); //kt //codex 12/21/26
+      HTML.Add('.med-selected td { background-color: #ffe18a; }'); //kt //codex 12/21/26
+      HTML.Add('.med-match td { background-color: #d7eaff; }'); //kt //codex 12/21/26
+      HTML.Add('</style>'); //kt //codex 12/21/26
+      AddMedicationRowSelectionScript(HTML); //kt //codex 12/21/26
+      HTML.Add('</head><body>'); //kt //codex 12/21/26
+    end else begin //kt //codex 12/21/26
+      HTML.Add('</style></head><body>'); //kt //codex 12/21/26
+    end; //kt //codex 12/21/26
     if MessageText <> '' then begin
       HTML.Add('<p class="empty">' + TNetEncoding.HTML.Encode(MessageText) + '</p>');
     end;
@@ -579,6 +729,20 @@ begin
         SectionIEN := Piece(Line, '^', 3);
         SectionOpen := True;
         HasValues := False;
+      end else if (PageID = CT_NOTEMEDS) and SectionOpen and (Copy(Line, 1, 2) = '1^') then begin //kt //codex 12/21/26
+        Value := TNetEncoding.HTML.Encode(Copy(Line, 3, MaxInt)); //kt //codex 12/21/26
+        if (Value <> '') and ((SectionIEN = '1') or (SectionIEN = '2')) then begin //kt //codex 12/21/26
+          KeyName := Copy(Line, 3, MaxInt); //kt //codex 12/21/26
+          MedicationKey := MedicationKeys.IndexOf(KeyName); //kt //codex 12/21/26
+          if MedicationKey < 0 then begin //kt //codex 12/21/26
+            MedicationKey := MedicationKeys.Add(KeyName); //kt //codex 12/21/26
+          end; //kt //codex 12/21/26
+          SectionRows.Add('<tr class="med-row" data-med-list="' + SectionIEN + //kt //codex 12/21/26
+            '" data-med-key="' + IntToStr(MedicationKey) + '" tabindex="0" onclick="selectMedicationRow(this)"' + //kt //codex 12/21/26
+            ' onkeydown="return selectMedicationRowFromKey(event, this)"><td colspan="2">' + Value + '</td></tr>'); //kt //codex 12/21/26
+        end else begin //kt //codex 12/21/26
+          SectionRows.Add('<tr><td colspan="2">' + Value + '</td></tr>'); //kt //codex 12/21/26
+        end; //kt //codex 12/21/26
       end else if (RowType = '1') and SectionOpen then begin
         KeyName := TNetEncoding.HTML.Encode(Piece(Line, '^', 2));
         Value := Piece(Line, '^', 3);
@@ -594,6 +758,7 @@ begin
     HTML.Add('</body></html>');
     Result := HTML.Text;
   finally
+    MedicationKeys.Free; //kt //codex 12/21/26
     SectionRows.Free;
     HTML.Free;
   end;

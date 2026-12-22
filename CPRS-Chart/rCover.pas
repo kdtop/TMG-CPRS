@@ -37,6 +37,7 @@ procedure ListAllergies(Dest: TStrings);
 procedure ListPostings(Dest: TStrings);
 procedure ListReminders(Dest: TStrings);
 procedure ListActiveMeds(Dest: TStrings);
+procedure ListCoverSheetMedications(Dest: TStrings); //kt //codex 12/21/26
 procedure ListRecentLabs(Dest: TStrings);
 procedure ListVitals(Dest: TStrings);
 procedure ListVisits(Dest: TStrings);
@@ -457,6 +458,74 @@ begin
     BrokerResults.Free;
   end;
 end; //kt //codex 11/27/26 -- end mod --
+
+procedure ListCoverSheetMedications(Dest: TStrings);
+//kt //codex added entire procedure 12/21/26
+var
+  Sections, Medications: TStringList;
+  DFN, Section, Med, CaptionText, FieldList, FieldValue: string;
+  Index, FieldNumber: Integer;
+  Configured: Boolean;
+begin
+  DFN := Patient.DFN;
+  Dest.Clear;
+  if DFN = '' then begin
+    Exit;
+  end;
+  Sections := TStringList.Create;
+  Medications := TStringList.Create;
+  try
+    LoadCoverSheetList(Sections);
+    if Patient.DFN <> DFN then begin
+      Exit;
+    end;
+    FieldList := '2';
+    Configured := False;
+    for Section in Sections do begin
+      if (Piece(Section, U, 1) <> '40') or (Piece(Section, U, 6) = '') then begin
+        Continue;
+      end;
+      ListGeneric(Medications, Piece(Section, U, 6), Piece(Section, U, 7) = '1',
+        Piece(Section, U, 8) = '1', StrToIntDef(Piece(Section, U, 11), 0),
+        Piece(Section, U, 10), Piece(Section, U, 12), Piece(Section, U, 16), '40');
+      FieldList := Piece(Section, U, 15);
+      Configured := True;
+      Break;
+    end;
+    if not Configured then begin
+      ListActiveMeds(Medications);
+    end;
+    if Patient.DFN <> DFN then begin
+      Exit;
+    end;
+    for Med in Medications do begin
+      CaptionText := '';
+      for Index := 1 to NumPieces(FieldList, ',') do begin
+        FieldNumber := StrToIntDef(Trim(Piece(FieldList, ',', Index)), 0);
+        if FieldNumber <= 0 then begin
+          Continue;
+        end;
+        FieldValue := Trim(Piece(Med, U, FieldNumber));
+        if FieldValue = '' then begin
+          Continue;
+        end;
+        if CaptionText <> '' then begin
+          CaptionText := CaptionText + '  ';
+        end;
+        CaptionText := CaptionText + FieldValue;
+      end;
+      if (CaptionText = '') or (Piece(Med, U, 1) = '0') then begin
+        CaptionText := Piece(Med, U, 2);
+      end;
+      if CaptionText <> '' then begin
+        Dest.Add(CaptionText);
+      end;
+    end;
+  finally
+    Medications.Free;
+    Sections.Free;
+  end;
+end;
 
 procedure ListActiveMeds(Dest: TStrings);
 var //kt //codex 11/27/26

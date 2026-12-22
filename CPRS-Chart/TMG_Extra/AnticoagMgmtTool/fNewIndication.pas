@@ -45,9 +45,9 @@ end;
 
 function TfrmNewIndication.ValidInput: boolean;
 begin
-  Result := (Trim(edtNewIndication.Text) <> '')
-            and (Length(edtNewIndication.Text) > 30)
-            and (Trim(edtNewICDCode.Text) <> '');
+  Result := (Trim(edtNewIndication.Text) <> '') and //kt //codex 12/21/26
+            (Length(edtNewIndication.Text) < 30) and //kt //codex 12/21/26
+            (Trim(edtNewICDCode.Text) <> ''); //kt //codex 12/21/26
 end;
 
 procedure TfrmNewIndication.CheckValidity;
@@ -68,7 +68,7 @@ end;
 procedure TfrmNewIndication.edtNICD9Change(Sender: TObject);
 begin
   CheckValidity;
-end;
+end; //kt //codex 12/21/26
 
 
 procedure TfrmNewIndication.edtNewIndicationChange(Sender: TObject);

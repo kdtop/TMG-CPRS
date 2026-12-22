@@ -491,9 +491,11 @@ begin
                end;
         TAG_MEDS:
                if (lb.ItemID <> '') and (lb.ItemID <> '0') then begin
+                 //kt //codex 12/21/26 -- prior code below --
                  //kt //codex original --> ReportBox(DetailMed(lb.ItemID), displayX, True);  //kt //codex 8/27/26
-                 DetailMed(lb.ItemID, BrokerResults); //kt //codex 11/27/26
-                 ReportBox(BrokerResults, displayX, True); //kt //codex 11/27/26
+                 //kt //codex original --> DetailMed(lb.ItemID, BrokerResults); //kt //codex 11/27/26
+                 //kt //codex original --> ReportBox(BrokerResults, displayX, True); //kt //codex 11/27/26
+                 frmFrame.SelectChartTab(CT_NOTEMEDS); //kt //codex 12/21/26
                end;
         TAG_RMND:
                if lb.ItemIEN > 0  then begin

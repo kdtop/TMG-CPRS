@@ -1238,6 +1238,10 @@
             <Form>frmTableData</Form>
             <FormType>dfm</FormType>
         </DCCReference>
+        <DCCReference Include="TMG_Extra\fMedChangeDestination.pas">
+            <Form>frmMedChangeDest</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

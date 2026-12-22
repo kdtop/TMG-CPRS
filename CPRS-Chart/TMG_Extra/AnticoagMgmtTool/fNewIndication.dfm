@@ -2,6 +2,7 @@ object frmNewIndication: TfrmNewIndication
   Left = 0
   Top = 0
   BorderStyle = bsDialog
+  Position = poOwnerFormCenter
   Caption = 'New Indication'
   ClientHeight = 96
   ClientWidth = 169

@@ -3,7 +3,7 @@ unit fNoteTOC;
 interface
 
 uses
-  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  Windows, Messages, SysUtils, System.NetEncoding, Variants, Classes, Graphics, Controls, Forms, //kt //codex 12/20/26
   Dialogs, OleCtrls, SHDocVw, StdCtrls, Buttons, ExtCtrls, ORFn, MSHTML, ComObj, ActiveX;
 
 type
@@ -175,19 +175,24 @@ var
   (* Link: IHTMLAnchorElement; *)
   Element: IHTMLElement;
   I: Integer;
-  OuterHTML, HrefValue, LowerHref :WideString;
+  OuterHTML, HrefValue: WideString; //kt //codex 12/20/26
+  LowerHref: string; //kt //codex 12/20/26
+  LowerURL, TableHeading: string; //kt //codex 12/20/26
   HrefPos, StartPos,EndPos : Integer;
+  FoundLink: Boolean; //kt //codex 12/20/26
   (* OriginalHref: WideString; *)
 begin
   //Messagedlg(url,mtinformation,[mbOk],0);
   //Cancel := True;
   LineToSearchFor := URL;
+  FoundLink := False; //kt //codex 12/20/26
   if pos(':',LineToSearchFor)=2 then begin
     NumOfPieces := NumPieces(LineToSearchFor,'\');
     LineToSearchFor := piece(LineToSearchFor,'\',NumOfPieces);
   end;
-
-  if (pos('.html',LineToSearchFor)=0) and (pos('about:blank',LineToSearchFor)=0) then begin
+  LowerURL := LowerCase(TNetEncoding.URL.Decode(LineToSearchFor)); //kt //codex 12/20/26
+  //kt //codex original --> if (pos('.html',LineToSearchFor)=0) and (pos('about:blank',LineToSearchFor)=0) then begin
+  if pos('about:blank',LowerURL)=0 then begin //kt //codex 12/20/26
     Document := WebBrowser1.Document as IHTMLDocument2;
     if Assigned(Document) then
     begin
@@ -212,9 +217,11 @@ begin
                 EndPos := PosEx('''', OuterHTML, StartPos);
               if EndPos >0  then begin
                 HrefValue := Copy(OuterHTML, StartPos, EndPos - StartPos);
-                LowerHref := LowerCase(HrefValue);
-                if LowerHref = LineToSearchFor then begin
+                LowerHref := LowerCase(TNetEncoding.URL.Decode(HrefValue)); //kt //codex 12/20/26
+                if (LowerHref <> '') and ((LowerHref = LowerURL) or //kt //codex 12/20/26
+                  (System.Pos(LowerHref, LowerURL) > 0)) then begin //kt //codex 12/20/26
                   LineToSearchFor := HrefValue;
+                  FoundLink := True; //kt //codex 12/20/26
                 //OriginalHref := Element.getAttribute('href',0);  //Link.href; // Get the full URL in its original case
                 // Found the matching link with original case
 
@@ -226,8 +233,21 @@ begin
         end;
       end;
     end;
-    frmNotes.JumpToText(LineToSearchFor);
-    Cancel := True;   //TEST
+    if FoundLink then begin //kt //codex 12/20/26 -- begin mod --
+      if (Length(LineToSearchFor) > 2) and (LineToSearchFor[1] = '[') and //kt //codex 12/20/26
+        (LineToSearchFor[Length(LineToSearchFor)] = ']') then begin //kt //codex 12/20/26
+        TableHeading := Copy(LineToSearchFor, 2, Length(LineToSearchFor) - 2); //kt //codex 12/20/26
+        if not frmNotes.JumpToTable(TableHeading) then begin //kt //codex 12/20/26
+          //kt //codex original --> frmNotes.JumpToText(TableHeading);
+          frmNotes.JumpToText(LineToSearchFor); //kt //codex 12/20/26
+        end; //kt //codex 12/20/26
+      end else begin //kt //codex 12/20/26
+        frmNotes.JumpToText(LineToSearchFor); //kt //codex 12/20/26
+      end; //kt //codex 12/20/26
+      //kt //codex original --> frmNotes.JumpToText(LineToSearchFor);
+      //kt //codex original --> Cancel := True;   //TEST
+      Cancel := True; //kt //codex 12/20/26
+    end; //kt //codex 12/20/26 -- end mod --
   end;
   //val(s, iValue, iCode);
   //ShowMessage('I am going to check the note for the line '+s);

@@ -4,6 +4,16 @@ Dated status updates, milestones, compile history, and local checkpoints belong 
 
 Build version: 12/16/2026
 
+## 2026-12-21 — Review, compare, and edit medication lists from the Meds tab
+
+- Added Meds between Orders and Rx History. With no note open for editing, Meds shows a read-only Medication list using the Cover Sheet's configured medication RPC. Clicking an active medication on the Cover Sheet opens Meds.
+- While editing an HTML note, Meds shows the draft's Medications and Final Medications tables with Edit links. Grid cards are wider and scroll horizontally when a medication line is too long. Medication rows use tighter spacing.
+- Template insertion retries conversion of Medications and Final Medications after pasting into the note editor. The user confirmed both tables now convert on template drop.
+- Edits to the initial list update matching entries in linked tables and Final Medications. Final-list edits affect the final table. Edits from a linked table prompt for the destination with a visible selection and an OK button that enables after a choice. The user confirmed the dialog works. Medication edits stay in the draft and use the existing post-signature filing path.
+- Deleting from the initial list removes one matching copy per deletion in each linked table and in Final Medications. Final-list deletions use the full former row, including any automatic-add date. The user's retest of a batch with both tagged and untagged rows is pending.
+- Clicking a medication row highlights its full-text match in the other table even when the lists are out of alignment. Identical duplicates pair in order. The user confirmed the corrected matching at runtime.
+- The server's TABLE LINK REPORT reads the MEDS cross-reference and returns medication link metadata for CPRS. The user confirmed TMGDAT02 compiled.
+
 ## 2026-12-20 — Add shared table data editing and persistent Grid/List views
 
 - Added the Data tab with one section table per configured table data section, stable section colors, optional empty sections, and section editing through the Topics table editor. Edits save changed `key:value` rows through the shared data RPC.
@@ -11,6 +21,11 @@ Build version: 12/16/2026
 - Added table link metadata loading on patient change and refresh, and connected note table edits to immediate shared data updates and propagation to matching tables in the active note. The user confirmed updates across three linked tables synchronized correctly.
 - Converted eligible text tables to HTML while editing notes and restored tagged text for save and autosave. Deleting a table updates note table metadata, and formatting conversion preserves leading indentation when returning to text.
 - Updated [table_data_plans.md](table_data_plans.md) to record the completed implementation and runtime confirmation.
+
+## 2026-12-20 — Add wildcard Provider Team links and navigate to formatted tables from the Note TOC
+
+- Added `{DISCRETE:*@SECTION}` rendering, wildcard link metadata, in-note row matching, and post-signature arrow-row collection. Configured Provider Team with an active `PROVIDER_TEAM` wildcard while retaining the previous `MISC` prior row as disabled. The user compiled CPRS, created a note, and confirmed the Provider Team table works. Wildcard signed-note round-trip verification remains pending.
+- Updated Note TOC link handling to match decoded navigation URLs, scroll to formatted table wrappers by heading, and fall back to the original bracketed table marker for non-HTML notes. The user reports the table navigation works.
 
 ## 2026-12-17 — Skip empty consult prompts and open the next unsigned note after cosigning
 

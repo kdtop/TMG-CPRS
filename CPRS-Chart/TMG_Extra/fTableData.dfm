@@ -22,7 +22,6 @@ inherited frmTableData: TfrmTableData
     Align = alTop
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitTop = -6
     object btnGrid: TBitBtn
       Left = 8
       Top = 4

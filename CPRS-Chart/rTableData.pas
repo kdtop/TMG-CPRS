@@ -12,6 +12,7 @@ type
     TableHeading: string;
     DisplayLabel: string;
     KeySpec: string;
+    WholeTable: Boolean; //kt //codex 12/23/26
   end; //kt //codex 12/20/26 -- end mod --
 
 // Returns the RPC status. On success, Dest contains section and key/value rows.
@@ -24,9 +25,20 @@ function ListTableLinkUpdates(Dest: TStrings; const DFN, SectionIEN: string; //k
   SavedKeys: TStrings): string; //kt //codex 12/20/26
 //kt //codex original --> function PushNoteTableChanges(const DFN, TableName: string; NoteIEN: Int64;
 //kt //codex original -->   Changes: TStrings): string;
-function ListTableDiscreteEntries(const DFN: string; out Entries: TArray<TTableDiscreteEntry>): string; //kt //codex 12/20/26
+//kt //codex original --> function ListTableDiscreteEntries(const DFN: string; out Entries: TArray<TTableDiscreteEntry>): string;
+function ListTableDiscreteEntries(const DFN: string; out Entries: TArray<TTableDiscreteEntry>; //kt //codex 12/23/26
+  Refresh: Boolean = False): string; //kt //codex 12/23/26
 procedure ReloadTableDiscreteEntries(const DFN: string); //kt //codex 12/20/26
-function SetNoteTableValues(const DFN: string; Changes, TargetKeys, Matches: TStrings): string; //kt //codex 12/20/26
+//kt //codex original --> function SetNoteTableValues(const DFN: string; Changes, TargetKeys, Matches: TStrings): string;
+function SetNoteTableValues(const DFN: string; Changes, TargetKeys, Matches: TStrings; //kt //codex 12/23/26
+  const SectionIEN: string = ''): string; //kt //codex 12/23/26
+function TryReadTableDataRow(const Line: string; out KeyName, Value: string): Boolean; //kt //codex 12/23/26
+function IndexOfTableDataRow(Rows: TStrings; const KeyName, Value: string): Integer; //kt //codex 12/23/26
+function TableDataKeyCount(Rows: TStrings; const KeyName: string): Integer; //kt //codex 12/23/26
+function MatchTableDataRows(Original, Edited: TStrings; out OriginalRows: TArray<Integer>): Boolean; //kt //codex 12/23/26
+function FindTableDataValueIENS(Rows: TStrings; const SectionName, KeyName, Value: string; //kt //codex 12/23/26
+  out IENS, SectionIEN: string; out KeyCount: Integer): Boolean; //kt //codex 12/23/26
+function EditTableDataValue(const DFN, IENS, Value: string): string; //kt //codex 12/23/26
 // Files one changed row under the calling user and returns the RPC status.
 // SectionIEN, when supplied, identifies the exact section. 0 means unsectioned. //kt //codex 12/20/26
 function SaveTableDataValue(const DFN, SectionName, KeyName, Value: string; //kt //codex 12/20/26
@@ -166,7 +178,9 @@ end;
 //kt //codex original -->   end;
 //kt //codex original --> end;
 
-function ListTableDiscreteEntries(const DFN: string; out Entries: TArray<TTableDiscreteEntry>): string;
+//kt //codex original --> function ListTableDiscreteEntries(const DFN: string; out Entries: TArray<TTableDiscreteEntry>): string;
+function ListTableDiscreteEntries(const DFN: string; out Entries: TArray<TTableDiscreteEntry>; //kt //codex 12/23/26
+  Refresh: Boolean): string; //kt //codex 12/23/26
 //kt //codex added entire function 12/20/26
 var
   Reply: TStringList;
@@ -175,7 +189,8 @@ var
   Count: Integer;
 begin
   Entries := nil;
-  if TableDiscreteEntriesLoaded then begin
+  //kt //codex original --> if TableDiscreteEntriesLoaded then begin
+  if TableDiscreteEntriesLoaded and not Refresh then begin //kt //codex 12/23/26
     Entries := CachedTableDiscreteEntries;
     Exit(SuccessStatus);
   end;
@@ -198,6 +213,7 @@ begin
       end else if Piece(Line, '^', 1) = '1' then begin
         Entry.DisplayLabel := Piece(Line, '^', 2);
         Entry.KeySpec := Piece(Line, '^', 3);
+        Entry.WholeTable := Piece(Line, '^', 4) = '1'; //kt //codex 12/23/26
         if (Entry.TableIEN = '') or (Entry.DisplayLabel = '') or (Entry.KeySpec = '') then begin
           Entries := nil;
           Exit('-1^A row was missing its table heading, display name or stored key.');
@@ -227,16 +243,24 @@ begin
   ListTableDiscreteEntries(DFN, Entries);
 end;
 
-function SetNoteTableValues(const DFN: string; Changes, TargetKeys, Matches: TStrings): string;
+//kt //codex original --> function SetNoteTableValues(const DFN: string; Changes, TargetKeys, Matches: TStrings): string;
+function SetNoteTableValues(const DFN: string; Changes, TargetKeys, Matches: TStrings; //kt //codex 12/23/26
+  const SectionIEN: string): string; //kt //codex 12/23/26
 //kt //codex added entire function 12/20/26
 var
   Payload: TStringList;
   Index: Integer;
-  Key, Value: string;
+  //kt //codex original --> Key, Value: string;
+  Key, Value, Header: string; //kt //codex 12/23/26
 begin
   Payload := TStringList.Create;
   try
-    Payload.Add(IntToStr(Changes.Count));
+    //kt //codex original --> Payload.Add(IntToStr(Changes.Count));
+    Header := IntToStr(Changes.Count); //kt //codex 12/23/26
+    if SectionIEN <> '' then begin //kt //codex 12/23/26
+      Header := Header + '^' + SectionIEN; //kt //codex 12/23/26
+    end; //kt //codex 12/23/26
+    Payload.Add(Header); //kt //codex 12/23/26
     for Index := 0 to Changes.Count - 1 do begin
       Key := Changes.Names[Index];
       Value := Changes.ValueFromIndex[Index];
@@ -246,11 +270,193 @@ begin
       Payload.Add(Key);
       Payload.Add(Value);
     end;
-    Payload.AddStrings(TargetKeys);
+    //kt //codex original --> Payload.AddStrings(TargetKeys);
+    if Assigned(TargetKeys) then begin //kt //codex 12/23/26
+      Payload.AddStrings(TargetKeys); //kt //codex 12/23/26
+    end; //kt //codex 12/23/26
     Result := TableDataCommand(Matches, DFN, 'SET:', 0, Payload);
   finally
     Payload.Free;
   end;
+end;
+
+function TryReadTableDataRow(const Line: string; out KeyName, Value: string): Boolean;
+//kt //codex added entire function 12/23/26
+var
+  Delimiter: Integer;
+  Cursor: PChar;
+begin
+  KeyName := '';
+  Value := Line;
+  if Copy(Line, 1, 1) = '"' then begin
+    Cursor := PChar(Line);
+    KeyName := AnsiExtractQuotedStr(Cursor, '"');
+    if Cursor^ = ':' then begin
+      Value := Copy(string(Cursor), 2, MaxInt);
+    end else begin
+      KeyName := '!';
+      Exit(Trim(Value) <> '');
+    end;
+  end else begin
+    Delimiter := Pos(':', Line);
+    if Delimiter = 0 then begin
+      KeyName := '!';
+      Exit(Trim(Value) <> '');
+    end;
+    KeyName := Trim(Copy(Line, 1, Delimiter - 1));
+    Value := Copy(Line, Delimiter + 1, MaxInt);
+  end;
+  if Copy(Value, 1, 1) = ' ' then begin
+    Delete(Value, 1, 1);
+  end;
+  if KeyName = '' then begin
+    KeyName := '!';
+  end;
+  Result := True;
+end;
+
+function IndexOfTableDataRow(Rows: TStrings; const KeyName, Value: string): Integer;
+//kt //codex added entire function 12/23/26
+var
+  Index: Integer;
+begin
+  for Index := 0 to Rows.Count - 1 do begin
+    if SameText(Rows.Names[Index], KeyName) and (Rows.ValueFromIndex[Index] = Value) then begin
+      Exit(Index);
+    end;
+  end;
+  Result := -1;
+end;
+
+function TableDataKeyCount(Rows: TStrings; const KeyName: string): Integer;
+//kt //codex added entire function 12/23/26
+var
+  Index: Integer;
+begin
+  Result := 0;
+  for Index := 0 to Rows.Count - 1 do begin
+    if SameText(Rows.Names[Index], KeyName) then begin
+      Inc(Result);
+    end;
+  end;
+end;
+
+function MatchTableDataRows(Original, Edited: TStrings; out OriginalRows: TArray<Integer>): Boolean;
+//kt //codex added entire function 12/23/26
+var
+  Seen: TArray<Boolean>;
+  Removed, Added: Boolean;
+  Index, PriorIndex, Matched, PriorAnchor, EditedAnchor, PriorGap, EditedGap, Offset: Integer;
+begin
+  SetLength(OriginalRows, Edited.Count);
+  SetLength(Seen, Original.Count);
+  Matched := 0;
+  for Index := 0 to Edited.Count - 1 do begin
+    PriorIndex := IndexOfTableDataRow(Original, Edited.Names[Index], Edited.ValueFromIndex[Index]);
+    OriginalRows[Index] := PriorIndex;
+    if PriorIndex >= 0 then begin
+      if not Seen[PriorIndex] then begin
+        Seen[PriorIndex] := True;
+        Inc(Matched);
+      end;
+    end;
+  end;
+  if (Matched = Original.Count) or (Matched = Edited.Count) then begin
+    Exit(True);
+  end;
+
+  // Unchanged rows anchor the remaining edits. Equal-sized gaps can be paired in order.
+  PriorAnchor := -1;
+  EditedAnchor := -1;
+  Removed := False;
+  Added := False;
+  for Index := 0 to Edited.Count do begin
+    if Index = Edited.Count then begin
+      PriorIndex := Original.Count;
+    end else begin
+      PriorIndex := OriginalRows[Index];
+      if PriorIndex < 0 then begin
+        Continue;
+      end;
+    end;
+    if PriorIndex <= PriorAnchor then begin
+      Exit(False);
+    end;
+    PriorGap := PriorIndex - PriorAnchor - 1;
+    EditedGap := Index - EditedAnchor - 1;
+    if (PriorGap > 0) and (EditedGap > 0) then begin
+      if PriorGap <> EditedGap then begin
+        Exit(False);
+      end;
+      for Offset := 1 to EditedGap do begin
+        if not SameText(Original.Names[PriorAnchor + Offset], Edited.Names[EditedAnchor + Offset]) then begin
+          Exit(False);
+        end;
+        OriginalRows[EditedAnchor + Offset] := PriorAnchor + Offset;
+      end;
+    end else begin
+      Removed := Removed or (PriorGap > 0);
+      Added := Added or (EditedGap > 0);
+    end;
+    PriorAnchor := PriorIndex;
+    EditedAnchor := Index;
+  end;
+  Result := not (Removed and Added);
+end;
+
+function FindTableDataValueIENS(Rows: TStrings; const SectionName, KeyName, Value: string;
+  out IENS, SectionIEN: string; out KeyCount: Integer): Boolean;
+//kt //codex added entire function 12/23/26
+var
+  Line, RowType, RowSectionIEN, RowKey: string;
+  InSection: Boolean;
+  Matches: Integer;
+begin
+  IENS := '';
+  SectionIEN := '';
+  InSection := False;
+  KeyCount := 0;
+  Matches := 0;
+  for Line in Rows do begin
+    RowType := Piece(Line, '^', 1);
+    if RowType = '0' then begin
+      InSection := Piece(Line, '^', 2) = SectionName;
+      RowSectionIEN := Piece(Line, '^', 3);
+    end else if InSection and (RowType = '1') then begin
+      RowKey := Piece(Line, '^', 2);
+      if RowKey = '' then begin
+        RowKey := '!';
+      end;
+      if SameText(RowKey, KeyName) then begin
+        Inc(KeyCount);
+        if Piece(Line, '^', 3) = Value then begin
+          Inc(Matches);
+          IENS := Piece(Line, '^', 4);
+          SectionIEN := RowSectionIEN;
+        end;
+      end;
+    end;
+  end;
+  Result := (Matches = 1) and (IENS <> '') and (SectionIEN <> '');
+end;
+
+function EditTableDataValue(const DFN, IENS, Value: string): string;
+//kt //codex added entire function 12/23/26
+var
+  Index: Integer;
+begin
+  if (IENS = '') or (Pos('^', IENS) > 0) then begin
+    Exit('-1^The original table row needs a valid IENS.');
+  end;
+  if (Trim(Value) = '') or (Value = '@') or (Length(Value) > 160) or (Pos('^', Value) > 0) then begin
+    Exit('-1^Enter a value of 1 to 160 characters without a caret or a lone @.');
+  end;
+  for Index := 1 to Length(Value) do begin
+    if (Value[Index] < #32) or (Value[Index] = #127) then begin
+      Exit('-1^Table data values cannot contain control characters.');
+    end;
+  end;
+  Result := TableDataCommand(nil, DFN, 'EDIT:' + IENS + '^' + Value, 0);
 end;
 
 function SaveTableDataValue(const DFN, SectionName, KeyName, Value: string; //kt //codex 12/20/26

@@ -1513,6 +1513,10 @@ begin  //Initialize()
   if FEditIEN <> 0 then begin  //kt //codex 12/6/26
     PrefetchTemplateSearch;  //kt //codex 12/6/26
   end;  //kt //codex 12/6/26
+  if (FMode = snmMessenger) and (FEditIEN <> 0) and HTMLEditor.CanFocus then begin //kt //codex 12/22/26
+    HTMLEditor.SetFocus; //kt //codex 12/22/26
+    HTMLEditor.SetFocusToDoc; //kt //codex 12/22/26
+  end; //kt //codex 12/22/26
   HTMLEditor.ShowCaret;
   HTMLEditor.MoveCaretToEnd;
   if self.NotifyOK then begin

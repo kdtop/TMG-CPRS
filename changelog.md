@@ -4,6 +4,23 @@ Dated status updates, milestones, compile history, and local checkpoints belong 
 
 Build version: 12/16/2026
 
+## 2026-12-23 — Edit shared history lists from Notes and the Data tab
+
+- Shared table data supports plain lines without keys and repeated names with different values. Batch saves give new entries one timestamp, and the current section lists show all named values tied at the latest timestamp.
+- The Data tab renders keyless entries across both columns. List view starts with a 25/75 key-to-value split, and dragging the divider resizes all section tables on the page. The user confirmed the resize works in CPRS.
+- Table edits identify the original FileMan value by its IENS. Corrections keep the active row at the same IENS and mark the original text as deleted in value subfile 22730.511. The user confirmed the deleted history in FileMan.
+- When the only enabled table item is a section wildcard, the note table editor can save changed keyless rows and named rows. The user confirmed that corrections propagate both from Surgeries in the open note to the Data tab and from the Data tab back to the open note.
+- All wildcard table sections display named labels in title case and show keyless lines as plain text. The Family Hx and Surgeries imports use the original numbered table rows to retain repeated names and bare lines. The importer accepts two-character keys and replaces carets with percent signs before filing.
+
+## 2026-12-22 — Highlight Meds rows, focus Patient Task, and hide recurring RPC calls
+
+- Clicking a row in the read-only Meds list highlights that medication in yellow. Selecting another row moves the highlight. Enter and Space also select a focused row.
+- **Tools → Quick Notes → Patient Task** gives the note editor keyboard focus after the window opens and the note is ready.
+- New Provider Team tables display role labels in title case, such as Gen Surgery. CPRS matches labels without regard to case, and the server continues to use the stored keys for lookup and signed-note filing.
+- Right-click an RPC in the Broker Calls viewer's Time, Name, or Tree view and choose **Hide RPC** to hide every call with that name, including new calls. Uncheck **Hiding** to show the calls again. The viewer keeps the choices while its window is open.
+- The Broker Calls viewer skips rebuilding the left pane when the visible calls are unchanged and restores the browsing position when possible after a rebuild.
+- The Delphi build and live CPRS checks are pending. The Provider Team rendering change requires compiling the server routine `TMGTIUO8` before testing.
+
 ## 2026-12-21 — Review, compare, and edit medication lists from the Meds tab
 
 - Added Meds between Orders and Rx History. With no note open for editing, Meds shows a read-only Medication list using the Cover Sheet's configured medication RPC. Clicking an active medication on the Cover Sheet opens Meds.

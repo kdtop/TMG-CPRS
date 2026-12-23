@@ -39,9 +39,14 @@ type
     procedure RefreshTableData;
     procedure RenderTableData;
     procedure EditSection(const SectionIEN: string);
-    function LoadSectionRows(const SectionIEN: string; out SectionName: string; Rows: TStrings): string;
-    function CollectChanges(Original, Edited, Changes: TStrings): string;
-    procedure Push(const DFN, SectionIEN: string; NoteIEN: Int64; Changes: TStrings);
+    //kt //codex original --> function LoadSectionRows(const SectionIEN: string; out SectionName: string; Rows: TStrings): string;
+    //kt //codex original --> function CollectChanges(Original, Edited, Changes: TStrings): string;
+    function LoadSectionRows(const SectionIEN: string; out SectionName: string; Rows, RowIENS: TStrings): string; //kt //codex 12/23/26
+    function CollectChanges(Original, OriginalIENS, Edited, Parsed, Changes: TStrings; //kt //codex 12/23/26
+      out Corrections: TArray<Integer>): string; //kt //codex 12/23/26
+    //kt //codex original --> procedure Push(const DFN, SectionIEN: string; NoteIEN: Int64; Changes: TStrings);
+    procedure Push(const DFN, SectionIEN, SectionName: string; NoteIEN: Int64; //kt //codex 12/23/26
+      Changes, KeylessEdits: TStrings); //kt //codex 12/23/26
     function BuildTableHTML(const Rows: TArray<string>; const MessageText: string): string;
   protected
     procedure Loaded; override;
@@ -148,14 +153,14 @@ begin
     if FDisplayedNoteIEN = 0 then begin
       Rows.Add('0^Medication list^');
       if DFN = '' then begin
-        MedicationRows.Add('Select a patient to view medications.');
+        Rows.Add('2^Select a patient to view medications.'); //kt //codex 12/22/26
       end else begin
         ListCoverSheetMedications(MedicationRows);
         if (Patient.DFN <> DFN) or (Generation <> FLoadGeneration) then begin
           Exit;
         end;
         if MedicationRows.Count = 0 then begin
-          MedicationRows.Add('No active medications found.');
+          Rows.Add('2^No active medications found.'); //kt //codex 12/22/26
         end;
       end;
       for Line in MedicationRows do begin
@@ -302,10 +307,12 @@ begin
 end;
 
 function TfrmTableData.LoadSectionRows(const SectionIEN: string; out SectionName: string;
-  Rows: TStrings): string;
+  //kt //codex original --> Rows: TStrings): string;
+  Rows, RowIENS: TStrings): string; //kt //codex 12/23/26
 //kt //codex added entire function 12/20/26
 var
-  Line, RowType, KeyName: string;
+  //kt //codex original --> Line, RowType, KeyName: string;
+  Line, RowType, KeyName, Value: string; //kt //codex 12/23/26
   InSection: Boolean;
 begin
   InSection := False;
@@ -321,10 +328,17 @@ begin
       end;
     end else if InSection and (RowType = '1') then begin
       KeyName := Piece(Line, '^', 2);
-      if Rows.IndexOfName(KeyName) >= 0 then begin
-        Exit('The section contains more than one row for "' + KeyName + '".');
+      //kt //codex original --> if Rows.IndexOfName(KeyName) >= 0 then begin
+        //kt //codex original --> Exit('The section contains more than one row for "' + KeyName + '".');
+      if KeyName = '' then begin //kt //codex 12/23/26
+        KeyName := '!'; //kt //codex 12/23/26
       end;
-      Rows.Add(KeyName + #9 + Piece(Line, '^', 3));
+      //kt //codex original --> Rows.Add(KeyName + #9 + Piece(Line, '^', 3));
+      Value := Piece(Line, '^', 3); //kt //codex 12/23/26
+      if IndexOfTableDataRow(Rows, KeyName, Value) < 0 then begin //kt //codex 12/23/26
+        Rows.Add(KeyName + #9 + Value); //kt //codex 12/23/26
+        RowIENS.Add(Piece(Line, '^', 4)); //kt //codex 12/23/26
+      end; //kt //codex 12/23/26
     end;
   end;
   if not InSection then begin
@@ -333,90 +347,190 @@ begin
   Result := '';
 end;
 
-function TryReadTableEditRow(const Line: string; out KeyName, Value: string): Boolean;
+//kt //codex original --> function TryReadTableEditRow(const Line: string; out KeyName, Value: string): Boolean;
+//kt //codex original --> //kt //codex added entire function 12/20/26
+//kt //codex original --> var
+  //kt //codex original --> Delimiter: Integer;
+  //kt //codex original --> Cursor: PChar;
+//kt //codex original --> begin
+  //kt //codex original --> if Copy(Line, 1, 1) = '"' then begin
+    //kt //codex original --> Cursor := PChar(Line);
+    //kt //codex original --> KeyName := AnsiExtractQuotedStr(Cursor, '"');
+    //kt //codex original --> if Cursor^ <> ':' then begin
+      //kt //codex original --> Exit(False);
+    //kt //codex original --> end;
+    //kt //codex original --> Value := Copy(string(Cursor), 2, MaxInt);
+  //kt //codex original --> end else begin
+    //kt //codex original --> Delimiter := Pos(':', Line);
+    //kt //codex original --> if Delimiter = 0 then begin
+      //kt //codex original --> Exit(False);
+    //kt //codex original --> end;
+    //kt //codex original --> KeyName := Trim(Copy(Line, 1, Delimiter - 1));
+    //kt //codex original --> Value := Copy(Line, Delimiter + 1, MaxInt);
+  //kt //codex original --> end;
+  //kt //codex original --> // The editor inserts one space after the colon. Preserve any additional spaces.
+  //kt //codex original --> if Copy(Value, 1, 1) = ' ' then begin
+    //kt //codex original --> Delete(Value, 1, 1);
+  //kt //codex original --> end;
+  //kt //codex original --> Result := KeyName <> '';
+//kt //codex original --> end;
+//kt //codex original --> function TfrmTableData.CollectChanges(Original, Edited, Changes: TStrings): string;
+function TfrmTableData.CollectChanges(Original, OriginalIENS, Edited, Parsed, Changes: TStrings; //kt //codex 12/23/26
+  out Corrections: TArray<Integer>): string; //kt //codex 12/23/26
 //kt //codex added entire function 12/20/26
 var
-  Delimiter: Integer;
-  Cursor: PChar;
-begin
-  if Copy(Line, 1, 1) = '"' then begin
-    Cursor := PChar(Line);
-    KeyName := AnsiExtractQuotedStr(Cursor, '"');
-    if Cursor^ <> ':' then begin
-      Exit(False);
-    end;
-    Value := Copy(string(Cursor), 2, MaxInt);
-  end else begin
-    Delimiter := Pos(':', Line);
-    if Delimiter = 0 then begin
-      Exit(False);
-    end;
-    KeyName := Trim(Copy(Line, 1, Delimiter - 1));
-    Value := Copy(Line, Delimiter + 1, MaxInt);
-  end;
-  // The editor inserts one space after the colon. Preserve any additional spaces.
-  if Copy(Value, 1, 1) = ' ' then begin
-    Delete(Value, 1, 1);
-  end;
-  Result := KeyName <> '';
-end;
-
-function TfrmTableData.CollectChanges(Original, Edited, Changes: TStrings): string;
-//kt //codex added entire function 12/20/26
-var
-  Seen: TStringList;
+  //kt //codex original --> //kt //codex original --> Seen: TStringList;
+  //kt //codex original --> Parsed, ChangedKeys: TStringList; //kt //codex 12/23/26
+  AddedKeys: TStringList; //kt //codex 12/23/26
   Line, KeyName, Value: string;
-  //kt //codex original --> Delimiter, OriginalIndex, Index: Integer;
+  //kt //codex original --> //kt //codex original --> //kt //codex original --> Delimiter, OriginalIndex, Index: Integer;
+  OriginalRows: TArray<Integer>; //kt //codex 12/23/26
+  Retained: TArray<Boolean>; //kt //codex 12/23/26
   OriginalIndex, Index: Integer;
 begin
   Changes.Clear;
-  Seen := TStringList.Create;
+  //kt //codex original --> //kt //codex original --> Seen := TStringList.Create;
+  //kt //codex original --> Parsed := TStringList.Create; //kt //codex 12/23/26
+  //kt //codex original --> ChangedKeys := TStringList.Create; //kt //codex 12/23/26
+  Parsed.Clear; //kt //codex 12/23/26
+  for Index := 0 to Edited.Count - 1 do begin //kt //codex 12/23/26
+    Line := Edited[Index]; //kt //codex 12/23/26
+    if (Trim(Line) = '') or (Copy(TrimLeft(Line), 1, 1) = '#') then begin //kt //codex 12/23/26
+      Continue; //kt //codex 12/23/26
+    end; //kt //codex 12/23/26
+    if not TryReadTableDataRow(Line, KeyName, Value) then begin //kt //codex 12/23/26
+      Continue; //kt //codex 12/23/26
+    end; //kt //codex 12/23/26
+    if IndexOfTableDataRow(Parsed, KeyName, Value) >= 0 then begin //kt //codex 12/23/26
+      Continue; //kt //codex 12/23/26
+    end; //kt //codex 12/23/26
+    if IndexOfTableDataRow(Original, KeyName, Value) < 0 then begin //kt //codex 12/23/26
+      OriginalIndex := Original.IndexOfName(KeyName); //kt //codex 12/23/26
+      if OriginalIndex >= 0 then begin //kt //codex 12/23/26
+        KeyName := Original.Names[OriginalIndex]; //kt //codex 12/23/26
+      end; //kt //codex 12/23/26
+      if (KeyName <> '!') and ((Length(KeyName) < 2) or (Length(KeyName) > 80) or //kt //codex 12/23/26
+        (Copy(KeyName, 1, 1) = '@') or (Pos('^', KeyName) <> 0) or (Pos(#9, KeyName) <> 0)) then begin //kt //codex 12/23/26
+        Exit(Format('Line %d needs a key of 2 to 80 characters. Keys cannot begin with @ or contain ^ or Tab.', [Index + 1])); //kt //codex 12/23/26
+      end; //kt //codex 12/23/26
+      if (Trim(Value) = '') or (Length(Value) > 160) or (Value = '@') or //kt //codex 12/23/26
+        (Pos('^', Value) <> 0) or (Pos(#9, Value) <> 0) then begin //kt //codex 12/23/26
+        Exit(Format('Line %d needs a value of 1 to 160 characters. Values cannot be @ or contain ^ or Tab.', [Index + 1])); //kt //codex 12/23/26
+      end; //kt //codex 12/23/26
+    end; //kt //codex 12/23/26
+    Parsed.Add(KeyName + #9 + Value); //kt //codex 12/23/26
+  end; //kt //codex 12/23/26
+  if not MatchTableDataRows(Original, Parsed, OriginalRows) then begin //kt //codex 12/23/26
+    Exit('Save the corrections first, then add or rearrange rows in a separate edit.'); //kt //codex 12/23/26
+  end; //kt //codex 12/23/26
+  Corrections := nil; //kt //codex 12/23/26
+  SetLength(Corrections, Parsed.Count); //kt //codex 12/23/26
+  SetLength(Retained, Original.Count); //kt //codex 12/23/26
+  AddedKeys := TStringList.Create; //kt //codex 12/23/26
   try
-    Seen.CaseSensitive := False;
-    for Index := 0 to Edited.Count - 1 do begin
-      Line := Edited[Index];
-      //kt //codex original --> if Trim(Line) = '' then begin
-      if (Trim(Line) = '') or (Copy(TrimLeft(Line), 1, 1) = '#') then begin
-        Continue;
+    //kt //codex original --> //kt //codex original --> Seen.CaseSensitive := False;
+    //kt //codex original --> Parsed.NameValueSeparator := #9; //kt //codex 12/23/26
+    //kt //codex original --> for Index := 0 to Edited.Count - 1 do begin
+      //kt //codex original --> Line := Edited[Index];
+      //kt //codex original --> //kt //codex original --> //kt //codex original --> if Trim(Line) = '' then begin
+      //kt //codex original --> if (Trim(Line) = '') or (Copy(TrimLeft(Line), 1, 1) = '#') then begin
+        //kt //codex original --> Continue;
+    for Index := 0 to Parsed.Count - 1 do begin //kt //codex 12/23/26
+      OriginalIndex := OriginalRows[Index]; //kt //codex 12/23/26
+      Corrections[Index] := -1; //kt //codex 12/23/26
+      if OriginalIndex >= 0 then begin //kt //codex 12/23/26
+        Retained[OriginalIndex] := True; //kt //codex 12/23/26
+        if Parsed.ValueFromIndex[Index] = Original.ValueFromIndex[OriginalIndex] then begin //kt //codex 12/23/26
+          Continue; //kt //codex 12/23/26
+        end; //kt //codex 12/23/26
+        if Original.ValueFromIndex[OriginalIndex] <> '' then begin //kt //codex 12/23/26
+          if OriginalIENS[OriginalIndex] = '' then begin //kt //codex 12/23/26
+            Exit('The original row has no IENS. Refresh the Data tab and try again.'); //kt //codex 12/23/26
+          end; //kt //codex 12/23/26
+          Corrections[Index] := OriginalIndex; //kt //codex 12/23/26
+          Continue; //kt //codex 12/23/26
+        end; //kt //codex 12/23/26
       end;
-      //kt //codex original --> Delimiter := Pos(#9, Line);
-      //kt //codex original --> if Delimiter <= 1 then begin
-      //kt //codex original -->   Exit(Format('Line %d needs a key followed by Tab and the value.', [Index + 1]));
+      //kt //codex original --> //kt //codex original --> //kt //codex original --> Delimiter := Pos(#9, Line);
+      //kt //codex original --> //kt //codex original --> //kt //codex original --> if Delimiter <= 1 then begin
+      //kt //codex original --> //kt //codex original --> //kt //codex original -->   Exit(Format('Line %d needs a key followed by Tab and the value.', [Index + 1]));
+      //kt //codex original --> //kt //codex original --> //kt //codex original --> end;
+      //kt //codex original --> //kt //codex original --> //kt //codex original --> KeyName := Copy(Line, 1, Delimiter - 1);
+      //kt //codex original --> //kt //codex original --> //kt //codex original --> Value := Copy(Line, Delimiter + 1, MaxInt);
+      //kt //codex original --> //kt //codex original --> if not TryReadTableEditRow(Line, KeyName, Value) then begin
+        //kt //codex original --> //kt //codex original --> Exit(Format('Line %d needs a name followed by a colon and the value.', [Index + 1]));
+      //kt //codex original --> if not TryReadTableDataRow(Line, KeyName, Value) then begin //kt //codex 12/23/26
+        //kt //codex original --> Continue; //kt //codex 12/23/26
       //kt //codex original --> end;
-      //kt //codex original --> KeyName := Copy(Line, 1, Delimiter - 1);
-      //kt //codex original --> Value := Copy(Line, Delimiter + 1, MaxInt);
-      if not TryReadTableEditRow(Line, KeyName, Value) then begin
-        Exit(Format('Line %d needs a name followed by a colon and the value.', [Index + 1]));
-      end;
-      if Seen.IndexOf(KeyName) >= 0 then begin
-        Exit('Enter "' + KeyName + '" only once.');
-      end;
-      Seen.Add(KeyName);
-      OriginalIndex := Original.IndexOfName(KeyName);
-      if OriginalIndex >= 0 then begin
-        if Original.ValueFromIndex[OriginalIndex] = Value then begin
-          Continue;
-        end;
-        KeyName := Original.Names[OriginalIndex];
-      end;
-      if (Length(KeyName) < 3) or (Length(KeyName) > 80) or
-        (KeyName[1] = '@') or (Pos('^', KeyName) <> 0) then begin
-        Exit(Format('Line %d needs a key of 3 to 80 characters. Keys cannot begin with @ or contain ^.', [Index + 1]));
-      end;
-      if (Trim(Value) = '') or (Length(Value) > 160) or (Value = '@') or
-        (Pos('^', Value) <> 0) or (Pos(#9, Value) <> 0) then begin
-        Exit(Format('Line %d needs a value of 1 to 160 characters. Values cannot be @ or contain ^ or Tab.', [Index + 1]));
-      end;
-      Changes.Add(KeyName + #9 + Value);
+      //kt //codex original --> //kt //codex original --> if Seen.IndexOf(KeyName) >= 0 then begin
+        //kt //codex original --> //kt //codex original --> Exit('Enter "' + KeyName + '" only once.');
+      //kt //codex original --> if IndexOfTableDataRow(Parsed, KeyName, Value) >= 0 then begin //kt //codex 12/23/26
+        //kt //codex original --> Continue; //kt //codex 12/23/26
+      //kt //codex original --> end;
+      //kt //codex original --> //kt //codex original --> Seen.Add(KeyName);
+      //kt //codex original --> //kt //codex original --> OriginalIndex := Original.IndexOfName(KeyName);
+      //kt //codex original --> //kt //codex original --> if OriginalIndex >= 0 then begin
+        //kt //codex original --> //kt //codex original --> if Original.ValueFromIndex[OriginalIndex] = Value then begin
+          //kt //codex original --> //kt //codex original --> Continue;
+      //kt //codex original --> if IndexOfTableDataRow(Original, KeyName, Value) < 0 then begin //kt //codex 12/23/26
+        //kt //codex original --> OriginalIndex := Original.IndexOfName(KeyName); //kt //codex 12/23/26
+        //kt //codex original --> if OriginalIndex >= 0 then begin //kt //codex 12/23/26
+          //kt //codex original --> KeyName := Original.Names[OriginalIndex]; //kt //codex 12/23/26
+        //kt //codex original --> end;
+        //kt //codex original --> //kt //codex original --> KeyName := Original.Names[OriginalIndex];
+        //kt //codex original --> //kt //codex original --> if (KeyName <> '!') and ((Length(KeyName) < 3) or (Length(KeyName) > 80) or //kt //codex 12/23/26
+        //kt //codex original --> if (KeyName <> '!') and ((Length(KeyName) < 2) or (Length(KeyName) > 80) or //kt //codex 12/23/26
+          //kt //codex original --> (Copy(KeyName, 1, 1) = '@') or (Pos('^', KeyName) <> 0) or (Pos(#9, KeyName) <> 0)) then begin //kt //codex 12/23/26
+          //kt //codex original --> //kt //codex original --> Exit(Format('Line %d needs a key of 3 to 80 characters. Keys cannot begin with @ or contain ^ or Tab.', [Index + 1])); //kt //codex 12/23/26
+          //kt //codex original --> Exit(Format('Line %d needs a key of 2 to 80 characters. Keys cannot begin with @ or contain ^ or Tab.', [Index + 1])); //kt //codex 12/23/26
+        //kt //codex original --> end; //kt //codex 12/23/26
+        //kt //codex original --> if (Trim(Value) = '') or (Length(Value) > 160) or (Value = '@') or //kt //codex 12/23/26
+          //kt //codex original --> (Pos('^', Value) <> 0) or (Pos(#9, Value) <> 0) then begin //kt //codex 12/23/26
+          //kt //codex original --> Exit(Format('Line %d needs a value of 1 to 160 characters. Values cannot be @ or contain ^ or Tab.', [Index + 1])); //kt //codex 12/23/26
+        //kt //codex original --> end; //kt //codex 12/23/26
+        //kt //codex original --> ChangedKeys.Add(KeyName); //kt //codex 12/23/26
+      //kt //codex original --> end;
+      //kt //codex original --> //kt //codex original --> if (Length(KeyName) < 3) or (Length(KeyName) > 80) or
+        //kt //codex original --> //kt //codex original --> (KeyName[1] = '@') or (Pos('^', KeyName) <> 0) then begin
+        //kt //codex original --> //kt //codex original --> Exit(Format('Line %d needs a key of 3 to 80 characters. Keys cannot begin with @ or contain ^.', [Index + 1]));
+      //kt //codex original --> //kt //codex original --> end;
+      //kt //codex original --> //kt //codex original --> if (Trim(Value) = '') or (Length(Value) > 160) or (Value = '@') or
+        //kt //codex original --> //kt //codex original --> (Pos('^', Value) <> 0) or (Pos(#9, Value) <> 0) then begin
+        //kt //codex original --> //kt //codex original --> Exit(Format('Line %d needs a value of 1 to 160 characters. Values cannot be @ or contain ^ or Tab.', [Index + 1]));
+      //kt //codex original --> //kt //codex original --> end;
+      //kt //codex original --> //kt //codex original --> Changes.Add(KeyName + #9 + Value);
+      //kt //codex original --> Parsed.Add(KeyName + #9 + Value); //kt //codex 12/23/26
+      AddedKeys.Add(Parsed.Names[Index]); //kt //codex 12/23/26
     end;
     for Index := 0 to Original.Count - 1 do begin
-      KeyName := Original.Names[Index];
-      if Seen.IndexOf(KeyName) < 0 then begin
-        Exit('Restore the row for "' + KeyName + '" before saving. This editor saves additions and value changes.');
+      //kt //codex original --> KeyName := Original.Names[Index];
+      //kt //codex original --> //kt //codex original --> if Seen.IndexOf(KeyName) < 0 then begin
+        //kt //codex original --> //kt //codex original --> Exit('Restore the row for "' + KeyName + '" before saving. This editor saves additions and value changes.');
+      //kt //codex original --> Value := Original.ValueFromIndex[Index]; //kt //codex 12/23/26
+      //kt //codex original --> if (KeyName = '!') and (IndexOfTableDataRow(Parsed, KeyName, Value) < 0) then begin //kt //codex 12/23/26
+        //kt //codex original --> Exit('Restore the keyless line "' + Value + '" before saving. This editor saves additions.'); //kt //codex 12/23/26
+      //kt //codex original --> end; //kt //codex 12/23/26
+      //kt //codex original --> if (KeyName <> '!') and (TableDataKeyCount(Parsed, KeyName) < TableDataKeyCount(Original, KeyName)) then begin //kt //codex 12/23/26
+        //kt //codex original --> Exit('Restore the rows for "' + KeyName + '" before saving. This editor saves additions and value changes.'); //kt //codex 12/23/26
+      //kt //codex original --> end; //kt //codex 12/23/26
+    //kt //codex original --> end; //kt //codex 12/23/26
+    //kt //codex original --> for Index := 0 to Parsed.Count - 1 do begin //kt //codex 12/23/26
+      //kt //codex original --> if (Parsed.ValueFromIndex[Index] <> '') and (ChangedKeys.IndexOf(Parsed.Names[Index]) >= 0) then begin //kt //codex 12/23/26
+        //kt //codex original --> Changes.Add(Parsed[Index]); //kt //codex 12/23/26
+      if not Retained[Index] then begin //kt //codex 12/23/26
+        Exit('Restore removed rows before saving. This editor saves additions and corrections.'); //kt //codex 12/23/26
+      end; //kt //codex 12/23/26
+    end; //kt //codex 12/23/26
+    for Index := 0 to Parsed.Count - 1 do begin //kt //codex 12/23/26
+      if (Parsed.ValueFromIndex[Index] <> '') and (AddedKeys.IndexOf(Parsed.Names[Index]) >= 0) then begin //kt //codex 12/23/26
+        Changes.Add(Parsed[Index]); //kt //codex 12/23/26
       end;
     end;
   finally
-    Seen.Free;
+    //kt //codex original --> //kt //codex original --> Seen.Free;
+    //kt //codex original --> ChangedKeys.Free; //kt //codex 12/23/26
+    //kt //codex original --> Parsed.Free; //kt //codex 12/23/26
+    AddedKeys.Free; //kt //codex 12/23/26
   end;
   Result := '';
 end;
@@ -425,9 +539,17 @@ procedure TfrmTableData.EditSection(const SectionIEN: string);
 //kt //codex added entire procedure 12/20/26
 var
   Editor: TfrmTopicTableEdit;
-  Original, Edited, Changes, Saved: TStringList;
-  DFN, SectionName, Title, ErrorText, Status, KeyName, Line: string;
-  Generation, Index, RowIndex: Integer;
+  //kt //codex original --> Original, Edited, Changes, Saved: TStringList;
+  //kt //codex original --> DFN, SectionName, Title, ErrorText, Status, KeyName, Line: string;
+  //kt //codex original --> Generation, Index, RowIndex: Integer;
+  //kt //codex original --> Original, Edited, Changes: TStringList; //kt //codex 12/23/26
+  //kt //codex original --> Original, OriginalIENS, Edited, Parsed, Changes, SavedChanges: TStringList;
+  Original, OriginalIENS, Edited, Parsed, Changes, SavedChanges, KeylessEdits: TStringList; //kt //codex 12/23/26
+  Corrections: TArray<Integer>; //kt //codex 12/23/26
+  DFN, SectionName, Title, ErrorText, Status, KeyName, Value: string; //kt //codex 12/23/26
+  //kt //codex original --> Generation, Index: Integer; //kt //codex 12/23/26
+  Generation, Index, OriginalIndex: Integer; //kt //codex 12/23/26
+  Saved: Boolean; //kt //codex 12/23/26
   NoteIEN: Int64;
 begin
   DFN := FDisplayedDFN;
@@ -437,29 +559,49 @@ begin
     NoteIEN := frmNotes.ActiveTableEditIEN;
   end;
   Original := TStringList.Create;
+  OriginalIENS := TStringList.Create; //kt //codex 12/23/26
   Edited := TStringList.Create;
+  Parsed := TStringList.Create; //kt //codex 12/23/26
   Changes := TStringList.Create;
-  Saved := TStringList.Create;
+  SavedChanges := TStringList.Create; //kt //codex 12/23/26
+  KeylessEdits := TStringList.Create; //kt //codex 12/23/26
+  //kt //codex original --> Saved := TStringList.Create;
+  Saved := False; //kt //codex 12/23/26
   try
     Original.NameValueSeparator := #9;
+    Parsed.NameValueSeparator := #9; //kt //codex 12/23/26
     Changes.NameValueSeparator := #9;
-    Saved.NameValueSeparator := #9;
-    ErrorText := LoadSectionRows(SectionIEN, SectionName, Original);
+    SavedChanges.NameValueSeparator := #9; //kt //codex 12/23/26
+    KeylessEdits.NameValueSeparator := #9; //kt //codex 12/23/26
+    //kt //codex original --> Saved.NameValueSeparator := #9;
+    //kt //codex original --> ErrorText := LoadSectionRows(SectionIEN, SectionName, Original);
+    ErrorText := LoadSectionRows(SectionIEN, SectionName, Original, OriginalIENS); //kt //codex 12/23/26
     if ErrorText <> '' then begin
       MessageDlg(ErrorText, mtError, [mbOK], 0);
       Exit;
     end;
     Title := TableSectionCaption(SectionName);
     //kt //codex original --> Editor := TfrmTopicTableEdit.Create(Self, Title, Original, True);
-    Edited.Add('#NOTE: Use '':'' to separate name and value.');
+    //kt //codex original --> Edited.Add('#NOTE: Use '':'' to separate name and value.');
+    Edited.Add('#NOTE: Enter Name: Value, or enter a plain line for a value without a name.'); //kt //codex 12/23/26
+    Edited.Add('#Start a plain line with ": " if the value contains a colon or starts with #.'); //kt //codex 12/23/26
     Edited.Add('');
     for Index := 0 to Original.Count - 1 do begin
       KeyName := Original.Names[Index];
+      Value := Original.ValueFromIndex[Index]; //kt //codex 12/23/26
+      if KeyName = '!' then begin //kt //codex 12/23/26
+        if (Pos(':', Value) <> 0) or (Copy(TrimLeft(Value), 1, 1) = '#') then begin //kt //codex 12/23/26
+          Value := ': ' + Value; //kt //codex 12/23/26
+        end; //kt //codex 12/23/26
+        Edited.Add(Value); //kt //codex 12/23/26
+        Continue; //kt //codex 12/23/26
+      end; //kt //codex 12/23/26
       if (Pos(':', KeyName) <> 0) or (Trim(KeyName) <> KeyName) or
         (Copy(KeyName, 1, 1) = '#') or (Copy(KeyName, 1, 1) = '"') then begin
         KeyName := AnsiQuotedStr(KeyName, '"');
       end;
-      Edited.Add(KeyName + ': ' + Original.ValueFromIndex[Index]);
+      //kt //codex original --> Edited.Add(KeyName + ': ' + Original.ValueFromIndex[Index]);
+      Edited.Add(KeyName + ': ' + Value); //kt //codex 12/23/26
     end;
     Editor := TfrmTopicTableEdit.Create(Self, Title, Edited, True);
     try
@@ -469,32 +611,70 @@ begin
           Break;
         end;
         Editor.CopyEditedLines(Edited);
-        ErrorText := CollectChanges(Original, Edited, Changes);
-        if ErrorText = '' then begin
-          for Index := 0 to Changes.Count - 1 do begin
-            if (Generation <> FLoadGeneration) or (DFN <> Patient.DFN) then begin
-              ErrorText := 'The patient context changed. The remaining edits were not saved.';
-              Break;
-            end;
-            KeyName := Changes.Names[Index];
-            Line := Changes[Index];
-            Status := SaveTableDataValue(DFN, SectionName, KeyName, Changes.ValueFromIndex[Index], SectionIEN);
-            if Status <> '1^OK' then begin
-              ErrorText := 'Could not save "' + KeyName + '". ' + Copy(Status, Pos('^', Status) + 1, MaxInt);
-              Break;
-            end;
-            RowIndex := Original.IndexOfName(KeyName);
-            if RowIndex < 0 then begin
-              Original.Add(Line);
-            end else begin
-              Original[RowIndex] := Line;
-            end;
-            RowIndex := Saved.IndexOfName(KeyName);
-            if RowIndex < 0 then begin
-              Saved.Add(Line);
-            end else begin
-              Saved[RowIndex] := Line;
-            end;
+        //kt //codex original --> ErrorText := CollectChanges(Original, Edited, Changes);
+        ErrorText := CollectChanges(Original, OriginalIENS, Edited, Parsed, Changes, Corrections); //kt //codex 12/23/26
+        if ErrorText = '' then begin //kt //codex 12/23/26
+          for Index := 0 to High(Corrections) do begin //kt //codex 12/23/26
+            OriginalIndex := Corrections[Index]; //kt //codex 12/23/26
+            if OriginalIndex < 0 then begin //kt //codex 12/23/26
+              Continue; //kt //codex 12/23/26
+            end; //kt //codex 12/23/26
+            if (Generation <> FLoadGeneration) or (DFN <> Patient.DFN) then begin //kt //codex 12/23/26
+              ErrorText := 'The patient context changed.'; //kt //codex 12/23/26
+              Break; //kt //codex 12/23/26
+            end; //kt //codex 12/23/26
+            Value := Parsed.ValueFromIndex[Index]; //kt //codex 12/23/26
+            Status := EditTableDataValue(DFN, OriginalIENS[OriginalIndex], Value); //kt //codex 12/23/26
+            if Status <> '1^OK' then begin //kt //codex 12/23/26
+              ErrorText := 'Could not correct the row. ' + Copy(Status, Pos('^', Status) + 1, MaxInt); //kt //codex 12/23/26
+              Break; //kt //codex 12/23/26
+            end; //kt //codex 12/23/26
+            KeyName := Original.Names[OriginalIndex]; //kt //codex 12/23/26
+            if KeyName = '!' then begin //kt //codex 12/23/26
+              KeylessEdits.Add(Original.ValueFromIndex[OriginalIndex] + #9 + Value); //kt //codex 12/23/26
+            end; //kt //codex 12/23/26
+            Original[OriginalIndex] := KeyName + #9 + Value; //kt //codex 12/23/26
+            Saved := True; //kt //codex 12/23/26
+            if (KeyName <> '!') and (TableDataKeyCount(Parsed, KeyName) = 1) then begin //kt //codex 12/23/26
+              SavedChanges.Add(Original[OriginalIndex]); //kt //codex 12/23/26
+            end; //kt //codex 12/23/26
+          end; //kt //codex 12/23/26
+        end; //kt //codex 12/23/26
+        //kt //codex original --> if ErrorText = '' then begin
+          //kt //codex original --> for Index := 0 to Changes.Count - 1 do begin
+            //kt //codex original --> if (Generation <> FLoadGeneration) or (DFN <> Patient.DFN) then begin
+              //kt //codex original --> ErrorText := 'The patient context changed. The remaining edits were not saved.';
+              //kt //codex original --> Break;
+            //kt //codex original --> end;
+            //kt //codex original --> KeyName := Changes.Names[Index];
+            //kt //codex original --> Line := Changes[Index];
+            //kt //codex original --> Status := SaveTableDataValue(DFN, SectionName, KeyName, Changes.ValueFromIndex[Index], SectionIEN);
+            //kt //codex original --> if Status <> '1^OK' then begin
+              //kt //codex original --> ErrorText := 'Could not save "' + KeyName + '". ' + Copy(Status, Pos('^', Status) + 1, MaxInt);
+              //kt //codex original --> Break;
+            //kt //codex original --> end;
+            //kt //codex original --> RowIndex := Original.IndexOfName(KeyName);
+            //kt //codex original --> if RowIndex < 0 then begin
+              //kt //codex original --> Original.Add(Line);
+            //kt //codex original --> end else begin
+              //kt //codex original --> Original[RowIndex] := Line;
+            //kt //codex original --> end;
+            //kt //codex original --> RowIndex := Saved.IndexOfName(KeyName);
+            //kt //codex original --> if RowIndex < 0 then begin
+              //kt //codex original --> Saved.Add(Line);
+            //kt //codex original --> end else begin
+              //kt //codex original --> Saved[RowIndex] := Line;
+            //kt //codex original --> end;
+        if (ErrorText = '') and (Changes.Count > 0) then begin //kt //codex 12/23/26
+          if (Generation <> FLoadGeneration) or (DFN <> Patient.DFN) then begin //kt //codex 12/23/26
+            Break; //kt //codex 12/23/26
+          end; //kt //codex 12/23/26
+          Status := SetNoteTableValues(DFN, Changes, nil, nil, SectionIEN); //kt //codex 12/23/26
+          if Status = '1^OK' then begin //kt //codex 12/23/26
+            Saved := True; //kt //codex 12/23/26
+            SavedChanges.AddStrings(Changes); //kt //codex 12/23/26
+          end else begin //kt //codex 12/23/26
+            ErrorText := 'Could not save the section. ' + Copy(Status, Pos('^', Status) + 1, MaxInt); //kt //codex 12/23/26
           end;
         end;
         if ErrorText = '' then begin
@@ -508,24 +688,37 @@ begin
     finally
       Editor.Free;
     end;
-    if Saved.Count > 0 then begin
-      Push(DFN, SectionIEN, NoteIEN, Saved);
+    //kt //codex original --> if Saved.Count > 0 then begin
+      //kt //codex original --> Push(DFN, SectionIEN, NoteIEN, Saved);
+    if Saved then begin //kt //codex 12/23/26
+      //kt //codex original --> Push(DFN, SectionIEN, NoteIEN, Changes); //kt //codex 12/23/26
+      //kt //codex original --> Push(DFN, SectionIEN, NoteIEN, SavedChanges);
+      Push(DFN, SectionIEN, SectionName, NoteIEN, SavedChanges, KeylessEdits); //kt //codex 12/23/26
       if (Generation = FLoadGeneration) and (DFN = Patient.DFN) and Visible then begin
         RefreshTableData;
       end;
     end;
   finally
-    Saved.Free;
+    //kt //codex original --> Saved.Free;
+    KeylessEdits.Free; //kt //codex 12/23/26
+    SavedChanges.Free; //kt //codex 12/23/26
     Changes.Free;
+    Parsed.Free; //kt //codex 12/23/26
     Edited.Free;
+    OriginalIENS.Free; //kt //codex 12/23/26
     Original.Free;
   end;
 end;
 
-procedure TfrmTableData.Push(const DFN, SectionIEN: string; NoteIEN: Int64; Changes: TStrings);
+//kt //codex original --> procedure TfrmTableData.Push(const DFN, SectionIEN: string; NoteIEN: Int64; Changes: TStrings);
+procedure TfrmTableData.Push(const DFN, SectionIEN, SectionName: string; NoteIEN: Int64; //kt //codex 12/23/26
+  Changes, KeylessEdits: TStrings); //kt //codex 12/23/26
 var
   SavedKeys, Links: TStringList;
-  Status, ErrorText: string;
+  //kt //codex original --> Status, ErrorText: string;
+  Entries: TArray<TTableDiscreteEntry>; //kt //codex 12/23/26
+  Entry: TTableDiscreteEntry; //kt //codex 12/23/26
+  Status, ErrorText, ApplyError: string; //kt //codex 12/23/26
   Index: Integer;
 begin
   if (NoteIEN <= 0) or (DFN <> Patient.DFN) or not Assigned(frmNotes) or
@@ -536,14 +729,47 @@ begin
   Links := TStringList.Create;
   try
     for Index := 0 to Changes.Count - 1 do begin
-      SavedKeys.Add(Changes.Names[Index]);
-    end;
-    Status := ListTableLinkUpdates(Links, DFN, SectionIEN, SavedKeys);
-    if Status <> '1^OK' then begin
-      ErrorText := Copy(Status, Pos('^', Status) + 1, MaxInt);
-    end else begin
-      frmNotes.ApplyTableDataLinks(DFN, NoteIEN, Links, ErrorText);
-    end;
+      //kt //codex original --> SavedKeys.Add(Changes.Names[Index]);
+      if (Changes.Names[Index] <> '!') and (TableDataKeyCount(Changes, Changes.Names[Index]) = 1) then begin //kt //codex 12/23/26
+        SavedKeys.Add(Changes.Names[Index]); //kt //codex 12/23/26
+      end; //kt //codex 12/23/26
+    end; //kt //codex 12/23/26
+    //kt //codex original --> if SavedKeys.Count = 0 then begin //kt //codex 12/23/26
+      //kt //codex original --> Exit; //kt //codex 12/23/26
+    //kt //codex original --> end;
+    //kt //codex original --> Status := ListTableLinkUpdates(Links, DFN, SectionIEN, SavedKeys);
+    //kt //codex original --> if Status <> '1^OK' then begin
+      //kt //codex original --> ErrorText := Copy(Status, Pos('^', Status) + 1, MaxInt);
+    //kt //codex original --> end else begin
+      //kt //codex original --> frmNotes.ApplyTableDataLinks(DFN, NoteIEN, Links, ErrorText);
+    //kt //codex original --> end;
+    ErrorText := ''; //kt //codex 12/23/26
+    if SavedKeys.Count > 0 then begin //kt //codex 12/23/26
+      Status := ListTableLinkUpdates(Links, DFN, SectionIEN, SavedKeys); //kt //codex 12/23/26
+      if Status <> '1^OK' then begin //kt //codex 12/23/26
+        ErrorText := Copy(Status, Pos('^', Status) + 1, MaxInt) + sLineBreak; //kt //codex 12/23/26
+      end; //kt //codex 12/23/26
+    end; //kt //codex 12/23/26
+    if KeylessEdits.Count > 0 then begin //kt //codex 12/23/26
+      Status := ListTableDiscreteEntries(DFN, Entries, True); //kt //codex 12/23/26
+      if Status = '1^OK' then begin //kt //codex 12/23/26
+        for Entry in Entries do begin //kt //codex 12/23/26
+          if Entry.WholeTable and SameText(Entry.KeySpec, '*@' + SectionName) then begin //kt //codex 12/23/26
+            for Index := 0 to KeylessEdits.Count - 1 do begin //kt //codex 12/23/26
+              // The sixth field identifies the old text of a keyless row. //kt //codex 12/23/26
+              Links.Add(Entry.TableIEN + '^' + Entry.TableHeading + '^!^!@' + SectionName + '^' + //kt //codex 12/23/26
+                KeylessEdits.ValueFromIndex[Index] + '^' + KeylessEdits.Names[Index]); //kt //codex 12/23/26
+            end; //kt //codex 12/23/26
+          end; //kt //codex 12/23/26
+        end; //kt //codex 12/23/26
+      end else begin //kt //codex 12/23/26
+        ErrorText := ErrorText + Copy(Status, Pos('^', Status) + 1, MaxInt) + sLineBreak; //kt //codex 12/23/26
+      end; //kt //codex 12/23/26
+    end; //kt //codex 12/23/26
+    if Links.Count > 0 then begin //kt //codex 12/23/26
+      frmNotes.ApplyTableDataLinks(DFN, NoteIEN, Links, ApplyError); //kt //codex 12/23/26
+      ErrorText := ErrorText + ApplyError; //kt //codex 12/23/26
+    end; //kt //codex 12/23/26
     if ErrorText <> '' then begin
       MessageDlg('The shared data was saved. Some note rows could not be refreshed.' +
         sLineBreak + ErrorText, mtWarning, [mbOK], 0);
@@ -632,16 +858,73 @@ begin
   HTML.Add('</script>');
 end;
 
+procedure AddColumnResizeScript(HTML: TStrings);
+//kt //codex added entire procedure 12/23/26
+begin
+  HTML.Add('<script type="text/javascript">');
+  HTML.Add('var keyColumnPercent = 25;');
+  HTML.Add('function setKeyColumnPercent(percent) {');
+  HTML.Add('  keyColumnPercent = Math.max(10, Math.min(70, Math.round(percent)));');
+  HTML.Add('  var cols = document.getElementsByTagName("col"), grips = document.getElementsByTagName("span"), i;');
+  HTML.Add('  for (i = 0; i < cols.length; i++) {');
+  HTML.Add('    if (cols[i].className === "key-width") { cols[i].style.width = keyColumnPercent + "%"; }');
+  HTML.Add('  }');
+  HTML.Add('  for (i = 0; i < grips.length; i++) {');
+  HTML.Add('    if (grips[i].className === "column-grip") { grips[i].setAttribute("aria-valuenow", keyColumnPercent); }');
+  HTML.Add('  }');
+  HTML.Add('}');
+  HTML.Add('function resizeColumnsWithKey(event) {');
+  HTML.Add('  event = event || window.event;');
+  HTML.Add('  if (event.keyCode !== 37 && event.keyCode !== 39) { return true; }');
+  HTML.Add('  setKeyColumnPercent(keyColumnPercent + (event.keyCode === 37 ? -5 : 5));');
+  HTML.Add('  return false;');
+  HTML.Add('}');
+  HTML.Add('function startColumnResize(event, grip) {');
+  HTML.Add('  event = event || window.event;');
+  HTML.Add('  if (event.which ? event.which !== 1 : event.button > 1) { return true; }');
+  HTML.Add('  var table = grip.parentNode;');
+  HTML.Add('  while (table && table.tagName !== "TABLE") { table = table.parentNode; }');
+  HTML.Add('  if (!table || !table.offsetWidth) { return true; }');
+  HTML.Add('  var startX = event.clientX, startPercent = keyColumnPercent, width = table.offsetWidth;');
+  HTML.Add('  function endResize() {');
+  HTML.Add('    document.onmousemove = null;');
+  HTML.Add('    document.onmouseup = null;');
+  HTML.Add('    window.onblur = null;');
+  HTML.Add('    grip.onlosecapture = null;');
+  HTML.Add('    if (grip.releaseCapture) { grip.releaseCapture(); }');
+  HTML.Add('  }');
+  HTML.Add('  document.onmousemove = function(move) {');
+  HTML.Add('    move = move || window.event;');
+  HTML.Add('    setKeyColumnPercent(startPercent + 100 * (move.clientX - startX) / width);');
+  HTML.Add('    return false;');
+  HTML.Add('  };');
+  HTML.Add('  document.onmouseup = endResize;');
+  HTML.Add('  window.onblur = endResize;');
+  HTML.Add('  if (grip.setCapture) {');
+  HTML.Add('    grip.onlosecapture = endResize;');
+  HTML.Add('    grip.setCapture();');
+  HTML.Add('  }');
+  HTML.Add('  return false;');
+  HTML.Add('}');
+  HTML.Add('</script>');
+end;
+
 function TfrmTableData.BuildTableHTML(const Rows: TArray<string>; const MessageText: string): string;
 //kt //codex added entire function 12/20/26
 const
   EmptySection = '<tr><td colspan="2" class="empty">No values recorded.</td></tr>';
   EndSection = '<tr class="spacer"><td colspan="2">&nbsp;</td></tr></tbody></table></div>';
+  ColumnGrip = '<span class="column-grip" role="separator" aria-orientation="vertical" tabindex="0"' + //kt //codex 12/23/26
+    ' aria-label="Resize key and value columns" aria-valuemin="10" aria-valuemax="70" aria-valuenow="25"' + //kt //codex 12/23/26
+    ' title="Drag to resize columns" onmousedown="return startColumnResize(event, this)"' + //kt //codex 12/23/26
+    ' onkeydown="return resizeColumnsWithKey(event)">&#x22EE;</span>'; //kt //codex 12/23/26
 var
   HTML, SectionRows, MedicationKeys: TStringList; //kt //codex 12/21/26
-  Line, RowType, SectionName, SectionIEN, KeyName, Value: string;
+  //kt //codex original --> Line, RowType, SectionName, SectionIEN, KeyName, Value: string;
+  Line, RowType, SectionName, SectionIEN, KeyName, Value, KeyCell: string; //kt //codex 12/23/26
   MedicationKey: Integer; //kt //codex 12/21/26
   SectionOpen, HasValues, DisplayedSection: Boolean;
+  ResizableColumns, HasKeyRow: Boolean; //kt //codex 12/23/26
 
   procedure DisplaySection;
   begin
@@ -649,10 +932,18 @@ var
       not cbShowEmptySections.Checked) then begin //kt //codex 12/21/26
       Exit;
     end;
-    HTML.Add('<div class="section"><table class="data">' +
-      '<colgroup><col style="width: 40%"><col></colgroup><thead><tr>' +
-      '<th colspan="2" scope="colgroup" style="background-color:' + TableSectionColor(SectionIEN) +
-      '">'); //kt //codex 12/21/26
+    //kt //codex original --> HTML.Add('<div class="section"><table class="data">' +
+    //kt //codex original --> '<colgroup><col style="width: 40%"><col></colgroup><thead><tr>' +
+    //kt //codex original --> '<th colspan="2" scope="colgroup" style="background-color:' + TableSectionColor(SectionIEN) +
+    //kt //codex original --> '">'); //kt //codex 12/21/26
+    HTML.Add('<div class="section"><table class="data">'); //kt //codex 12/23/26
+    if ResizableColumns then begin //kt //codex 12/23/26
+      HTML.Add('<colgroup><col class="key-width" style="width: 25%"><col></colgroup>'); //kt //codex 12/23/26
+    end else begin //kt //codex 12/23/26
+      HTML.Add('<colgroup><col style="width: 40%"><col></colgroup>'); //kt //codex 12/23/26
+    end; //kt //codex 12/23/26
+    HTML.Add('<thead><tr><th colspan="2" scope="colgroup" style="background-color:' + //kt //codex 12/23/26
+      TableSectionColor(SectionIEN) + '">'); //kt //codex 12/23/26
     if PageID = CT_NOTEMEDS then begin //kt //codex 12/21/26
       HTML.Add(TNetEncoding.HTML.Encode(SectionName)); //kt //codex 12/21/26
     end else begin //kt //codex 12/21/26
@@ -681,6 +972,8 @@ begin
   SectionRows := TStringList.Create;
   MedicationKeys := TStringList.Create; //kt //codex 12/21/26
   try
+    ResizableColumns := FListMode and (PageID <> CT_NOTEMEDS); //kt //codex 12/23/26
+    HasKeyRow := False; //kt //codex 12/23/26
     MedicationKeys.CaseSensitive := True; //kt //codex 12/21/26
     HTML.Add('<!DOCTYPE html><html><head><meta http-equiv="X-UA-Compatible" content="IE=edge"><style>');
     HTML.Add('body { color: #202020; font-family: Segoe UI, Tahoma, Arial, sans-serif; margin: 0; padding: 8px; }');
@@ -693,6 +986,12 @@ begin
     HTML.Add('.data th { background: #2f75b5; color: #fff; font-size: 12px; padding: 5px 8px; text-align: left; word-wrap: break-word; }');
     HTML.Add('.data td { font: 12px Consolas, Courier New, monospace; padding: 3px 8px; vertical-align: top; white-space: pre-wrap; word-wrap: break-word; }');
     HTML.Add('.data .edit { color: #fff; font-size: 11px; font-weight: normal; margin-left: 12px; text-decoration: underline; }');
+    if ResizableColumns then begin //kt //codex 12/23/26
+      HTML.Add('.data .key-cell { border-right: 1px solid #d8e3ed; }'); //kt //codex 12/23/26
+      HTML.Add('.column-grip { float: right; width: 12px; height: 16px; margin-right: -6px;' + //kt //codex 12/23/26
+        ' cursor: col-resize; text-align: center; color: #496680; }'); //kt //codex 12/23/26
+      HTML.Add('.column-grip:hover, .column-grip:focus { background: #d7eaff; }'); //kt //codex 12/23/26
+    end; //kt //codex 12/23/26
     HTML.Add('.data .spacer td { height: 14px; padding: 0; }');
     HTML.Add('.empty, .data .empty { color: #666; font: italic 12px Segoe UI, Tahoma, Arial, sans-serif; }');
     if PageID = CT_NOTEMEDS then begin //kt //codex 12/21/26
@@ -704,7 +1003,7 @@ begin
         HTML.Add('.data td { white-space: pre; word-wrap: normal; }');
       end; //kt //codex 12/21/26 -- end mod --
     end; //kt //codex 12/21/26
-    if (PageID = CT_NOTEMEDS) and (FDisplayedNoteIEN > 0) then begin //kt //codex 12/21/26
+    if PageID = CT_NOTEMEDS then begin //kt //codex 12/22/26
       HTML.Add('.med-row { cursor: pointer; }'); //kt //codex 12/21/26
       HTML.Add('.med-selected td { background-color: #ffe18a; }'); //kt //codex 12/21/26
       HTML.Add('.med-match td { background-color: #d7eaff; }'); //kt //codex 12/21/26
@@ -712,7 +1011,12 @@ begin
       AddMedicationRowSelectionScript(HTML); //kt //codex 12/21/26
       HTML.Add('</head><body>'); //kt //codex 12/21/26
     end else begin //kt //codex 12/21/26
-      HTML.Add('</style></head><body>'); //kt //codex 12/21/26
+      //kt //codex original --> HTML.Add('</style></head><body>');
+      HTML.Add('</style>'); //kt //codex 12/23/26
+      if ResizableColumns then begin //kt //codex 12/23/26
+        AddColumnResizeScript(HTML); //kt //codex 12/23/26
+      end; //kt //codex 12/23/26
+      HTML.Add('</head><body>'); //kt //codex 12/23/26
     end; //kt //codex 12/21/26
     if MessageText <> '' then begin
       HTML.Add('<p class="empty">' + TNetEncoding.HTML.Encode(MessageText) + '</p>');
@@ -729,9 +1033,11 @@ begin
         SectionIEN := Piece(Line, '^', 3);
         SectionOpen := True;
         HasValues := False;
-      end else if (PageID = CT_NOTEMEDS) and SectionOpen and (Copy(Line, 1, 2) = '1^') then begin //kt //codex 12/21/26
+        HasKeyRow := False; //kt //codex 12/23/26
+      end else if (PageID = CT_NOTEMEDS) and SectionOpen and ((RowType = '1') or (RowType = '2')) then begin //kt //codex 12/22/26
         Value := TNetEncoding.HTML.Encode(Copy(Line, 3, MaxInt)); //kt //codex 12/21/26
-        if (Value <> '') and ((SectionIEN = '1') or (SectionIEN = '2')) then begin //kt //codex 12/21/26
+        if (RowType = '1') and (Value <> '') and //kt //codex 12/22/26
+          ((FDisplayedNoteIEN = 0) or (SectionIEN = '1') or (SectionIEN = '2')) then begin //kt //codex 12/22/26
           KeyName := Copy(Line, 3, MaxInt); //kt //codex 12/21/26
           MedicationKey := MedicationKeys.IndexOf(KeyName); //kt //codex 12/21/26
           if MedicationKey < 0 then begin //kt //codex 12/21/26
@@ -744,11 +1050,28 @@ begin
           SectionRows.Add('<tr><td colspan="2">' + Value + '</td></tr>'); //kt //codex 12/21/26
         end; //kt //codex 12/21/26
       end else if (RowType = '1') and SectionOpen then begin
-        KeyName := TNetEncoding.HTML.Encode(Piece(Line, '^', 2));
+        //kt //codex original --> KeyName := TNetEncoding.HTML.Encode(Piece(Line, '^', 2));
+        KeyName := Piece(Line, '^', 2); //kt //codex 12/23/26
         Value := Piece(Line, '^', 3);
         HasValues := HasValues or (Trim(Value) <> '');
-        SectionRows.Add('<tr><td>' + KeyName + '</td><td>' +
-          TNetEncoding.HTML.Encode(Value) + '</td></tr>');
+        //kt //codex original --> SectionRows.Add('<tr><td>' + KeyName + '</td><td>' +
+          //kt //codex original --> TNetEncoding.HTML.Encode(Value) + '</td></tr>');
+        if (KeyName = '!') or (KeyName = '') then begin //kt //codex 12/23/26
+          SectionRows.Add('<tr><td colspan="2">' + TNetEncoding.HTML.Encode(Value) + '</td></tr>'); //kt //codex 12/23/26
+        end else begin //kt //codex 12/23/26
+          //kt //codex original --> SectionRows.Add('<tr><td>' + TNetEncoding.HTML.Encode(KeyName) + '</td><td>' +
+          //kt //codex original --> TNetEncoding.HTML.Encode(Value) + '</td></tr>');
+          KeyCell := '<td>'; //kt //codex 12/23/26
+          if ResizableColumns then begin //kt //codex 12/23/26
+            KeyCell := '<td class="key-cell">'; //kt //codex 12/23/26
+            if not HasKeyRow then begin //kt //codex 12/23/26
+              KeyCell := KeyCell + ColumnGrip; //kt //codex 12/23/26
+              HasKeyRow := True; //kt //codex 12/23/26
+            end; //kt //codex 12/23/26
+          end; //kt //codex 12/23/26
+          SectionRows.Add('<tr>' + KeyCell + TNetEncoding.HTML.Encode(KeyName) + '</td><td>' + //kt //codex 12/23/26
+            TNetEncoding.HTML.Encode(Value) + '</td></tr>'); //kt //codex 12/23/26
+        end; //kt //codex 12/23/26
       end;
     end;
     DisplaySection;

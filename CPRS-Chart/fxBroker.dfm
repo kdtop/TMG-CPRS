@@ -319,6 +319,15 @@ inherited frmBroker: TfrmBroker
         FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
         FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF}
     end
+    object chkHiding: TCheckBox
+      Left = 375
+      Top = 27
+      Width = 88
+      Height = 17
+      Caption = 'Hiding'
+      TabOrder = 10
+      OnClick = chkHidingClick
+    end
     object btnFilter: TBitBtn
       Left = 477
       Top = 20
@@ -390,7 +399,9 @@ inherited frmBroker: TfrmBroker
         Height = 97
         ItemHeight = 13
         TabOrder = 1
+        PopupMenu = pmRPC
         OnClick = lbTimeRPCListClick
+        OnContextPopup = RPCContextPopup
       end
       object tvRPC: TTreeView
         Left = 24
@@ -403,7 +414,9 @@ inherited frmBroker: TfrmBroker
         ReadOnly = True
         ShowHint = True
         TabOrder = 2
+        PopupMenu = pmRPC
         OnClick = tvRPCClick
+        OnContextPopup = RPCContextPopup
         OnCollapsing = tvRPCCollapsing
         OnDblClick = tvRPCDblClick
       end
@@ -507,7 +520,9 @@ inherited frmBroker: TfrmBroker
         Height = 97
         ItemHeight = 13
         TabOrder = 4
+        PopupMenu = pmRPC
         OnClick = lbNameRPCListClick
+        OnContextPopup = RPCContextPopup
       end
     end
     object pnlbottomRight: TPanel
@@ -605,8 +620,19 @@ inherited frmBroker: TfrmBroker
         'Component = btnClearSrch'
         'Status = stsDefault')
       (
+        'Component = chkHiding'
+        'Status = stsDefault')
+      (
         'Component = lbNameRPCList'
         'Status = stsDefault'))
+  end
+  object pmRPC: TPopupMenu
+    Left = 120
+    Top = 328
+    object miHideRPC: TMenuItem
+      Caption = 'Hide RPC'
+      OnClick = miHideRPCClick
+    end
   end
   object RefreshTimer: TTimer
     OnTimer = RefreshTimerTimer

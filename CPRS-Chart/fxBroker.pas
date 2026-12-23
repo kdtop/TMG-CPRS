@@ -43,7 +43,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   StdCtrls, DateUtils, ORNet, ORFn, rMisc, ComCtrls, Buttons, ExtCtrls,
-  ORCtrls, ORSystem, fBase508Form, VA508AccessibilityManager;
+  ORCtrls, ORSystem, fBase508Form, VA508AccessibilityManager, Menus; //kt //codex 12/22/26
 
 type
   tViewModes = (rpcvTime=0, rpcvName=1, rpcvTree=2, rpcvOther);  //kt added
@@ -75,6 +75,12 @@ type
     btnClearSrch: TBitBtn;
     RefreshTimer: TTimer;
     lbNameRPCList: TListBox;
+    chkHiding: TCheckBox; //kt //codex 12/22/26
+    pmRPC: TPopupMenu; //kt //codex 12/22/26
+    miHideRPC: TMenuItem; //kt //codex 12/22/26
+    procedure RPCContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean); //kt //codex 12/22/26
+    procedure miHideRPCClick(Sender: TObject); //kt //codex 12/22/26
+    procedure chkHidingClick(Sender: TObject); //kt //codex 12/22/26
     procedure lbNameRPCListClick(Sender: TObject);
     procedure RefreshTimerTimer(Sender: TObject);
     procedure btnClearSrchClick(Sender: TObject);
@@ -99,12 +105,15 @@ type
   private
     { Private declarations }
     FSearchTerms : TStringList;
-    FSelectedTVNode : TTreeNode;
+    FHiddenRPCNames: TStringList; //kt //codex 12/22/26
+    FContextRPCName: string; //kt //codex 12/22/26
+    //kt //codex original --> FSelectedTVNode : TTreeNode;
     FTVRootNode : TTreeNode;
     //kt FRetained: Integer;
     //kt  FCurrent: Integer;
     FCurrentID : integer;
     FCollapsing : boolean;
+    procedure UpdateCallPosition; //kt //codex 12/22/26
     procedure SetCurrentID(ID : integer); //kt 9/23
     procedure DisplayIDRPCData(ID : integer); //kt 9/11
     function ExcludeBySearchTerms(SL : TStringList) : boolean;  //kt
@@ -127,6 +136,11 @@ implementation
 uses
   fMemoEdit;  //kt 9/11 added
 
+const
+  RPCTreeGroup = -1; //kt //codex 12/22/26
+  RPCTreeName = -2; //kt //codex 12/22/26
+  JumpPrompt = '-- Select a call to jump to --'; //kt //codex 12/22/26
+
 var
   frmBroker: TfrmBroker;  //kt added here
 
@@ -144,7 +158,9 @@ begin
       //kt FCurrent := FRetained;
       LoadRPCDataIntoControls();  //kt
       tabRPCViewModeChange(nil); //kt
-      SetCurrentID(IDOfRPCIndex(RetainedRPCCount - 1)); //kt 9/23
+      if lbTimeRPCList.Items.Count > 0 then begin //kt //codex 12/22/26
+        SetCurrentID(Integer(lbTimeRPCList.Items.Objects[0])); //kt //codex 12/22/26
+      end; //kt //codex 12/22/26
       { //kt 9/11 moved to UpdateDisplay
       LoadRPCData(memData.Lines, FCurrent);
       memData.SelStart := 0;
@@ -160,7 +176,10 @@ end;
 
 procedure TfrmBroker.cmdPrevClick(Sender: TObject);
 begin
-  SetCurrentID(PrevRPCDataID(FCurrentID)); //kt 9/23
+  //kt //codex original --> SetCurrentID(PrevRPCDataID(FCurrentID));
+  if cmdPrev.Enabled then begin //kt //codex 12/22/26
+    SetCurrentID(Integer(lbTimeRPCList.Items.Objects[lbTimeRPCList.ItemIndex + 1])); //kt //codex 12/22/26
+  end; //kt //codex 12/22/26
   //kt FCurrent := HigherOf(FCurrent - 1, 0);
   { //kt 9/11 moved to UpdateDisplay
   LoadRPCData(memData.Lines, FCurrent);
@@ -171,7 +190,12 @@ end;
 
 procedure TfrmBroker.cmdNextClick(Sender: TObject);
 begin
-  SetCurrentID(NextRPCDataID(FCurrentID)); //kt 9/23
+  //kt //codex original --> SetCurrentID(NextRPCDataID(FCurrentID));
+  if lbTimeRPCList.ItemIndex > 0 then begin //kt //codex 12/22/26
+    SetCurrentID(Integer(lbTimeRPCList.Items.Objects[lbTimeRPCList.ItemIndex - 1])); //kt //codex 12/22/26
+  end else if (lbTimeRPCList.ItemIndex < 0) and (lbTimeRPCList.Items.Count > 0) then begin //kt //codex 12/22/26
+    SetCurrentID(Integer(lbTimeRPCList.Items.Objects[lbTimeRPCList.Items.Count - 1])); //kt //codex 12/22/26
+  end; //kt //codex 12/22/26
   //kt FCurrent := LowerOf(FCurrent + 1, FRetained);
   { //kt 9/11 moved to UpdateDisplay
   LoadRPCData(memData.Lines, FCurrent);
@@ -181,17 +205,28 @@ begin
 end;
 
 procedure TfrmBroker.SetCurrentID(ID : integer); //kt 9/23
-var CurrentIndex, LastIndex, Delta : integer;
+//kt //codex original --> var CurrentIndex, LastIndex, Delta : integer;
 begin
   FCurrentID := ID;
   SyncSelectedID(FCurrentID, rpcvOther);  //kt added
   DisplayIDRPCData(FCurrentID); //kt 9/11
-  CurrentIndex := IndexOfRPCID(FCurrentID);
-  LastIndex := RetainedRPCCount - 1;
-  Delta := LastIndex - CurrentIndex;
-  lblCallID.Caption := 'Last Call Minus: ' + IntToStr(Delta);
-  cmdNext.Enabled := (CurrentIndex <> LastIndex);
-  cmdPrev.Enabled := (CurrentIndex <> 0);
+  UpdateCallPosition; //kt //codex 12/22/26
+end;
+
+procedure TfrmBroker.UpdateCallPosition;
+//kt //codex added entire procedure 12/22/26
+var
+  CurrentIndex, Delta: Integer;
+begin
+  CurrentIndex := lbTimeRPCList.ItemIndex;
+  cmdNext.Enabled := (CurrentIndex > 0) or ((CurrentIndex < 0) and (lbTimeRPCList.Items.Count > 0));
+  cmdPrev.Enabled := (CurrentIndex >= 0) and (CurrentIndex < lbTimeRPCList.Items.Count - 1);
+  if FCurrentID >= 0 then begin
+    Delta := RetainedRPCCount - 1 - IndexOfRPCID(FCurrentID);
+    lblCallID.Caption := 'Last Call Minus: ' + IntToStr(Delta);
+  end else begin
+    lblCallID.Caption := 'No call selected';
+  end;
 end;
 
 procedure TfrmBroker.DisplayIDRPCData(ID : integer); //kt 9/11 added
@@ -200,6 +235,8 @@ begin
   memData.SelStart := 0;
 end;
 
+//kt //codex 12/22/26 -- prior code below --
+(*
 procedure TfrmBroker.cboJumpToDropDown(Sender: TObject);
 //kt 9/11 added
 var i : integer;
@@ -219,14 +256,24 @@ begin
     cboJumpTo.Items.InsertObject(0, s, TObject(ID)); //kt 9/9/23
   end;
 end;
+*)
+procedure TfrmBroker.cboJumpToDropDown(Sender: TObject);
+begin //kt //codex 12/22/26 -- begin mod --
+  if RPCDataChanged then begin
+    LoadRPCDataIntoControls;
+  end;
+  cboJumpTo.Items.Assign(lbTimeRPCList.Items);
+end; //kt //codex 12/22/26 -- end mod --
 
 procedure TfrmBroker.cboJumpToChange(Sender: TObject);
 //kt 9/11 added
 var ID : integer;
 begin
-  if cboJumpTo.Items.count > 0 then begin
+  if cboJumpTo.ItemIndex >= 0 then begin //kt //codex 12/22/26
     ID := integer(cboJumpTo.Items.Objects[cboJumpTo.ItemIndex]);  //kt 9/9/23
-    SetCurrentID(ID); //kt 9/23
+    if lbTimeRPCList.Items.IndexOfObject(TObject(ID)) >= 0 then begin //kt //codex 12/22/26
+      SetCurrentID(ID); //kt //codex 12/22/26
+    end; //kt //codex 12/22/26
   end;
 end;
 
@@ -273,6 +320,8 @@ begin
   if FCollapsing then exit;
   if not tvRPC.Visible then exit;
   ANode := tvRPC.Selected;
+  //kt //codex 12/22/26 -- prior code below --
+  (*
   if not Assigned(ANode) then begin
     memData.Lines.Clear;
     exit;
@@ -282,7 +331,81 @@ begin
     memData.Lines.Clear;
     exit;
   end;
+  *)
+  if not Assigned(ANode) then begin //kt //codex 12/22/26 -- begin mod --
+    Exit;
+  end;
+  value := Integer(NativeInt(ANode.Data));
+  if value < 0 then begin
+    Exit;
+  end; //kt //codex 12/22/26 -- end mod --
   SetCurrentID(value); //kt 9/23
+end;
+
+procedure TfrmBroker.RPCContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+//kt //codex added entire procedure 12/22/26
+var
+  ListBox: TListBox;
+  Node: TTreeNode;
+  Info: TStringList;
+  Index, ID: Integer;
+  KeyboardPopup: Boolean;
+begin
+  FContextRPCName := '';
+  Handled := True;
+  KeyboardPopup := (MousePos.X = -1) and (MousePos.Y = -1);
+  ID := -1;
+  if Sender = tvRPC then begin
+    if KeyboardPopup then begin
+      Node := tvRPC.Selected;
+    end else begin
+      Node := tvRPC.GetNodeAt(MousePos.X, MousePos.Y);
+    end;
+    if not Assigned(Node) then begin
+      Exit;
+    end;
+    ID := Integer(NativeInt(Node.Data));
+    if ID = RPCTreeName then begin
+      FContextRPCName := Node.Text;
+    end;
+  end else begin
+    ListBox := Sender as TListBox;
+    if KeyboardPopup then begin
+      Index := ListBox.ItemIndex;
+    end else begin
+      Index := ListBox.ItemAtPos(MousePos, True);
+    end;
+    if Index >= 0 then begin
+      ID := Integer(ListBox.Items.Objects[Index]);
+    end;
+  end;
+  if ID >= 0 then begin
+    Info := AccessRPCData(ID);
+    if Assigned(Info) and (Info.Count > 0) then begin
+      FContextRPCName := Info[0];
+    end;
+  end;
+  Handled := FContextRPCName = '';
+end;
+
+procedure TfrmBroker.miHideRPCClick(Sender: TObject);
+//kt //codex added entire procedure 12/22/26
+begin
+  if FContextRPCName = '' then begin
+    Exit;
+  end;
+  if FHiddenRPCNames.IndexOf(FContextRPCName) < 0 then begin
+    FHiddenRPCNames.Add(FContextRPCName);
+  end;
+  chkHiding.Checked := True;
+  chkHidingClick(chkHiding);
+end;
+
+procedure TfrmBroker.chkHidingClick(Sender: TObject);
+//kt //codex added entire procedure 12/22/26
+begin
+  cboJumpTo.Text := JumpPrompt;
+  LoadRPCDataIntoControls;
 end;
 
 procedure TfrmBroker.RefreshTimerTimer(Sender: TObject);   //kt added
@@ -290,8 +413,8 @@ begin
   inherited;
   if not RPCDataChanged then exit;
   LoadRPCDataIntoControls();
-  SyncSelectedID(FCurrentID, rpcvOther);
-  DisplayIDRPCData(FCurrentID);
+  //kt //codex original --> SyncSelectedID(FCurrentID, rpcvOther);
+  //kt //codex original --> DisplayIDRPCData(FCurrentID);
 end;
 
 
@@ -330,7 +453,7 @@ end;
 procedure TfrmBroker.DoTVSelectNode(Node : TTreeNode); //kt added
 var ANode : TTreeNode;
 begin
-  tvRPC.FullCollapse;
+  //kt //codex original --> tvRPC.FullCollapse;
   //FTVRootNode.Collapse(false); //collapse all
   ANode := Node;
   while (ANode <> nil) do begin
@@ -338,7 +461,7 @@ begin
     ANode := ANode.Parent;
   end;
   tvRPC.Select(Node);
-  FSelectedTVNode := Node;
+  //kt //codex original --> FSelectedTVNode := Node;
 end;
 
 procedure TfrmBroker.tvRPCSelectByID(ID : integer); //kt added
@@ -350,12 +473,16 @@ begin
     ANode := tvRPC.Items[i];
     oneID := Integer(ANode.Data);
     if oneID <> ID then continue;
-    DoTVSelectNode(ANode);
+    if tvRPC.Selected <> ANode then begin //kt //codex 12/22/26
+      DoTVSelectNode(ANode); //kt //codex 12/22/26
+    end; //kt //codex 12/22/26
     break;
   end;
 end;
 
 
+//kt //codex 12/22/26 -- prior code below --
+(*
 procedure TfrmBroker.LoadRPCDataIntoControls();
 //kt added
 type
@@ -471,6 +598,182 @@ begin //LoadRPCDataIntoControls
   end;
   lblStoredCallsNum.Caption := 'Stored Calls: ' + IntToStr(RetainedRPCCount);
 end;
+*)
+procedure TfrmBroker.LoadRPCDataIntoControls();
+const
+  NoTopID = -1;
+var
+  Calls, ViewRows, ExpandedNodes: TStringList;
+  I, ID, Count: Integer;
+  Info: TStringList;
+  CallInfo: TArray<TStringList>;
+  Node, TopNode, SelectedNode: TTreeNode;
+  TopKey, SelectedKey, Key, RPCName, CallTime: string;
+  ViewChanged: Boolean;
+
+  function NodeKey(Node: TTreeNode): string;
+  var
+    NodeID: NativeInt;
+  begin
+    Result := '';
+    if not Assigned(Node) then begin
+      Exit;
+    end;
+    NodeID := NativeInt(Node.Data);
+    if NodeID >= 0 then begin
+      Result := 'Call:' + IntToStr(NodeID);
+    end else begin
+      Result := IntToStr(NodeID) + ':' + Node.Text;
+    end;
+  end;
+
+  procedure AssignList(ListBox: TListBox; Items: TStrings);
+  var
+    TopID, OldTop, NewTop: Integer;
+  begin
+    TopID := NoTopID;
+    OldTop := ListBox.TopIndex;
+    if (OldTop >= 0) and (OldTop < ListBox.Items.Count) then begin
+      TopID := Integer(ListBox.Items.Objects[OldTop]);
+    end;
+    ListBox.Items.BeginUpdate;
+    try
+      ListBox.Items.Assign(Items);
+      ListBox.ItemIndex := Items.IndexOfObject(TObject(FCurrentID));
+      NewTop := Items.IndexOfObject(TObject(TopID));
+      if NewTop >= 0 then begin
+        ListBox.TopIndex := NewTop;
+      end else if (OldTop >= 0) and (OldTop < Items.Count) then begin
+        ListBox.TopIndex := OldTop;
+      end;
+    finally
+      ListBox.Items.EndUpdate;
+    end;
+  end;
+
+  function EnsureBranch(Parent: TTreeNode; const Name: string; NodeType: NativeInt): TTreeNode;
+  begin
+    Result := Parent.GetFirstChild;
+    while Assigned(Result) do begin
+      if (NativeInt(Result.Data) = NodeType) and (Result.Text = Name) then begin
+        Exit;
+      end;
+      Result := Result.GetNextSibling;
+    end;
+    Result := tvRPC.Items.AddChildObject(Parent, Name, Pointer(NodeType));
+  end;
+
+  procedure AddTreeCall(const Name, Time: string; CallID: TObject);
+  var
+    Parent: TTreeNode;
+  begin
+    Parent := FTVRootNode;
+    if Pos(' ', Name) > 0 then begin
+      Parent := EnsureBranch(Parent, Piece(Name, ' ', 1), RPCTreeGroup);
+    end;
+    Parent := EnsureBranch(Parent, Name, RPCTreeName);
+    tvRPC.Items.AddChildObject(Parent, ' call time: ' + Time, Pointer(CallID));
+  end;
+
+begin //kt //codex 12/22/26 -- begin mod --
+  inherited;
+  Count := RetainedRPCCount;
+  lblStoredCallsNum.Caption := 'Stored Calls: ' + IntToStr(Count);
+  SetLength(CallInfo, Count);
+  Calls := TStringList.Create;
+  try
+    for I := Count - 1 downto 0 do begin
+      Info := AccessRPCDataByIndex(I, ID);
+      if not Assigned(Info) or (Info.Count < 2) then begin
+        Continue;
+      end;
+      if (chkHiding.Checked and (FHiddenRPCNames.IndexOf(Info[0]) >= 0)) or
+        ExcludeBySearchTerms(Info) then begin
+        Continue;
+      end;
+      CallInfo[Calls.AddObject(Info[0], TObject(ID))] := Info;
+    end;
+    SetRPCDataAsReviewed;
+    if FCurrentID >= 0 then begin
+      Info := AccessRPCData(FCurrentID);
+      if not Assigned(Info) or (Info.Count = 0) or
+        (chkHiding.Checked and (FHiddenRPCNames.IndexOf(Info[0]) >= 0)) then begin
+        FCurrentID := -1;
+        memData.Clear;
+      end;
+    end;
+    ViewChanged := Calls.Count <> lbTimeRPCList.Items.Count;
+    if not ViewChanged then begin
+      for I := 0 to Calls.Count - 1 do begin
+        if Calls.Objects[I] <> lbTimeRPCList.Items.Objects[I] then begin
+          ViewChanged := True;
+          Break;
+        end;
+      end;
+    end;
+    if not ViewChanged then begin
+      UpdateCallPosition;
+      Exit;
+    end;
+
+    ViewRows := TStringList.Create;
+    ExpandedNodes := TStringList.Create;
+    try
+      TopKey := NodeKey(tvRPC.TopItem);
+      SelectedKey := NodeKey(tvRPC.Selected);
+      for I := 0 to tvRPC.Items.Count - 1 do begin
+        if tvRPC.Items[I].Expanded then begin
+          ExpandedNodes.Add(NodeKey(tvRPC.Items[I]));
+        end;
+      end;
+
+      tvRPC.Items.BeginUpdate;
+      try
+        tvRPC.Items.Clear;
+        FTVRootNode := tvRPC.Items.AddObject(nil, 'RPC''s by Name', Pointer(RPCTreeGroup));
+        for I := 0 to Calls.Count - 1 do begin
+          RPCName := Calls[I];
+          CallTime := Piece2(CallInfo[I][1], 'Called at: ', 2);
+          AddTreeCall(RPCName, CallTime, Calls.Objects[I]);
+          ViewRows.AddObject(RPCName + ' - ' + CallTime, Calls.Objects[I]);
+          Calls[I] := CallTime + ': ' + RPCName;
+        end;
+        tvRPC.Items.AlphaSort(True);
+        TopNode := nil;
+        SelectedNode := nil;
+        for I := 0 to tvRPC.Items.Count - 1 do begin
+          Node := tvRPC.Items[I];
+          Key := NodeKey(Node);
+          if ExpandedNodes.IndexOf(Key) >= 0 then begin
+            Node.Expand(False);
+          end;
+          if Key = TopKey then begin
+            TopNode := Node;
+          end;
+          if Key = SelectedKey then begin
+            SelectedNode := Node;
+          end;
+        end;
+        tvRPC.Selected := SelectedNode;
+        if Assigned(TopNode) then begin
+          tvRPC.TopItem := TopNode;
+        end;
+      finally
+        tvRPC.Items.EndUpdate;
+      end;
+
+      AssignList(lbTimeRPCList, Calls);
+      ViewRows.Sort;
+      AssignList(lbNameRPCList, ViewRows);
+    finally
+      ExpandedNodes.Free;
+      ViewRows.Free;
+    end;
+  finally
+    Calls.Free;
+  end;
+  UpdateCallPosition;
+end; //kt //codex 12/22/26 -- end mod --
 
 procedure TfrmBroker.tabRPCViewModeChange(Sender: TObject);
 //kt added
@@ -497,7 +800,7 @@ begin //tabRPCViewModeChange
       tvRPC.Visible := true;
       lbNameRPCList.Visible := false;
       lbTimeRPCList.Visible := false;
-      DoTVSelectNode(FSelectedTVNode);
+      //kt //codex original --> DoTVSelectNode(FSelectedTVNode);
     end;
   end;
 end;
@@ -526,16 +829,19 @@ procedure TfrmBroker.FormCreate(Sender: TObject);
 begin
   FCollapsing := false;     //kt 3/23
   udMax.Max := GetRPCMax;   //kt 3/23
-  FSelectedTVNode := nil;   //kt 9/23
+  //kt //codex original --> FSelectedTVNode := nil;   //kt 9/23
+  FCurrentID := -1; //kt //codex 12/22/26
   udMax.Position := GetRPCMax;
   txtMaxCalls.Text := IntToStr(GetRPCMax);
   FSearchTerms := TStringList.Create; //kt
+  FHiddenRPCNames := TStringList.Create; //kt //codex 12/22/26
   tabRPCViewModeChange(Sender); //kt 3/23
 end;
 
 procedure TfrmBroker.FormDestroy(Sender: TObject);
 //kt added
 begin
+  FHiddenRPCNames.Free; //kt //codex 12/22/26
   FSearchTerms.Free; //kt
   inherited;
 end;
@@ -602,7 +908,7 @@ begin
   SearchText := UpperCase(edtSearch.Text);
   PiecesToList(SearchText, ' ', FSearchTerms);
   LoadRPCDataIntoControls();  //this will filter based in FSearchTerms
-  DisplayIDRPCData(FCurrentID);
+  //kt //codex original --> DisplayIDRPCData(FCurrentID);
 end;
 
 function TfrmBroker.ExcludeBySearchTerms(SL : TStringList) : boolean;
@@ -637,12 +943,13 @@ procedure TfrmBroker.btnClearClick(Sender: TObject);
 begin
   ORNet.RPCCallsClear;
   memData.Lines.Clear; //kt 4/15/10
-  cboJumpTo.Text := '-- Select a call to jump to --';
-  LoadRPCDataIntoControls();
+  cboJumpTo.Text := JumpPrompt; //kt //codex 12/22/26
   //kt FCurrent := 0;
-  FCurrentID := 0;  //kt
+  //kt //codex original --> FCurrentID := 0;  //kt
+  FCurrentID := -1; //kt //codex 12/22/26
+  LoadRPCDataIntoControls(); //kt //codex 12/22/26
   //kt FRetained := RetainedRPCCount - 1;
-  cmdNextClick(Sender);
+  //kt //codex original --> cmdNextClick(Sender);
   tabRPCViewModeChange(Sender);
 end;
 

@@ -36,7 +36,7 @@ unit fViewLabPDF;
 interface
 
 uses
-  System.UITypes,
+  System.UITypes, Vcl.Edge, //kt //codex 12/28/26
 
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, StdCtrls, Buttons, OleCtrls, SHDocVw, ExtCtrls, ComCtrls, ORCtrls,
@@ -50,10 +50,10 @@ type
   TfrmViewLabPDF = class(TForm)
     pnlTopLeft: TPanel;
     pnlTopRight: TPanel;
+    lblPDFViewerError: TLabel; //kt //codex 12/28/26
     pnlTop: TPanel;
     pnlBottom: TPanel;
     Splitter1: TSplitter;
-    WebBrowser: TWebBrowser;
     btnDone: TBitBtn;
     ListBox: TListBox;
     cboDispDates: TComboBox;
@@ -86,6 +86,11 @@ type
     InitialFMDateTime : TFMDateTime;
     ViewMode : TViewModes;
     OptionStr : string;
+    WebBrowser: TWebBrowser; //kt //codex 12/28/26
+    FEdgeBrowser: TEdgeBrowser; //kt //codex 12/28/26
+    FPendingPDFURL: string; //kt //codex 12/28/26
+    procedure DisplayEdgePDF(const FileName: string); //kt //codex 12/28/26
+    procedure EdgeCreateWebViewCompleted(Sender: TCustomEdgeBrowser; AResult: HResult); //kt //codex 12/28/26
     function EarliestDate : TFMDateTime;
     function LatestDate : TFMDateTime;
     function BeginningOfDay(FMDateTime : TFMDateTime) : TFMDateTime;
@@ -111,7 +116,10 @@ procedure ShowLabReport(InitFMDateTime : TFMDateTime; ViewMode : TViewModes);
 procedure ShowTimerReport();
 
 implementation
-  uses fFrame;
+  uses fFrame, System.Win.ComObj, Winapi.Shlwapi, Winapi.WinInet; //kt //codex 12/28/26
+
+const
+  USE_EDGE_BROWSER = 1; //kt //codex 12/28/26
 
 type
 tDatePick = (tdpOneDate=0,   //NOTE: These MUST match sequence if ITEMS of cboDispDates
@@ -364,7 +372,8 @@ begin
       DisplayPDF(InfoObj);
     end else begin
       //Clear PDF from browser.
-      WebBrowser.Navigate('about:blank');
+      //kt //codex original --> WebBrowser.Navigate('about:blank');
+      ClearPDFDisplay; //kt //codex 12/28/26
     end;
   end else if ViewMode=vmHL7 then begin
     HL7Message := TStringList.Create();
@@ -441,10 +450,63 @@ begin
   ListBox.Items.Clear;
 end;
 
+procedure TfrmViewLabPDF.DisplayEdgePDF(const FileName: string);
+//kt //codex added entire procedure 12/28/26
+var
+  FileURL: string;
+  URLLength: DWORD;
+begin
+  URLLength := INTERNET_MAX_URL_LENGTH;
+  SetLength(FileURL, URLLength);
+  OleCheck(UrlCreateFromPathW(PChar(FileName), PChar(FileURL), @URLLength, 0));
+  SetLength(FileURL, URLLength);
+
+  if not Assigned(FEdgeBrowser) then begin
+    FPendingPDFURL := FileURL;
+    FEdgeBrowser := TEdgeBrowser.Create(Self);
+    FEdgeBrowser.Align := alClient;
+    FEdgeBrowser.OnCreateWebViewCompleted := EdgeCreateWebViewCompleted;
+    FEdgeBrowser.UserDataFolder := GetEnvironmentVariable('LOCALAPPDATA') +
+      '\.CPRS\LabPDFWebView2';
+    FEdgeBrowser.Parent := pnlTopRight;
+    FEdgeBrowser.CreateWebView;
+  end else if FEdgeBrowser.WebViewCreated then begin
+    FEdgeBrowser.Navigate(FileURL);
+  end else begin
+    FPendingPDFURL := FileURL;
+  end;
+end;
+
+procedure TfrmViewLabPDF.EdgeCreateWebViewCompleted(Sender: TCustomEdgeBrowser; AResult: HResult);
+//kt //codex added entire procedure 12/28/26
+begin
+  if Failed(AResult) then begin
+    Sender.Visible := False;
+    //kt //codex original --> pnlTopRight.Caption := 'Could not start the PDF viewer. Check the WebView2 Runtime and loader.';
+    lblPDFViewerError.Caption := 'Could not start the PDF viewer (WebView2 error 0x' + //kt //codex 12/28/26
+      IntToHex(Cardinal(AResult), 8) + ').'; //kt //codex 12/28/26
+    if not FileExists(ExtractFilePath(ParamStr(0)) + 'WebView2Loader.dll') then begin //kt //codex 12/28/26
+      lblPDFViewerError.Caption := lblPDFViewerError.Caption + sLineBreak + //kt //codex 12/28/26
+        'Place the x86 WebView2Loader.dll beside CPRSChart.exe.'; //kt //codex 12/28/26
+    end else begin //kt //codex 12/28/26
+      lblPDFViewerError.Caption := lblPDFViewerError.Caption + sLineBreak + //kt //codex 12/28/26
+        'Check that the WebView2 Runtime is installed and the loader is the x86 version.'; //kt //codex 12/28/26
+    end; //kt //codex 12/28/26
+    lblPDFViewerError.Visible := True; //kt //codex 12/28/26
+  end else if FPendingPDFURL <> '' then begin
+    Sender.Navigate(FPendingPDFURL);
+  end;
+  FPendingPDFURL := '';
+end;
+
 procedure TfrmViewLabPDF.DisplayPDF(InfoObj : TPDFInfo);
 begin
   if assigned(InfoObj) then begin
-    WebBrowser.Navigate('file://'+InfoObj.LocalSaveFNamePath);
+    if USE_EDGE_BROWSER = 1 then begin //kt //codex 12/28/26
+      DisplayEdgePDF(InfoObj.LocalSaveFNamePath); //kt //codex 12/28/26
+    end else begin //kt //codex 12/28/26
+      WebBrowser.Navigate('file://'+InfoObj.LocalSaveFNamePath);
+    end; //kt //codex 12/28/26
   end else begin
     ClearPDFDisplay;
   end;
@@ -452,7 +514,12 @@ end;
 
 procedure TfrmViewLabPDF.ClearPDFDisplay;
 begin
-  WebBrowser.Navigate('about:blank');
+  FPendingPDFURL := ''; //kt //codex 12/28/26
+  if Assigned(FEdgeBrowser) and FEdgeBrowser.WebViewCreated then begin //kt //codex 12/28/26
+    FEdgeBrowser.Navigate('about:blank'); //kt //codex 12/28/26
+  end else if Assigned(WebBrowser) then begin //kt //codex 12/28/26
+    WebBrowser.Navigate('about:blank');
+  end; //kt //codex 12/28/26
 end;
 
 
@@ -475,8 +542,12 @@ begin
   TargetHTMLFilename := TargetPDFFilename + '.html';
   Result :=rFileTransferU.DownloadLabPDF(InfoObj.RelPath, InfoObj.FName, TargetPDFFilename, 0, 0, ErrMsg);
   if Result = drSuccess then begin
-    MakeWrapperHTMLFile(TargetPDFFilename, TargetHTMLFilename, WebBrowser, tftPDF);
-    InfoObj.LocalSaveFNamePath := TargetHTMLFilename;
+    if USE_EDGE_BROWSER = 1 then begin //kt //codex 12/28/26
+      InfoObj.LocalSaveFNamePath := TargetPDFFilename; //kt //codex 12/28/26
+    end else begin //kt //codex 12/28/26
+      MakeWrapperHTMLFile(TargetPDFFilename, TargetHTMLFilename, WebBrowser, tftPDF);
+      InfoObj.LocalSaveFNamePath := TargetHTMLFilename;
+    end; //kt //codex 12/28/26
   end;
 end;
 
@@ -491,6 +562,11 @@ procedure TfrmViewLabPDF.FormShow(Sender: TObject);
 var FileName : string;
     MyHTML:TStringList;
 begin
+  if ((ViewMode <> vmPDF) or (USE_EDGE_BROWSER <> 1)) and not Assigned(WebBrowser) then begin //kt //codex 12/28/26
+    WebBrowser := TWebBrowser.Create(Self); //kt //codex 12/28/26
+    WebBrowser.Align := alClient; //kt //codex 12/28/26
+    TWinControl(WebBrowser).Parent := pnlTopRight; //kt //codex 12/28/26
+  end; //kt //codex 12/28/26
   SetDate(InitialFMDateTime);
   if ViewMode=vmHL7 then begin
      frmViewLabPDF.Caption := 'View Lab HL7';

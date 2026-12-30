@@ -1,0 +1,258 @@
+--- a/TMGTOPIC.m
++++ b/TMGTOPIC.m
+@@ -57,6 +57,11 @@
+   ;"Result: none.         
+   ;"Output: TMGRESULT: Array.  TMGRESULT(1)=1^OK,  OR -1^ERROR MESSAGE.
+   ;"         TMGRESULT(#)=<RESULTS>  See details per command.
++  ;"GET1:topic^GROUP adds MEMBER^owner^directDestination^name^hidden^userData rows.
++  ;"Grouped entry headers append owner, dated-entry IEN, and source name in pieces 6-8.
++  ;"Dated writes accept date~entryIEN in the existing date slot, including MULTI.
++  ;"GET1:topic^SINGLE returns the same source identifiers for one physical topic. LIST:MEMBERS lists physical topics.
++  ;"LINK TOPICS:destination^source[^source...] and UNLINK TOPIC:source^expectedDestination.
+   ;"COMMANDS: 
+   ;"  CMD="LIST":
+   ;"     PARAMS_DATA: (NOT USED)
+@@ -171,7 +176,9 @@
+   IF CMD="SAVE DIAGNOSTIC" DO  GOTO TPCDN  ;"//kt //codex 2026-11-19
+   . DO SAVEDIAG(.TMGRESULT,PARAMS,.DATA)  ;"//kt //codex 2026-11-19
+   IF CMD="LIST" DO  GOTO TPCDN
+-  . DO TOPICLST(.TMGRESULT,TMGDFN,SDT,EDT)  ;"Get lists of all topics for patient.
++  . DO TOPICLST(.TMGRESULT,TMGDFN,SDT,EDT,PARAMS="MEMBERS")  ;"Get lists of all topics for patient.
++  IF CMD="GET1",("^GROUP^SINGLE^"[("^"_$PIECE(PARAMS,"^",2)_"^")) DO  GOTO TPCDN
++  . DO GROUPGET(.TMGRESULT,$NAME(^TMG(22719.2,TMGDFN,1)),+PARAMS,SDT,EDT,$PIECE(PARAMS,"^",2)="SINGLE")
+   IF CMD="GET1" DO  GOTO TPCDN
+   . DO GET1(.TMGRESULT,TMGDFN,PARAMS,SDT,EDT) ;"Get text of 1 topic for patient, filtered by SDT, EDT (if provided)
+   IF CMD="GET CURATED" DO  GOTO TPCDN  ;"//kt //codex 2026-10-25
+@@ -182,8 +189,8 @@
+   . DO RENAMETOPIC(.TMGRESULT,TMGDFN,PARAMS)  ;"Rename topic
+   IF CMD="ADD TOPIC" DO  GOTO TPCDN
+   . DO ADDTOPIC(.TMGRESULT,TMGDFN,PARAMS)  ;"Create topic
+-  IF CMD="DEL TOPIC" DO  GOTO TPCDN
+-  . DO DELTOPIC(.TMGRESULT,TMGDFN,PARAMS)  ;"Delete 1 topic
++  IF (CMD="DEL TOPIC")!(CMD="LINK TOPICS")!(CMD="UNLINK TOPIC")!(CMD="MERGE TOPICS") DO  GOTO TPCDN
++  . DO LINKEDIT(.TMGRESULT,TMGDFN,CMD,PARAMS,TMGDUZ)
+   IF CMD="DEL 1 TOPIC ENTRY" DO  GOTO TPCDN
+   . DO DEL1TOPICDT(.TMGRESULT,TMGDFN,PARAMS)  ;"Delete 1 topic FMDT entry. 
+   IF CMD="ADD 1 TOPIC ENTRY" DO  GOTO TPCDN
+@@ -192,8 +199,6 @@
+   . DO SET1TOPICENTRYTEXT(.TMGRESULT,TMGDFN,PARAMS,.DATA,TMGDUZ)  ;"//kt //codex 2026-10-25
+   IF $PIECE(CMD," ",1,2)="SET TOPIC" DO  GOTO TPCDN
+   . DO SETTOPIC(.TMGRESULT,TMGDFN,CMD,PARAMS,.DATA,TMGDUZ) ;"//kt //codex 2026-10-25
+-  IF CMD="MERGE TOPICS" DO  GOTO TPCDN
+-  . DO MERGETOPICS(.TMGRESULT,TMGDFN,PARAMS,TMGDUZ)  ;"//kt //codex 2026-10-25
+   IF CMD="GET TABLES AS DATA" DO  GOTO TPCDN
+   . DO GETTABLES(.TMGRESULT,TMGDFN,PARAMS) ;"Retrieve 1 or more tables   
+   IF CMD="SET TABLE DATA" DO  GOTO TPCDN
+@@ -360,7 +365,12 @@
+   NEW VALUE SET VALUE=$PIECE(PARAMS,"^",2)
+   NEW IENS SET IENS=""
+   IF $PIECE(CMD," ",3)="MULTI" DO  GOTO SETTPDN
++  . IF $TLEVEL SET OUT(1)="-1^Cannot post topic changes inside another transaction." QUIT
++  . NEW $ETRAP SET $ETRAP="GOTO MULTIERR^TMGTOPIC"
++  . TSTART *:SERIAL
+   . DO SETMULTI(.OUT,TMGDFN,.DATA,TMGDUZ)  ;"//kt //codex 2026-10-25
++  . IF +OUT(1)=1 TCOMMIT
++  . ELSE  TROLLBACK 1
+   IF $PIECE(CMD," ",3)="HIDDEN" DO  GOTO SETTPDN
+   . SET IENS=SUBIEN_","_TMGDFN_","
+   . DO FMSET(.OUT,22719.21,IENS,.02,VALUE)
+@@ -372,7 +382,7 @@
+   IF $PIECE(CMD," ",3,4)="FMDT ENTRY" DO  GOTO SETTPDN
+   . IF '$$VALIDAUTHOR(.OUT,TMGDUZ) QUIT  ;"//kt //codex 2026-10-25
+   . NEW FMDT SET FMDT=$PIECE(PARAMS,"^",2)
+-  . NEW SSIEN SET SSIEN=$ORDER(^TMG(22719.2,TMGDFN,1,SUBIEN,1,"B",FMDT,0))
++  . NEW SSIEN SET SSIEN=$$ENTRYID($NAME(^TMG(22719.2,TMGDFN,1)),SUBIEN,FMDT)
+   . IF SSIEN'>0 DO  QUIT
+   . . SET OUT(1)="-1^Unable to find entry in IEN22719.2="_TMGDFN_", IEN22719.21="_SUBIEN_" for FMDT of ["_FMDT_"]"
+   . SET VALUE=$PIECE(PARAMS,"^",3)
+@@ -383,7 +393,12 @@
+   . IF $PIECE(CMD," ",5,6)="USER DATA" DO  QUIT
+   . . DO FMSET(.OUT,22719.211,IENS,.04,VALUE)
+   . . IF +OUT(1)=1 DO ADDEDIT(.OUT,TMGDFN,SUBIEN,SSIEN,"E",TMGDUZ)  ;"//kt //codex 2026-10-25
+-SETTPDN  ;  
++SETTPDN  ;
++  QUIT
++MULTIERR ;
++  SET $ECODE=""
++  IF $TLEVEL TROLLBACK
++  SET OUT(1)="-1^Batch topic changes failed."
+   QUIT 
+   ;
+ SETTOPICLINKEDTABLES(OUT,TMGDFN,PARAMS) ;"Add or remove a topic's associated PXRM tables
+@@ -484,7 +499,7 @@
+   . SET OUT(1)="-1^FMDT not provided as second piece of PARAMS"
+   IF '$DATA(^TMG(22719.2,TMGDFN,1,SUBIEN,0)) DO  GOTO D1TDTDN
+   . SET OUT(1)="-1^Topic IEN "_SUBIEN_" was not found for patient "_TMGDFN
+-  NEW SSIEN SET SSIEN=$ORDER(^TMG(22719.2,TMGDFN,1,SUBIEN,1,"B",FMDT,0))
++  NEW SSIEN SET SSIEN=$$ENTRYID($NAME(^TMG(22719.2,TMGDFN,1)),SUBIEN,FMDT)
+   IF SSIEN'>0 DO  GOTO D1TDTDN
+   . SET OUT(1)="-1^Unable to find entry in topic IEN "_SUBIEN_" for FMDT "_FMDT
+   NEW IENS SET IENS=SSIEN_","_SUBIEN_","_TMGDFN_","
+@@ -524,6 +539,7 @@
+   . . DO FILE^DIE("","TMGFDA","TMGMSG")
+   . . SET OUT(1)="-1^"_ERR
+   IF +OUT(1)=1 DO ADDEDIT(.OUT,TMGDFN,SUBIEN,SSIEN,"C",TMGDUZ)  ;"//kt //codex 2026-10-25
++  IF +OUT(1)=1 SET OUT(2)="ENTRY^"_SSIEN
+ A1TEDN  ;
+   QUIT
+   ;
+@@ -537,7 +553,7 @@
+   . SET OUT(1)="-1^FMDT not provided as second piece of PARAMS"
+   IF '$DATA(^TMG(22719.2,TMGDFN,1,SUBIEN,0)) DO  GOTO S1TETDN
+   . SET OUT(1)="-1^Topic IEN "_SUBIEN_" was not found for patient "_TMGDFN
+-  NEW SSIEN SET SSIEN=$ORDER(^TMG(22719.2,TMGDFN,1,SUBIEN,1,"B",FMDT,0))
++  NEW SSIEN SET SSIEN=$$ENTRYID($NAME(^TMG(22719.2,TMGDFN,1)),SUBIEN,FMDT)
+   IF SSIEN'>0 DO  GOTO S1TETDN
+   . SET OUT(1)="-1^Unable to find entry in topic IEN "_SUBIEN_" for FMDT "_FMDT
+   NEW IENS SET IENS=SSIEN_","_SUBIEN_","_TMGDFN_","
+@@ -678,43 +694,141 @@
+   NEW FILE SET FILE=""
+   NEW TMGFDA
+   NEW IDX SET IDX=""
+-  FOR  SET IDX=$ORDER(DATA(IDX)) QUIT:IDX'>0  DO
++  FOR  SET IDX=$ORDER(DATA(IDX)) QUIT:(IDX'>0)!(+OUT(1)'=1)  DO
+   . NEW LINE SET LINE=$GET(DATA(IDX)) QUIT:LINE=""
+-  . IF LINE["IEN=" DO  QUIT
++  . IF $EXTRACT(LINE,1,4)="IEN=" DO  QUIT
+   . . IF $DATA(TMGFDA) DO  ;"First post any data from prior cycle.  
+   . . . DO POSTFDA(.OUT,.TMGFDA)  ;"This will clear TMGFDA upon return    
+   . . . IF +OUT(1)=1 DO LOGMULTIEDITS(.OUT,TMGDFN,.EDITED,TMGDUZ)  ;"//kt //codex 2026-10-25
+   . . . KILL EDITED  ;"//kt //codex 2026-10-25
+   . . SET SUBIEN=+$PIECE(LINE,"IEN=",2)
+   . . KILL SUBSUBIEN,TMGFDA
+-  . . IF SUBIEN'>0 QUIT
++  . . IF SUBIEN'>0 SET OUT(1)="-1^Missing topic IEN." QUIT
++  . . IF '$DATA(^TMG(22719.2,TMGDFN,1,SUBIEN,0)) SET OUT(1)="-1^Unknown topic." QUIT
+   . . SET FILE=22719.21
+   . . SET IENS=SUBIEN_","_TMGDFN_","
+-  . IF LINE["FMDT=" DO  QUIT
+-  . . NEW FMDT SET FMDT=+$PIECE(LINE,"FMDT=",2)
+-  . . SET SUBSUBIEN=+$ORDER(^TMG(22719.2,TMGDFN,1,SUBIEN,1,"B",FMDT,""))
++  . IF $EXTRACT(LINE,1,5)="FMDT=" DO  QUIT
++  . . IF SUBIEN'>0 SET OUT(1)="-1^Select a topic before a dated entry." QUIT
++  . . NEW FMDT SET FMDT=$PIECE(LINE,"FMDT=",2)
++  . . SET SUBSUBIEN=$$ENTRYID($NAME(^TMG(22719.2,TMGDFN,1)),SUBIEN,FMDT)
++  . . IF SUBSUBIEN'>0 SET OUT(1)="-1^Dated entry no longer exists." QUIT
+   . . SET FILE=22719.211
+   . . SET IENS=SUBSUBIEN_","_SUBIEN_","_TMGDFN_","
+-  . IF LINE["HIDDEN=" DO  QUIT
++  . IF $EXTRACT(LINE,1,7)="HIDDEN=" DO  QUIT
+   . . NEW VALUE SET VALUE=$PIECE(LINE,"HIDDEN=",2)
+   . . NEW FLD SET FLD=0
+   . . IF FILE=22719.21 SET FLD=.02
+   . . ELSE  IF FILE=22719.211 SET FLD=.03
+   . . SET TMGFDA(FILE,IENS,FLD)=VALUE
+   . . IF FILE=22719.211 SET EDITED(SUBIEN,SUBSUBIEN)=""  ;"//kt //codex 2026-10-25
+-  . IF LINE["USER DATA=" DO  QUIT
++  . IF $EXTRACT(LINE,1,10)="USER DATA=" DO  QUIT
+   . . NEW VALUE SET VALUE=$PIECE(LINE,"USER DATA=",2)
+   . . NEW FLD SET FLD=0
+   . . IF FILE=22719.21 SET FLD=.03
+   . . ELSE  IF FILE=22719.211 SET FLD=.04
+   . . IF FLD>0 SET TMGFDA(FILE,IENS,FLD)=VALUE
+   . . IF FILE=22719.211,FLD>0 SET EDITED(SUBIEN,SUBSUBIEN)=""  ;"//kt //codex 2026-10-25
+-  IF $DATA(TMGFDA) DO  ;"Post any data from last cycle.  
++  IF +OUT(1)=1,$DATA(TMGFDA) DO  ;"Post any data from last cycle.  
+   . DO POSTFDA(.OUT,.TMGFDA)  ;"This will clear TMGFDA upon return   
+   . IF +OUT(1)=1 DO LOGMULTIEDITS(.OUT,TMGDFN,.EDITED,TMGDUZ)  ;"//kt //codex 2026-10-25
+ SMDN ;
+   QUIT
+   ;
++LINKEDIT(OUT,DFN,CMD,PARAMS,DUZNUM) ; Serialize relationship changes and validate all sources before committing.
++  NEW ROOT,DEST,FDA
++  IF $TLEVEL SET OUT(1)="-1^Cannot change links inside an existing transaction." QUIT
++  SET ROOT=$NAME(^TMG(22719.2,DFN,1)),DEST=$PIECE(PARAMS,"^")
++  LOCK +^TMG(22719.2,DFN):5 ELSE  SET OUT(1)="-1^Topics are being edited. Please retry." QUIT
++  NEW $ETRAP SET $ETRAP="GOTO LINKERR^TMGTOPIC"
++  TSTART *:SERIAL
++  DO
++  . IF (DEST'?1.N)!(DEST'=+DEST)!(DEST<1) SET OUT(1)="-1^Invalid topic." QUIT
++  . IF '$DATA(@ROOT@(DEST,0)) SET OUT(1)="-1^Topic no longer exists." QUIT
++  . IF CMD="UNLINK TOPIC" DO  QUIT
++  . . IF $LENGTH(PARAMS,"^")'=2 SET OUT(1)="-1^Expected source and its current destination." QUIT
++  . . IF ($PIECE(PARAMS,"^",2)="")!($PIECE($GET(@ROOT@(DEST,5)),"^")'=$PIECE(PARAMS,"^",2)) SET OUT(1)="-1^Link changed. Refresh and retry." QUIT
++  . . DO FMSET(.OUT,22719.21,DEST_","_DFN_",",5,"@")
++  . IF CMD="DEL TOPIC" DO  QUIT
++  . . IF $$HASLINK(ROOT,DEST) SET OUT(1)="-1^Unlink the topic before deleting it." QUIT
++  . . DO DELTOPIC(.OUT,DFN,PARAMS)
++  . DO LINKPLAN(.OUT,ROOT,DFN,CMD,PARAMS,.FDA)
++  . IF +OUT(1)'=1 QUIT
++  . IF CMD="MERGE TOPICS" DO MERGETOPICS(.OUT,DFN,PARAMS,DUZNUM) QUIT
++  . DO POSTFDA(.OUT,.FDA)
++  IF +OUT(1)=1 TCOMMIT
++  ELSE  TROLLBACK 1
++  LOCK -^TMG(22719.2,DFN)
++  IF +OUT(1)=1,((CMD="LINK TOPICS")!(CMD="UNLINK TOPIC")) SET OUT(2)="LINKS UPDATED"
++  QUIT
++  ;
++LINKERR ; Release this call's lock and roll back on an unexpected FileMan error.
++  SET $ECODE=""
++  IF $TLEVEL TROLLBACK
++  LOCK -^TMG(22719.2,DFN)
++  SET OUT(1)="-1^Topic change failed."
++  QUIT
++  ;
++LINKPLAN(OUT,ROOT,DFN,CMD,PARAMS,FDA) ; Validate the complete request and prepare FileMan field 5 updates.
++  NEW DEST,SRC,I,IDs SET DEST=$PIECE(PARAMS,"^")
++  IF $LENGTH(PARAMS,"^")<2 SET OUT(1)="-1^Select at least one source." QUIT
++  IF CMD="MERGE TOPICS",$$HASLINK(ROOT,DEST) SET OUT(1)="-1^Unlink the destination before a destructive merge." QUIT
++  FOR I=2:1:$LENGTH(PARAMS,"^") DO  QUIT:+OUT(1)'=1
++  . SET SRC=$PIECE(PARAMS,"^",I)
++  . IF (SRC'?1.N)!(SRC'=+SRC)!(SRC<1) SET OUT(1)="-1^Invalid source." QUIT
++  . IF '$DATA(@ROOT@(SRC,0))!(SRC=DEST)!$DATA(IDs(SRC)) SET OUT(1)="-1^Invalid or repeated source." QUIT
++  . SET IDs(SRC)=1
++  . IF CMD="MERGE TOPICS" DO  QUIT
++  . . IF $$HASLINK(ROOT,SRC) SET OUT(1)="-1^Unlink the source before a destructive merge."
++  . IF $PIECE($GET(@ROOT@(SRC,5)),"^")'="" SET OUT(1)="-1^Source is already linked. Refresh and retry." QUIT
++  . IF '$$MRGLAST(ROOT,DEST,SRC) SET OUT(1)="-1^Link would create or enter an invalid chain." QUIT
++  . SET FDA(22719.21,SRC_","_DFN_",",5)=DEST
++  QUIT
++  ;
++HASLINK(ROOT,IEN) ; Incoming or outgoing direct link.
++  IF $PIECE($GET(@ROOT@(IEN,5)),"^")'="" QUIT 1
++  NEW I SET I=0
++  FOR  SET I=$ORDER(@ROOT@(I)) QUIT:I'>0  QUIT:$PIECE($GET(@ROOT@(I,5)),"^")=IEN
++  QUIT I>0
++  ;
++ENTRYID(ROOT,OWNER,SELECTOR) ; Legacy date or date~entryIEN. Validate exact identity under the supplied owner.
++  NEW DT,ID SET DT=$PIECE(SELECTOR,"~")
++  IF SELECTOR'["~" QUIT +$ORDER(@ROOT@(OWNER,1,"B",DT,0))
++  SET ID=$PIECE(SELECTOR,"~",2)
++  IF (ID'?1.N)!($LENGTH(SELECTOR,"~")'=2)!(DT'>0) QUIT 0
++  IF $PIECE($GET(@ROOT@(OWNER,1,ID,0)),"^")'=DT QUIT 0
++  QUIT ID
++  ;
++GROUPGET(OUT,ROOT,ID,SDT,EDT,SINGLE) ; GET1:ien^GROUP. Return member metadata and exact owner/entry identity.
++  NEW PRIMARY,OWNER,I,ROW,ENTRIES,DT,ENTRY,TEXT,ZN,TABLE,TID,DEST
++  KILL OUT SET OUT(1)="1^OK",I=1
++  IF '$DATA(@ROOT@(ID,0)) SET OUT(1)="-1^Topic no longer exists." QUIT
++  SET PRIMARY=$SELECT($GET(SINGLE):ID,1:$$MRGLAST(ROOT,ID)) IF 'PRIMARY SET PRIMARY=ID
++  IF ID'=PRIMARY SET OUT(1)="-1^Topic links changed. Refresh the topic list." QUIT
++  SET I=I+1,OUT(I)="0^"_@ROOT@(PRIMARY,0)
++  SET OWNER=0
++  FOR  SET OWNER=$ORDER(@ROOT@(OWNER)) QUIT:OWNER'>0  DO
++  . IF '$DATA(@ROOT@(OWNER,0)) QUIT
++  . IF $GET(SINGLE),OWNER'=PRIMARY QUIT
++  . IF OWNER'=PRIMARY,$$MRGLAST(ROOT,OWNER)'=PRIMARY QUIT
++  . SET ZN=@ROOT@(OWNER,0),DEST=$PIECE($GET(@ROOT@(OWNER,5)),"^")
++  . SET I=I+1,OUT(I)="MEMBER^"_OWNER_"^"_DEST_"^"_ZN
++  . SET TABLE=0 FOR  SET TABLE=$ORDER(@ROOT@(OWNER,2,TABLE)) QUIT:TABLE'>0  DO
++  . . SET TID=+$GET(@ROOT@(OWNER,2,TABLE,0)) QUIT:TID'>0
++  . . SET I=I+1,OUT(I)="0.5^"_TID_";"_$PIECE($GET(^TMG(22708,TID,0)),"^")_";"_OWNER
++  . SET DT=0 FOR  SET DT=$ORDER(@ROOT@(OWNER,1,"B",DT)) QUIT:(DT'>0)!(DT>EDT)  DO:DT'<SDT
++  . . SET ENTRY=0 FOR  SET ENTRY=$ORDER(@ROOT@(OWNER,1,"B",DT,ENTRY)) QUIT:ENTRY'>0  DO
++  . . . IF $PIECE($GET(@ROOT@(OWNER,1,ENTRY,0)),"^")=DT SET ENTRIES(DT,OWNER,ENTRY)=""
++  SET DT=0 FOR  SET DT=$ORDER(ENTRIES(DT)) QUIT:'DT  DO
++  . SET OWNER=0 FOR  SET OWNER=$ORDER(ENTRIES(DT,OWNER)) QUIT:'OWNER  DO
++  . . SET ENTRY=0 FOR  SET ENTRY=$ORDER(ENTRIES(DT,OWNER,ENTRY)) QUIT:'ENTRY  DO
++  . . . SET ROW="1^"_$PIECE(@ROOT@(OWNER,1,ENTRY,0),"^",1,4)
++  . . . SET $PIECE(ROW,"^",6)=OWNER,$PIECE(ROW,"^",7)=ENTRY,$PIECE(ROW,"^",8)=$PIECE(@ROOT@(OWNER,0),"^")
++  . . . SET I=I+1,OUT(I)=ROW,TEXT=0
++  . . . FOR  SET TEXT=$ORDER(@ROOT@(OWNER,1,ENTRY,1,TEXT)) QUIT:TEXT'>0  DO
++  . . . . DO ADDGET1LINE(.OUT,.I,$GET(@ROOT@(OWNER,1,ENTRY,1,TEXT,0)))
++  QUIT
++  ;
++
+ GET1(OUT,TMGDFN,PARAMS,SDT,EDT) ;"Get text of 1 topic for patient, filtered by SDT, EDT (if provided)
+   ;"Input: OUT -- PASS BY REFERENCE
+   ;"       TMGDFN -- PATIENT IEN

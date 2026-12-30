@@ -7,6 +7,11 @@ uses
   System.Classes, ORFn;
 
 type
+  TTableMedicationItem = record //kt //codex 12/29/26 -- begin mod --
+    TableIEN, Heading, DisplayLabel: string;
+    Medications: TArray<string>;
+    ShowEmpty: Boolean;
+  end; //kt //codex 12/29/26 -- end mod --
   TTableDiscreteEntry = record //kt //codex 12/20/26 -- begin mod --
     TableIEN: string;
     TableHeading: string;
@@ -21,6 +26,8 @@ function ListTableData(Dest: TStrings; const DFN: string;
 function ListAllTableData(Dest: TStrings; const DFN: string): string; //kt //codex 12/20/26
 // Returns RPC status and, on success, TABLE IEN^TABLE NAME^DISPLAY KEY^KEY[@SECTION] rows.
 function ListTableLinks(Dest: TStrings; const DFN: string): string; //kt //codex 12/18/26
+function ListTableMedications(const DFN: string; TableIENs, Medications: TStrings; //kt //codex 12/29/26
+  out Items: TArray<TTableMedicationItem>): string; //kt //codex 12/29/26
 function ListTableLinkUpdates(Dest: TStrings; const DFN, SectionIEN: string; //kt //codex 12/20/26
   SavedKeys: TStrings): string; //kt //codex 12/20/26
 //kt //codex original --> function PushNoteTableChanges(const DFN, TableName: string; NoteIEN: Int64;
@@ -38,7 +45,7 @@ function TableDataKeyCount(Rows: TStrings; const KeyName: string): Integer; //kt
 function MatchTableDataRows(Original, Edited: TStrings; out OriginalRows: TArray<Integer>): Boolean; //kt //codex 12/23/26
 function FindTableDataValueIENS(Rows: TStrings; const SectionName, KeyName, Value: string; //kt //codex 12/23/26
   out IENS, SectionIEN: string; out KeyCount: Integer): Boolean; //kt //codex 12/23/26
-function EditTableDataValue(const DFN, IENS, Value: string): string; //kt //codex 12/23/26
+function EditTableDataValue(const DFN, IENS, Value: string; out NewIENS: string): string; //kt //codex 12/24/26
 // Files one changed row under the calling user and returns the RPC status.
 // SectionIEN, when supplied, identifies the exact section. 0 means unsectioned. //kt //codex 12/20/26
 function SaveTableDataValue(const DFN, SectionName, KeyName, Value: string; //kt //codex 12/20/26
@@ -149,6 +156,83 @@ begin
     Exit('-1^Table data requires a destination for the returned rows.');
   end;
   Result := TableDataCommand(Dest, DFN, 'TABLE LINK REPORT', 0);
+end;
+
+function ListTableMedications(const DFN: string; TableIENs, Medications: TStrings;
+  out Items: TArray<TTableMedicationItem>): string;
+//kt //codex added entire function 12/29/26
+var
+  Data, Reply, Seen: TStringList;
+  Line, TableIEN, Heading, ItemIEN, Prefix, LabelText: string;
+  Index, Count: Integer;
+begin
+  Items := nil;
+  if TableIENs.Count = 0 then begin
+    Exit(SuccessStatus);
+  end;
+  Data := TStringList.Create;
+  Reply := TStringList.Create;
+  Seen := TStringList.Create;
+  try
+    Data.Add(IntToStr(TableIENs.Count));
+    Data.AddStrings(TableIENs);
+    Data.AddStrings(Medications);
+    Result := TableDataCommand(Reply, DFN, 'TABLE MEDS', 0, Data);
+    if Result <> SuccessStatus then begin
+      Exit;
+    end;
+    Result := '-1^Incomplete or invalid TABLE MEDS response.';
+    TableIEN := '';
+    ItemIEN := '';
+    for Line in Reply do begin
+      if Piece(Line, '^', 1) = 'TABLE' then begin
+        TableIEN := Piece(Line, '^', 2);
+        Heading := Piece(Line, '^', 3);
+        if (Heading = '') or (TableIENs.IndexOf(TableIEN) < 0) or (Seen.IndexOf(TableIEN) >= 0) then begin
+          Exit;
+        end;
+        Seen.Add(TableIEN);
+        ItemIEN := '';
+        Continue;
+      end;
+      if (TableIEN = '') or (Piece(Line, '^', 2) <> TableIEN) then begin
+        Exit;
+      end;
+      if Piece(Line, '^', 1) = 'ITEM' then begin
+        ItemIEN := Piece(Line, '^', 3);
+        LabelText := Piece(Line, '^', 4);
+        if (ItemIEN = '') or (LabelText = '') or
+          ((Piece(Line, '^', 5) <> '0') and (Piece(Line, '^', 5) <> '1')) then begin
+          Exit;
+        end;
+        Index := Length(Items);
+        SetLength(Items, Index + 1);
+        Items[Index].TableIEN := TableIEN;
+        Items[Index].Heading := Heading;
+        Items[Index].DisplayLabel := LabelText;
+        Items[Index].ShowEmpty := Piece(Line, '^', 5) = '1';
+      end else begin
+        Prefix := 'MED^' + TableIEN + '^' + ItemIEN + '^';
+        if (ItemIEN = '') or (Copy(Line, 1, Length(Prefix)) <> Prefix) then begin
+          Exit;
+        end;
+        Index := High(Items);
+        Count := Length(Items[Index].Medications);
+        SetLength(Items[Index].Medications, Count + 1);
+        Items[Index].Medications[Count] := Copy(Line, Length(Prefix) + 1, MaxInt);
+      end;
+    end;
+    if Seen.Count = TableIENs.Count then begin
+      Result := SuccessStatus;
+    end;
+  finally
+    if Result <> SuccessStatus then begin
+      Items := nil;
+    end;
+    Seen.Free;
+    Reply.Free;
+    Data.Free;
+  end;
 end;
 
 function ListTableLinkUpdates(Dest: TStrings; const DFN, SectionIEN: string;
@@ -440,11 +524,13 @@ begin
   Result := (Matches = 1) and (IENS <> '') and (SectionIEN <> '');
 end;
 
-function EditTableDataValue(const DFN, IENS, Value: string): string;
+function EditTableDataValue(const DFN, IENS, Value: string; out NewIENS: string): string; //kt //codex 12/24/26
 //kt //codex added entire function 12/23/26
 var
   Index: Integer;
+  Reply: TStringList; //kt //codex 12/24/26
 begin
+  NewIENS := ''; //kt //codex 12/24/26
   if (IENS = '') or (Pos('^', IENS) > 0) then begin
     Exit('-1^The original table row needs a valid IENS.');
   end;
@@ -456,7 +542,20 @@ begin
       Exit('-1^Table data values cannot contain control characters.');
     end;
   end;
-  Result := TableDataCommand(nil, DFN, 'EDIT:' + IENS + '^' + Value, 0);
+  //kt //codex 12/24/26 -- prior code below --
+  //kt //codex original --> Result := TableDataCommand(nil, DFN, 'EDIT:' + IENS + '^' + Value, 0);
+  Reply := TStringList.Create; //kt //codex 12/24/26 -- begin mod --
+  try
+    Result := TableDataCommand(Reply, DFN, 'EDIT:' + IENS + '^' + Value, 0);
+    if Result = SuccessStatus then begin
+      NewIENS := IENS;
+      if Reply.Count > 0 then begin
+        NewIENS := Reply[0];
+      end;
+    end;
+  finally
+    Reply.Free;
+  end; //kt //codex 12/24/26 -- end mod --
 end;
 
 function SaveTableDataValue(const DFN, SectionName, KeyName, Value: string; //kt //codex 12/20/26

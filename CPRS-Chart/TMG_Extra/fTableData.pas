@@ -546,7 +546,7 @@ var
   //kt //codex original --> Original, OriginalIENS, Edited, Parsed, Changes, SavedChanges: TStringList;
   Original, OriginalIENS, Edited, Parsed, Changes, SavedChanges, KeylessEdits: TStringList; //kt //codex 12/23/26
   Corrections: TArray<Integer>; //kt //codex 12/23/26
-  DFN, SectionName, Title, ErrorText, Status, KeyName, Value: string; //kt //codex 12/23/26
+  DFN, SectionName, Title, ErrorText, Status, KeyName, Value, NewIENS: string; //kt //codex 12/24/26
   //kt //codex original --> Generation, Index: Integer; //kt //codex 12/23/26
   Generation, Index, OriginalIndex: Integer; //kt //codex 12/23/26
   Saved: Boolean; //kt //codex 12/23/26
@@ -603,7 +603,7 @@ begin
       //kt //codex original --> Edited.Add(KeyName + ': ' + Original.ValueFromIndex[Index]);
       Edited.Add(KeyName + ': ' + Value); //kt //codex 12/23/26
     end;
-    Editor := TfrmTopicTableEdit.Create(Self, Title, Edited, True);
+    Editor := TfrmTopicTableEdit.Create(Self, Title, Edited, True, True); //kt //codex 12/24/26
     try
       while Editor.ShowModal = mrOK do begin
         if (Generation <> FLoadGeneration) or (DFN <> Patient.DFN) then begin
@@ -624,11 +624,12 @@ begin
               Break; //kt //codex 12/23/26
             end; //kt //codex 12/23/26
             Value := Parsed.ValueFromIndex[Index]; //kt //codex 12/23/26
-            Status := EditTableDataValue(DFN, OriginalIENS[OriginalIndex], Value); //kt //codex 12/23/26
+            Status := EditTableDataValue(DFN, OriginalIENS[OriginalIndex], Value, NewIENS); //kt //codex 12/24/26
             if Status <> '1^OK' then begin //kt //codex 12/23/26
               ErrorText := 'Could not correct the row. ' + Copy(Status, Pos('^', Status) + 1, MaxInt); //kt //codex 12/23/26
               Break; //kt //codex 12/23/26
             end; //kt //codex 12/23/26
+            OriginalIENS[OriginalIndex] := NewIENS; //kt //codex 12/24/26
             KeyName := Original.Names[OriginalIndex]; //kt //codex 12/23/26
             if KeyName = '!' then begin //kt //codex 12/23/26
               KeylessEdits.Add(Original.ValueFromIndex[OriginalIndex] + #9 + Value); //kt //codex 12/23/26

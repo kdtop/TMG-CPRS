@@ -50,6 +50,8 @@ uses
   VA508AccessibilityManager, rWVEHR, VclTee.TeeGDIPlus, MSHTML; //kt //codex 10/5/26
 
 type
+  TLabGridSort = (lgsOriginal, lgsAscending, lgsDescending); //kt //codex 12/27/26
+
   TGrdLab508Manager = class(TVA508ComponentManager)
   private
     function GetTextToSpeak(sg: TCaptionStringGrid): String;
@@ -292,6 +294,7 @@ type
     procedure PopupMenu3Popup(Sender: TObject);
     procedure grdLabTopLeftChanged(Sender: TObject);
     procedure grdLabClick(Sender: TObject);
+    procedure grdLabFixedCellClick(Sender: TObject; ACol, ARow: Longint); //kt //codex 12/27/26
     procedure grdLabMouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
     procedure grdLabMouseUp(Sender: TObject; Button: TMouseButton;
@@ -305,10 +308,16 @@ type
     FLabData : TStringList;    //kt added 2/17
     FNotes : TStringList;      //kt added 2/17
     LastCheckedLabs : string;
+    FLabGridSort: TLabGridSort; //kt //codex 12/27/26
+    FLabGridSortColumn: Integer; //kt //codex 12/27/26
+    FLabGridRows: TArray<Integer>; //kt //codex 12/27/26
     procedure AlignList;
     procedure HGrid(griddata: TStrings);
     procedure VGrid(griddata: TStrings);
-    procedure FillGrid(agrid: TStringGrid; aitems: TStrings);
+    //kt //codex original --> procedure FillGrid(agrid: TStringGrid; aitems: TStrings);
+    procedure FillGrid; //kt //codex 12/27/26
+    procedure DrawLabGridSortArrow(const Cell: TRect); //kt //codex 12/27/26
+    procedure ApplyLabGridOrder; //kt //codex 12/27/26
     procedure GridComments(aitems: TStrings);
     procedure FillComments(amemo: TRichEdit; aitems:TStrings);
     procedure GetInterimGrid(adatetime: TFMDateTime; direction: integer);
@@ -651,6 +660,8 @@ begin
   lvReports.Items.Clear; //kt //codex 11/16/26
   uHTMLPatient := ''; //kt //codex 11/16/26
   uMostRecent.Clear;
+  FLabGridRows := nil; //kt //codex 12/27/26
+  FLabGridSort := lgsOriginal; //kt //codex 12/27/26
   uLabLocalReportData.Clear;
   uLabRemoteReportData.Clear;
   TabControl1.Tabs.Clear;
@@ -2039,14 +2050,18 @@ end;
 procedure TfrmLabs.grdLabClick(Sender: TObject);
 var
   itemid: string;
+  SourceRow: Integer; //kt //codex 12/27/26
 begin
   //clicking on row on graph brings up graph of that lab test
   //uses menu hint to hold type^item^date (63^lab_test_ien^collection_date_time)
-  if (uRptID = '1:MOST RECENT') and uGraphTestClicked then
-  begin
-    itemid := '63^' + Piece(uMostRecent.Strings[grdLab.Row], '^', 1);
+  if (uRptID = '1:MOST RECENT') and uGraphTestClicked and //kt //codex 12/27/26
+     (grdLab.Row > 0) and (grdLab.Row < Length(FLabGridRows)) then begin //kt //codex 12/27/26
+    SourceRow := FLabGridRows[grdLab.Row]; //kt //codex 12/27/26
+    //kt //codex original --> itemid := '63^' + Piece(uMostRecent.Strings[grdLab.Row], '^', 1);
+    itemid := '63^' + Piece(uMostRecent.Strings[SourceRow], '^', 1); //kt //codex 12/27/26
     itemid := itemid + '^' + lblDateFloat.Caption;
-    itemid := itemid + '^^' + Pieces(uMostRecent.Strings[grdLab.Row], '^', 2, 6);
+    //kt //codex original --> itemid := itemid + '^^' + Pieces(uMostRecent.Strings[grdLab.Row], '^', 2, 6);
+    itemid := itemid + '^^' + Pieces(uMostRecent.Strings[SourceRow], '^', 2, 6); //kt //codex 12/27/26
     frmFrame.mnuToolsGraphing.Hint := itemid;
     frmFrame.mnuToolsGraphingClick(self);
   end;
@@ -2089,15 +2104,23 @@ begin
     InflateRect(RectForText, -2, -2);
     grdLab.Canvas.TextRect(RectForText, text);
   end;
+  if (ARow = 0) and (Length(FLabGridRows) > 1) and //kt //codex 12/27/26
+     (FLabGridSort <> lgsOriginal) and (ACol = FLabGridSortColumn) then begin //kt //codex 12/27/26
+    DrawLabGridSortArrow(Rect); //kt //codex 12/27/26
+  end; //kt //codex 12/27/26
   CheckForHiddenRows;
 
 end;
 
 procedure TfrmLabs.grdLabMouseDown(Sender: TObject; Button: TMouseButton;
   Shift: TShiftState; X, Y: Integer);
+var //kt //codex 12/27/26
+  Col, Row: Integer; //kt //codex 12/27/26
 begin
   inherited;
-  uGraphTestClicked := true;
+  //kt //codex original --> uGraphTestClicked := true;
+  grdLab.MouseToCell(X, Y, Col, Row); //kt //codex 12/27/26
+  uGraphTestClicked := (Button = mbLeft) and (Col >= 0) and (Row > 0); //kt //codex 12/27/26
 end;
 
 procedure TfrmLabs.grdLabMouseUp(Sender: TObject; Button: TMouseButton;
@@ -2105,6 +2128,23 @@ procedure TfrmLabs.grdLabMouseUp(Sender: TObject; Button: TMouseButton;
 begin
   inherited;
   uGraphTestClicked := false;
+end;
+
+procedure TfrmLabs.grdLabFixedCellClick(Sender: TObject; ACol, ARow: Longint);
+//kt //codex added entire procedure 12/27/26
+begin
+  if (ARow <> 0) or (ACol < 1) or (Length(FLabGridRows) <= 1) then begin
+    Exit;
+  end;
+  if (ACol <> FLabGridSortColumn) or (FLabGridSort = lgsOriginal) then begin
+    FLabGridSortColumn := ACol;
+    FLabGridSort := lgsAscending;
+  end else if FLabGridSort = lgsAscending then begin
+    FLabGridSort := lgsDescending;
+  end else begin
+    FLabGridSort := lgsOriginal;
+  end;
+  ApplyLabGridOrder;
 end;
 
 procedure TfrmLabs.grdLabMouseWheelDown(Sender: TObject; Shift: TShiftState;
@@ -2133,6 +2173,9 @@ var
   testcnt, datecnt, datacnt, linecnt, offset, x, y, i: integer;
   DisplayDateTime: string;
 begin
+  FLabGridRows := nil; //kt //codex 12/27/26
+  FLabGridSort := lgsOriginal; //kt //codex 12/27/26
+  grdLab.Options := grdLab.Options - [goFixedRowClick]; //kt //codex 12/27/26
   offset := 0;
   testcnt := strtoint(Piece(griddata[offset], '^', 1));
   datecnt := strtoint(Piece(griddata[offset], '^', 2));
@@ -2204,6 +2247,9 @@ var
   testcnt, datecnt, datacnt, linecnt, offset, x, y, i: integer;
   DisplayDateTime: string;
 begin
+  FLabGridRows := nil; //kt //codex 12/27/26
+  FLabGridSort := lgsOriginal; //kt //codex 12/27/26
+  grdLab.Options := grdLab.Options - [goFixedRowClick]; //kt //codex 12/27/26
   offset := 0;
   testcnt := strtoint(Piece(griddata[offset], '^', 1));
   datecnt := strtoint(Piece(griddata[offset], '^', 2));
@@ -2313,29 +2359,33 @@ begin
   FNotes.Free;    //kt added 2/17
 end;
 
-procedure TfrmLabs.FillGrid(agrid: TStringGrid; aitems: TStrings);
+//kt //codex original --> procedure TfrmLabs.FillGrid(agrid: TStringGrid; aitems: TStrings);
+procedure TfrmLabs.FillGrid; //kt //codex 12/27/26
 var
-  testcnt, x, y, i: integer;
+  testcnt, x, y: integer; //kt //codex 12/27/26
   FirstSeen: string;
   (* LabsSent:string; *)
 begin
-  testcnt := strtoint(Piece(aitems[0], '^', 1));
-  if LastCheckedLabs<>Patient.DFN+'^'+Piece(aitems[0], '^', 3) then begin
-     agrid.Color := GetLabGridColor(Patient.DFN,Piece(aitems[0], '^', 3),inttostr(User.DUZ),FirstSeen);
+  testcnt := strtoint(Piece(uMostRecent[0], '^', 1)); //kt //codex 12/27/26
+  FLabGridSort := lgsOriginal; //kt //codex 12/27/26
+  FLabGridRows := nil; //kt //codex 12/27/26
+  if LastCheckedLabs<>Patient.DFN+'^'+Piece(uMostRecent[0], '^', 3) then begin //kt //codex 12/27/26
+     grdLab.Color := GetLabGridColor(Patient.DFN,Piece(uMostRecent[0], '^', 3),inttostr(User.DUZ),FirstSeen); //kt //codex 12/27/26
      lblFirstSeen.caption := FirstSeen;
-     LastCheckedLabs := Patient.DFN+'^'+Piece(aitems[0], '^', 3);
+     LastCheckedLabs := Patient.DFN+'^'+Piece(uMostRecent[0], '^', 3); //kt //codex 12/27/26
   end;
-  with agrid do
+  grdLab.Options := grdLab.Options + [goFixedRowClick]; //kt //codex 12/27/26
+  with grdLab do //kt //codex 12/27/26
   begin
     if testcnt = 0 then RowCount := 3 else RowCount := testcnt + 1;
     ColCount := 6;
-    DefaultColWidth := agrid.Width div ColCount - 2;
+    DefaultColWidth := grdLab.Width div ColCount - 2; //kt //codex 12/27/26
     ColWidths[0] := 120;               //agrid.Width div 6;
-    ColWidths[1] := agrid.Width div 4; //5
-    ColWidths[5] := agrid.Width div 7; //5
-    ColWidths[3] := agrid.Width div 14;//12
-    ColWidths[4] := agrid.Width div 12;//9
-    ColWidths[2] := agrid.Width div 5; //agrid.Width - ColWidths[0] - ColWidths[1] - ColWidths[3] - ColWidths[4] - 8;
+    ColWidths[1] := grdLab.Width div 4; //kt //codex 12/27/26 //5
+    ColWidths[5] := grdLab.Width div 7; //kt //codex 12/27/26 //5
+    ColWidths[3] := grdLab.Width div 14; //kt //codex 12/27/26 //12
+    ColWidths[4] := grdLab.Width div 12; //kt //codex 12/27/26 //9
+    ColWidths[2] := grdLab.Width div 5; //kt //codex 12/27/26 //agrid.Width - ColWidths[0] - ColWidths[1] - ColWidths[3] - ColWidths[4] - 8;
     FixedCols := 0;
     FixedRows := 1;
     for y := 0 to RowCount - 1 do
@@ -2347,17 +2397,123 @@ begin
     Cells[3, 0] := 'Flag';
     Cells[4, 0] := 'Units';
     Cells[5, 0] := 'Ref Range';
-    for i := 1 to testcnt do
-    begin
-      if i = 1 then Cells[0, i] := lblDate.Caption
-      else Cells[0, i] := '';
-      Cells[1, i] := Piece(aitems[i], '^', 2);
-      Cells[2, i] := Piece(aitems[i], '^', 3);
-      Cells[3, i] := Piece(aitems[i], '^', 4);
-      Cells[4, i] := Piece(aitems[i], '^', 5);
-      Cells[5, i] := Piece(aitems[i], '^', 6);
+    //kt //codex 12/27/26 -- prior code below --
+    // for i := 1 to testcnt do
+    // begin
+    //   if i = 1 then Cells[0, i] := lblDate.Caption
+    //   else Cells[0, i] := '';
+    //   Cells[1, i] := Piece(aitems[i], '^', 2);
+    //   Cells[2, i] := Piece(aitems[i], '^', 3);
+    //   Cells[3, i] := Piece(aitems[i], '^', 4);
+    //   Cells[4, i] := Piece(aitems[i], '^', 5);
+    //   Cells[5, i] := Piece(aitems[i], '^', 6);
+    // end;
+    if testcnt > 0 then begin //kt //codex 12/27/26 -- begin mod --
+      Cells[0, 1] := lblDate.Caption;
+    end; //kt //codex 12/27/26 -- end mod --
+  end;
+  SetLength(FLabGridRows, testcnt + 1); //kt //codex 12/27/26
+  ApplyLabGridOrder; //kt //codex 12/27/26
+end;
+
+procedure TfrmLabs.DrawLabGridSortArrow(const Cell: TRect);
+//kt //codex added entire procedure 12/27/26
+const
+  ArrowWidth = 8;
+  ArrowHeight = 5;
+var
+  Left, Top, BaseY, TipY: Integer;
+  CaptionRect: TRect;
+  Caption: string;
+begin
+  if (Cell.Right - Cell.Left < ArrowWidth + 8) or (Cell.Bottom - Cell.Top < ArrowHeight + 2) then begin
+    Exit;
+  end;
+  Left := Cell.Right - ArrowWidth - 4;
+  Top := (Cell.Top + Cell.Bottom - ArrowHeight) div 2;
+  BaseY := Top + ArrowHeight;
+  TipY := Top;
+  if FLabGridSort = lgsDescending then begin
+    BaseY := Top;
+    TipY := Top + ArrowHeight;
+  end;
+  with grdLab.Canvas do begin
+    // Leave the fixed-cell border visible and reserve room even in a narrow column.
+    CaptionRect := Cell;
+    InflateRect(CaptionRect, -2, -2);
+    Brush.Color := grdLab.FixedColor;
+    FillRect(CaptionRect);
+    CaptionRect.Right := Left - 2;
+    Caption := grdLab.Cells[FLabGridSortColumn, 0];
+    Font.Color := clBtnText;
+    DrawText(Handle, PChar(Caption), Length(Caption), CaptionRect,
+      DT_LEFT or DT_VCENTER or DT_SINGLELINE or DT_END_ELLIPSIS or DT_NOPREFIX);
+    Brush.Color := clBtnText;
+    Pen.Color := clBtnText;
+    Polygon([Point(Left, BaseY), Point(Left + ArrowWidth, BaseY),
+      Point(Left + ArrowWidth div 2, TipY)]);
+  end;
+end;
+
+procedure TfrmLabs.ApplyLabGridOrder;
+//kt //codex added entire procedure 12/27/26
+var
+  Row, Col, InsertAt, SourceRow, Comparison: Integer;
+  Key, PreviousKey: string;
+  NumberFormat: TFormatSettings;
+
+  function CompareValues(const Left, Right: string): Integer;
+  var
+    LeftNumber, RightNumber: Extended;
+    LeftIsNumber, RightIsNumber: Boolean;
+  begin
+    if FLabGridSortColumn = 2 then begin
+      // Compare numeric results together and group text statuses separately.
+      LeftIsNumber := TryStrToFloat(Left, LeftNumber, NumberFormat);
+      RightIsNumber := TryStrToFloat(Right, RightNumber, NumberFormat);
+      if LeftIsNumber <> RightIsNumber then begin
+        Exit(Ord(RightIsNumber) - Ord(LeftIsNumber));
+      end;
+      if LeftIsNumber then begin
+        Exit(Ord(LeftNumber > RightNumber) - Ord(LeftNumber < RightNumber));
+      end;
+    end;
+    Result := CompareText(Left, Right);
+  end;
+
+begin
+  NumberFormat := TFormatSettings.Invariant;
+  for Row := 1 to High(FLabGridRows) do begin
+    FLabGridRows[Row] := Row;
+  end;
+  if FLabGridSort <> lgsOriginal then begin
+    // Keep equal values in their original order in either direction.
+    for Row := 2 to High(FLabGridRows) do begin
+      SourceRow := FLabGridRows[Row];
+      Key := Trim(Piece(uMostRecent[SourceRow], '^', FLabGridSortColumn + 1));
+      InsertAt := Row;
+      while InsertAt > 1 do begin
+        PreviousKey := Trim(Piece(uMostRecent[FLabGridRows[InsertAt - 1]], '^', FLabGridSortColumn + 1));
+        Comparison := CompareValues(Key, PreviousKey);
+        if FLabGridSort = lgsDescending then begin
+          Comparison := -Comparison;
+        end;
+        if Comparison >= 0 then begin
+          Break;
+        end;
+        FLabGridRows[InsertAt] := FLabGridRows[InsertAt - 1];
+        Dec(InsertAt);
+      end;
+      FLabGridRows[InsertAt] := SourceRow;
     end;
   end;
+  for Row := 1 to High(FLabGridRows) do begin
+    SourceRow := FLabGridRows[Row];
+    for Col := 1 to grdLab.ColCount - 1 do begin
+      grdLab.Cells[Col, Row] := Piece(uMostRecent[SourceRow], '^', Col + 1);
+    end;
+  end;
+  grdLab.Invalidate;
 end;
 
 procedure TfrmLabs.FillComments(amemo: TRichEdit; aitems:TStrings);
@@ -2531,7 +2687,8 @@ begin
       if Piece(tmpList[0], '^', 2) = 'CH' then
       begin
         FastAssign(tmpList, uMostRecent);
-        FillGrid(grdLab, tmpList);
+        //kt //codex original --> FillGrid(grdLab, tmpList);
+        FillGrid; //kt //codex 12/27/26
         TMGHeight := GridVisibleHeight(grdLab) + 80;  //kt added 12/15
         FillComments(memLab, tmpList);
         pnlRightTop.Height := pnlRight.Height - (pnlRight.Height div 5);

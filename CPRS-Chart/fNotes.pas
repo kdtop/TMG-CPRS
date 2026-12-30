@@ -548,6 +548,8 @@ type
     InitialMDM : Boolean;                           //elh 1/23/25
     EncViewMode : TEncViewModes;                    //elh 5/15/25
     function FindMedicationTable(FinalTable: Boolean): string; //kt //codex 12/21/26
+    function PrepareLinkedMedicationRows(const DFN: string; Links, Medications: TStrings; //kt //codex 12/29/26
+      var Updates: TArray<TNoteMedicationUpdate>): string; //kt //codex 12/29/26
     function PrepareMedicationUpdates(const SourceID: string; Links: TStrings; //kt //codex 12/21/26
       const Changes: TArray<TNoteMedicationChange>; FinalOnly: Boolean; //kt //codex 12/21/26
       out Updates: TArray<TNoteMedicationUpdate>): string; //kt //codex 12/21/26
@@ -655,7 +657,7 @@ type
     function SaveNoteTableRows(const DFN, TableHeading: string; NoteIEN: Int64; //kt //codex 12/20/26
       //kt //codex original --> Changes, Updates: TStrings): string; //kt //codex 12/20/26
       //kt //codex original --> Original, Edited, Updates: TStrings): string; //kt //codex 12/23/26
-      Original, Edited, SharedRows, Updates: TStrings): string; //kt //codex 12/23/26
+      Original, Edited, SharedRows, SavedIENS, Updates: TStrings): string; //kt //codex 12/24/26
     procedure HtmlEditorClick(Sender: TObject);                                         //kt 5/22
     procedure HandleMDMClosure(Sender: TObject);                                        //kt 1/21
     procedure DoDeleteDocument(DataString : string; ItemIndex : integer; NoPrompt : boolean = false);  //kt 5/15
@@ -2338,6 +2340,38 @@ begin
   end;
 end;
 
+function TryReadNoteDataRow(const Line: string; out RowLabel, Value: string;
+  const ExpectedLabel: string = ''; KnownLabels: TStrings = nil): Boolean;
+//kt //codex added entire function 12/24/26
+var
+  Text, TildeLabel: string;
+  Arrow, Tilde: Integer;
+  SpacedTilde: Boolean;
+begin
+  RowLabel := '';
+  Value := '';
+  Text := StringReplace(Line, #160, ' ', [rfReplaceAll]);
+  Arrow := Pos(' -> ', Text + ' ');
+  Tilde := Pos('~', Text);
+  if (Tilde > 1) and ((Arrow = 0) or (Tilde < Arrow)) then begin
+    TildeLabel := Trim(Copy(Text, 1, Tilde - 1));
+    SpacedTilde := CharInSet(Text[Tilde - 1], [' ', #9]) and
+      ((Tilde = Length(Text)) or CharInSet(Text[Tilde + 1], [' ', #9]));
+    if SpacedTilde or SameText(TildeLabel, ExpectedLabel) or
+      (Assigned(KnownLabels) and (KnownLabels.IndexOf(TildeLabel) >= 0)) then begin
+      RowLabel := TildeLabel;
+      Value := Trim(Copy(Text, Tilde + 1, MaxInt));
+      Exit(RowLabel <> '');
+    end;
+  end;
+  if Arrow <= 1 then begin
+    Exit(False);
+  end;
+  RowLabel := Trim(Copy(Text, 1, Arrow - 1));
+  Value := Trim(Copy(Text, Arrow + 3, MaxInt));
+  Result := RowLabel <> '';
+end;
+
 function TfrmNotes.ApplyTableDataLinks(const DFN: string; NoteIEN: Int64; Links: TStrings;
   out ErrorText: string; const ExcludeTableID: string): Boolean; //kt //codex 12/20/26
 //kt //codex added entire function 12/20/26
@@ -2348,9 +2382,10 @@ var
   SavedRange: IHTMLTxtRange;
   Skipped: TStringList;
   Link, LinkName, LabelText, Value, RowText, NewText, CandidateIEN, TableIEN, HTML: string;
-  Index, Separator, Matches, Converted, ScrollPosition: Integer;
+  Index, Matches, Converted, ScrollPosition: Integer; //kt //codex 12/24/26
   Ambiguous, Modified, MissingTable: Boolean; //kt //codex 12/20/26
   PreviousValue: string; //kt //codex 12/23/26
+  RowLabel, RowValue: string; //kt //codex 12/24/26
 begin
   Result := True;
   ErrorText := '';
@@ -2434,7 +2469,7 @@ begin
             end; //kt //codex 12/23/26
             NewText := Value; //kt //codex 12/23/26
           end else begin //kt //codex 12/23/26
-            NewText := LabelText + ' -> ' + Value; //kt //codex 12/23/26
+            NewText := LabelText + ' ~ ' + Value; //kt //codex 12/24/26
           end; //kt //codex 12/23/26
           for Index := 0 to Rows.length - 1 do begin
             Row := Rows.item(Index, EmptyParam) as IHTMLElement;
@@ -2446,16 +2481,23 @@ begin
               end; //kt //codex 12/23/26
               Continue; //kt //codex 12/23/26
             end; //kt //codex 12/23/26
-            //kt //codex original --> Separator := Pos(' -> ', RowText);
-            Separator := Pos(' ->', RowText); //kt //codex 12/20/26 -- begin mod --
-            if (Separator > 0) and ((Length(RowText) = Separator + 2) or
-              (Copy(RowText, Separator + 3, 1) = ' ')) and
-              SameText(Trim(Copy(RowText, 1, Separator - 1)), LabelText) then begin
+            //kt //codex 12/24/26 -- prior code below --
+//kt //codex original -->             //kt //codex original --> Separator := Pos(' -> ', RowText);
+//kt //codex original -->             Separator := Pos(' ->', RowText); //kt //codex 12/20/26 -- begin mod --
+//kt //codex original -->             if (Separator > 0) and ((Length(RowText) = Separator + 2) or
+//kt //codex original -->               (Copy(RowText, Separator + 3, 1) = ' ')) and
+//kt //codex original -->               SameText(Trim(Copy(RowText, 1, Separator - 1)), LabelText) then begin
+//kt //codex original -->               Inc(Matches);
+//kt //codex original -->               TargetRow := Row;
+//kt //codex original -->               //kt //codex original --> NewText := Copy(string(Row.innerText), 1, Separator + 2) + ' ' + Value;
+//kt //codex original -->               NewText := TrimLeft(Copy(RowText, 1, Separator + 2)) + ' ' + Value; //kt //codex 12/20/26
+//kt //codex original -->             end; //kt //codex 12/20/26 -- end mod --
+            if TryReadNoteDataRow(RowText, RowLabel, RowValue, LabelText) and //kt //codex 12/24/26 -- begin mod --
+              SameText(RowLabel, LabelText) then begin
               Inc(Matches);
               TargetRow := Row;
-              //kt //codex original --> NewText := Copy(string(Row.innerText), 1, Separator + 2) + ' ' + Value;
-              NewText := TrimLeft(Copy(RowText, 1, Separator + 2)) + ' ' + Value; //kt //codex 12/20/26
-            end; //kt //codex 12/20/26 -- end mod --
+              NewText := RowLabel + ' ~ ' + Value;
+            end; //kt //codex 12/24/26 -- end mod --
           end;
           if Matches > 1 then begin
             //kt //codex original --> ErrorText := ErrorText + 'More than one "' + LabelText + '" row appears in "' +
@@ -3671,25 +3713,26 @@ begin
   end;
 end;
 
-function TryReadNoteDataRow(const Line: string; out RowLabel, Value: string): Boolean;
-//kt //codex added entire function 12/20/26
-var
-  Text: string;
-  Separator: Integer;
-begin
-  Text := StringReplace(Line, #160, ' ', [rfReplaceAll]);
-  Separator := Pos(' ->', Text);
-  if (Separator <= 1) or ((Separator + 2 < Length(Text)) and (Text[Separator + 3] <> ' ')) then begin
-    Exit(False);
-  end;
-  RowLabel := Trim(Copy(Text, 1, Separator - 1));
-  Value := Trim(Copy(Text, Separator + 3, MaxInt));
-  Result := RowLabel <> '';
-end;
+//kt //codex 12/24/26 -- prior code below --
+//kt //codex original --> function TryReadNoteDataRow(const Line: string; out RowLabel, Value: string): Boolean;
+//kt //codex original --> //kt //codex added entire function 12/20/26
+//kt //codex original --> var
+//kt //codex original -->   Text: string;
+//kt //codex original -->   Separator: Integer;
+//kt //codex original --> begin
+//kt //codex original -->   Text := StringReplace(Line, #160, ' ', [rfReplaceAll]);
+//kt //codex original -->   Separator := Pos(' ->', Text);
+//kt //codex original -->   if (Separator <= 1) or ((Separator + 2 < Length(Text)) and (Text[Separator + 3] <> ' ')) then begin
+//kt //codex original -->     Exit(False);
+//kt //codex original -->   end;
+//kt //codex original -->   RowLabel := Trim(Copy(Text, 1, Separator - 1));
+//kt //codex original -->   Value := Trim(Copy(Text, Separator + 3, MaxInt));
+//kt //codex original -->   Result := RowLabel <> '';
+//kt //codex original --> end;
 
 //kt //codex original --> //kt //codex original --> procedure CollectNoteDataChanges(Original, Edited, Changes: TStrings);
 //kt //codex original --> procedure CollectNoteDataChanges(Original, Edited, Changes: TStrings; WholeTable: Boolean); //kt //codex 12/23/26
-function CollectNoteDataChanges(Original, Edited, Changes, PriorValues: TStrings; //kt //codex 12/23/26
+function CollectNoteDataChanges(Original, Edited, Changes, PriorValues, KnownLabels: TStrings; //kt //codex 12/24/26
   WholeTable: Boolean): Boolean; //kt //codex 12/23/26
 //kt //codex added entire procedure 12/20/26
 var
@@ -3698,6 +3741,7 @@ var
   PriorRows, EditedRows: TStringList; //kt //codex 12/23/26
   Matches: TArray<Integer>; //kt //codex 12/23/26
   Index: Integer; //kt //codex 12/23/26
+  OriginalLine, OriginalLabel, OriginalValue: string; //kt //codex 12/24/26
 
   //kt //codex original --> function ReadRow(const Text: string; out KeyName, RowValue: string): Boolean; //kt //codex 12/23/26
   //kt //codex original --> begin //kt //codex 12/23/26
@@ -3717,7 +3761,7 @@ var
     Line, KeyName, RowValue: string; //kt //codex 12/23/26
   begin //kt //codex 12/23/26
     for Line in Source do begin //kt //codex 12/23/26
-      if not TryReadNoteDataRow(Line, KeyName, RowValue) then begin //kt //codex 12/23/26
+      if not TryReadNoteDataRow(Line, KeyName, RowValue, '', KnownLabels) then begin //kt //codex 12/24/26
         if not WholeTable then begin //kt //codex 12/23/26
           Continue; //kt //codex 12/23/26
         end; //kt //codex 12/23/26
@@ -3763,6 +3807,11 @@ begin
   try //kt //codex 12/23/26
     PriorRows.NameValueSeparator := #9; //kt //codex 12/23/26
     EditedRows.NameValueSeparator := #9; //kt //codex 12/23/26
+    for OriginalLine in Original do begin //kt //codex 12/24/26 -- begin mod --
+      if TryReadNoteDataRow(OriginalLine, OriginalLabel, OriginalValue) then begin
+        KnownLabels.Add(OriginalLabel);
+      end;
+    end; //kt //codex 12/24/26 -- end mod --
     ReadRows(Original, PriorRows); //kt //codex 12/23/26
     ReadRows(Edited, EditedRows); //kt //codex 12/23/26
     if WholeTable then begin //kt //codex 12/23/26
@@ -3796,7 +3845,7 @@ end;
 function TfrmNotes.SaveNoteTableRows(const DFN, TableHeading: string; NoteIEN: Int64;
   //kt //codex original --> Changes, Updates: TStrings): string;
   //kt //codex original --> Original, Edited, Updates: TStrings): string; //kt //codex 12/23/26
-  Original, Edited, SharedRows, Updates: TStrings): string; //kt //codex 12/23/26 //kt //codex 12/23/26
+  Original, Edited, SharedRows, SavedIENS, Updates: TStrings): string; //kt //codex 12/24/26
 //kt //codex added entire function 12/20/26
 var
   Entries: TArray<TTableDiscreteEntry>;
@@ -3805,8 +3854,9 @@ var
   //kt //codex original --> ChangesByKey, CurrentHeadings, TargetKeys, TargetRows, Matches: TStringList;
   Changes, ChangesByKey, CurrentHeadings, TargetKeys, TargetRows, Matches: TStringList; //kt //codex 12/23/26
   //kt //codex original --> Match, KeySpec, Value, LabelText: string;
-  PriorValues, Corrections, CorrectedKeys: TStringList; //kt //codex 12/23/26
-  Match, KeySpec, Value, LabelText, SectionName, SectionIEN, RowIENS: string; //kt //codex 12/23/26
+  PriorValues, Corrections, CorrectedKeys, KnownLabels: TStringList; //kt //codex 12/24/26
+  TableSection, OriginalLine, SharedRow: string; //kt //codex 12/24/26
+  Match, KeySpec, Value, LabelText, SectionName, SectionIEN, RowIENS, CurrentIENS, NewIENS: string; //kt //codex 12/24/26
   KeyCount: Integer; //kt //codex 12/23/26
   //kt //codex original --> Index, LinkIndex, ExistingIndex, TargetIndex: Integer;
   Index, LinkIndex, TargetIndex, TableEntryCount: Integer; //kt //codex 12/23/26
@@ -3873,12 +3923,45 @@ begin
   TargetKeys := TStringList.Create;
   TargetRows := TStringList.Create;
   Matches := TStringList.Create;
+  KnownLabels := TStringList.Create; //kt //codex 12/24/26
   try
     Changes.NameValueSeparator := #9; //kt //codex 12/23/26
     ChangesByKey.NameValueSeparator := #9;
     //kt //codex original --> CollectNoteDataChanges(Original, Edited, Changes, WholeTable); //kt //codex 12/23/26
     Corrections.NameValueSeparator := #9; //kt //codex 12/23/26
-    if not CollectNoteDataChanges(Original, Edited, Changes, PriorValues, WholeTable) then begin //kt //codex 12/23/26
+    TableSection := ''; //kt //codex 12/24/26 -- begin mod --
+    for Entry in Entries do begin
+      if SameText(Trim(Entry.TableHeading), Trim(TableHeading)) then begin
+        if Entry.WholeTable then begin
+          TableSection := Piece(Entry.KeySpec, '@', 2);
+        end else begin
+          KnownLabels.Add(Trim(Entry.DisplayLabel));
+        end;
+      end;
+    end;
+    if TableSection <> '' then begin
+      for OriginalLine in Original do begin
+        if (Pos('~', OriginalLine) > 1) and
+          not TryReadNoteDataRow(OriginalLine, LabelText, Value, '', KnownLabels) then begin
+          if SharedRows.Count = 0 then begin
+            Result := ListAllTableData(SharedRows, DFN);
+            if Result <> '1^OK' then begin
+              Exit;
+            end;
+          end;
+          SectionName := '';
+          for SharedRow in SharedRows do begin
+            if Piece(SharedRow, '^', 1) = '0' then begin
+              SectionName := Piece(SharedRow, '^', 2);
+            end else if SameText(SectionName, TableSection) then begin
+              KnownLabels.Add(Piece(SharedRow, '^', 2));
+            end;
+          end;
+          Break;
+        end;
+      end;
+    end; //kt //codex 12/24/26 -- end mod --
+    if not CollectNoteDataChanges(Original, Edited, Changes, PriorValues, KnownLabels, WholeTable) then begin //kt //codex 12/24/26
       Exit('-1^Save the corrections first, then add or rearrange rows in a separate edit.'); //kt //codex 12/23/26
     end; //kt //codex 12/23/26
     for Index := 0 to Changes.Count - 1 do begin
@@ -3925,10 +4008,17 @@ begin
       if (Patient.DFN <> DFN) or (ActiveTableEditIEN <> NoteIEN) then begin //kt //codex 12/23/26
         Exit('-1^The note context changed.'); //kt //codex 12/23/26
       end; //kt //codex 12/23/26
-      Result := EditTableDataValue(DFN, Corrections.Names[Index], Corrections.ValueFromIndex[Index]); //kt //codex 12/23/26
+      //kt //codex original --> Result := EditTableDataValue(DFN, Corrections.Names[Index], Corrections.ValueFromIndex[Index]);
+      RowIENS := Corrections.Names[Index]; //kt //codex 12/24/26
+      CurrentIENS := SavedIENS.Values[RowIENS]; //kt //codex 12/24/26
+      if CurrentIENS = '' then begin //kt //codex 12/24/26
+        CurrentIENS := RowIENS; //kt //codex 12/24/26
+      end; //kt //codex 12/24/26
+      Result := EditTableDataValue(DFN, CurrentIENS, Corrections.ValueFromIndex[Index], NewIENS); //kt //codex 12/24/26
       if Result <> '1^OK' then begin //kt //codex 12/23/26
         Exit; //kt //codex 12/23/26
       end; //kt //codex 12/23/26
+      SavedIENS.Values[RowIENS] := NewIENS; //kt //codex 12/24/26
     end; //kt //codex 12/23/26
     for Index := CorrectedKeys.Count - 1 downto 0 do begin //kt //codex 12/23/26
       if ChangesByKey.IndexOfName(CorrectedKeys[Index] + '@' + SectionName) >= 0 then begin //kt //codex 12/23/26
@@ -4003,6 +4093,7 @@ begin
     Changes.Free; //kt //codex 12/23/26
     PriorValues.Free; //kt //codex 12/23/26
     Corrections.Free; //kt //codex 12/23/26
+    KnownLabels.Free; //kt //codex 12/24/26
     CorrectedKeys.Free; //kt //codex 12/23/26
   end;
 end;
@@ -4229,55 +4320,11 @@ begin
   end;
 end;
 
-procedure CollectInitialMedicationDeletions(Original, Edited: TStrings;
-  var Changes: TArray<TNoteMedicationChange>);
-//kt //codex added entire procedure 12/21/26
-var
-  Remaining: TStringList;
-  Line, Value: string;
-  Change: TNoteMedicationChange;
-  Index: Integer;
-begin
-  Remaining := TStringList.Create;
-  try
-    Remaining.CaseSensitive := True;
-    for Line in Original do begin
-      Value := MedicationText(Line);
-      if Value <> '' then begin
-        Remaining.Add(Value);
-      end;
-    end;
-    for Line in Edited do begin
-      Index := Remaining.IndexOf(MedicationText(Line));
-      if Index >= 0 then begin
-        Remaining.Delete(Index);
-      end;
-    end;
-    // Replacements already account for one disappearance of their former value.
-    for Change in Changes do begin
-      Index := Remaining.IndexOf(Change.BeforeText);
-      if Index >= 0 then begin
-        Remaining.Delete(Index);
-      end;
-    end;
-    for Value in Remaining do begin
-      Change.BeforeText := Value;
-      Change.AfterText := '';
-      Change.OriginalLine := -1;
-      Change.EditedLine := -1;
-      SetLength(Changes, Length(Changes) + 1);
-      Changes[High(Changes)] := Change;
-    end;
-  finally
-    Remaining.Free;
-  end;
-end;
-
 function CollectMedicationChanges(Links: TStrings; const TableName: string;
   Original, Edited: TStrings; out Changes: TArray<TNoteMedicationChange>): string;
 //kt //codex added entire function 12/21/26
 var
-  I, J, Match, PriorAnchor, NextAnchor, OldIndex, ChangeIndex: Integer;
+  I, J, Match, ChangeIndex: Integer; //kt //codex 12/29/26
   LabelText, OtherLabel, OldValue, NewValue, Candidate: string;
   Change: TNoteMedicationChange;
   Seen: TStringList;
@@ -4299,39 +4346,6 @@ begin
   Result := '';
   Changes := nil;
   if SameText(TableName, FinalMedicationHeading) then begin
-    Exit;
-  end;
-  if SameText(TableName, InitialMedicationHeading) then begin
-    // Match unchanged rows in order. A one-row gap on each side is a replacement.
-    PriorAnchor := -1;
-    OldIndex := -1;
-    for I := 0 to Original.Count do begin
-      NextAnchor := Edited.Count;
-      if I < Original.Count then begin
-        NextAnchor := -1;
-        for J := PriorAnchor + 1 to Edited.Count - 1 do begin
-          if MedicationText(Original[I]) = MedicationText(Edited[J]) then begin
-            NextAnchor := J;
-            Break;
-          end;
-        end;
-        if NextAnchor < 0 then begin
-          Continue;
-        end;
-      end;
-      if (I - OldIndex = 2) and (NextAnchor - PriorAnchor = 2) then begin
-        Match := PriorAnchor + 1;
-        OldValue := MedicationText(Original[OldIndex + 1]);
-        NewValue := MedicationText(Edited[Match]);
-        ChangeIndex := OldIndex + 1;
-        AddChange;
-      end else if (I - OldIndex > 1) and (NextAnchor - PriorAnchor > 1) then begin
-        Exit('Edit adjacent medication rows one at a time so CPRS can identify the previous entries.');
-      end;
-      OldIndex := I;
-      PriorAnchor := NextAnchor;
-    end;
-    CollectInitialMedicationDeletions(Original, Edited, Changes); //kt //codex 12/21/26
     Exit;
   end;
   Seen := TStringList.Create;
@@ -4372,6 +4386,230 @@ begin
   end;
 end;
 
+function MedicationEditorPrefix(Index: Integer): string;
+//kt //codex added entire function 12/29/26
+begin
+  Result := Format('ID%.3d - ', [Index + 1]);
+end;
+
+function IsMedicationEditorText(const Text: string): Boolean;
+//kt //codex added entire function 12/29/26
+begin
+  Result := (Text <> '') and not StartsText('#', Text);
+end;
+
+procedure BuildMedicationEditorLines(Original, EditorLines: TStrings);
+//kt //codex added entire procedure 12/29/26
+var
+  Index: Integer;
+begin
+  EditorLines.Clear;
+  EditorLines.Add('# Keep the ID when editing or moving a row. Delete the line to remove it.');
+  EditorLines.Add('# For a new row, type the medication on a line without an ID.');
+  for Index := 0 to Original.Count - 1 do begin
+    if IsMedicationEditorText(MedicationText(Original[Index])) then begin
+      EditorLines.Add(MedicationEditorPrefix(Index) + Original[Index]);
+    end;
+  end;
+end;
+
+function ReadMedicationEditorLines(Original, Edited: TStrings;
+  out Changes: TArray<TNoteMedicationChange>): string;
+//kt //codex added entire function 12/29/26
+var
+  Lines: TStringList;
+  Seen: TArray<Boolean>;
+  Replacements: TArray<string>;
+  Line, Value, Prefix: string;
+  Index, ID, Separator: Integer;
+
+  procedure AddChange(const BeforeText, AfterText: string);
+  var
+    Change: TNoteMedicationChange;
+  begin
+    if BeforeText = AfterText then begin
+      Exit;
+    end;
+    Change.BeforeText := BeforeText;
+    Change.AfterText := AfterText;
+    Change.OriginalLine := -1;
+    Change.EditedLine := -1;
+    SetLength(Changes, Length(Changes) + 1);
+    Changes[High(Changes)] := Change;
+  end;
+
+begin
+  Changes := nil;
+  SetLength(Seen, Original.Count);
+  SetLength(Replacements, Original.Count);
+  Lines := TStringList.Create;
+  try
+    for Line in Edited do begin
+      Value := MedicationText(Line);
+      if not IsMedicationEditorText(Value) then begin
+        Continue;
+      end;
+      if StartsText('ID', Value) and (Length(Value) >= 3) and
+        CharInSet(Value[3], ['0'..'9']) then begin
+        Separator := Pos(' -', Value);
+        if (Separator = 0) or
+          not TryStrToInt(Copy(Value, 3, Separator - 3), ID) or
+          (ID < 1) or (ID > Original.Count) then begin
+          Exit('Invalid medication row ID: ' + Value);
+        end;
+        Index := ID - 1;
+        Prefix := MedicationEditorPrefix(Index);
+        if (not StartsText(Prefix, Value) and not SameText(TrimRight(Prefix), Value)) or
+          not IsMedicationEditorText(MedicationText(Original[Index])) then begin
+          Exit('Invalid medication row ID: ' + Value);
+        end;
+        if Seen[Index] then begin
+          Exit(Trim(Prefix) + ' appears more than once. Remove the ID from a new row.');
+        end;
+        Seen[Index] := True;
+        Value := TrimLeft(Copy(Value, Length(TrimRight(Prefix)) + 1, MaxInt));
+        if IsMedicationEditorText(Value) then begin
+          Replacements[Index] := Value;
+          if Value = MedicationText(Original[Index]) then begin
+            Lines.Add(Original[Index]);
+          end else begin
+            Lines.Add(Value);
+          end;
+        end;
+      end else begin
+        Lines.Add(Value);
+        if not StartsText('*', Value) then begin
+          AddChange('', Value);
+        end;
+      end;
+    end;
+    for Index := 0 to Original.Count - 1 do begin
+      Value := MedicationText(Original[Index]);
+      if IsMedicationEditorText(Value) then begin
+        AddChange(Value, Replacements[Index]);
+      end;
+    end;
+    Edited.Assign(Lines);
+    Result := '';
+  finally
+    Lines.Free;
+  end;
+end;
+
+function TfrmNotes.PrepareLinkedMedicationRows(const DFN: string; Links, Medications: TStrings;
+  var Updates: TArray<TNoteMedicationUpdate>): string;
+//kt //codex added entire function 12/29/26
+var
+  TableIENs, Desired: TStringList;
+  Items: TArray<TTableMedicationItem>;
+  Item: TTableMedicationItem;
+  Info: TEditableNoteTable;
+  Link, HeadingText, IEN, Med, Line, Prefix, Suffix: string;
+  Table, Heading, Row: IHTMLElement;
+  Rows: IHTMLElementCollection;
+  Index, Next, Separator, LastRow, I, J: Integer;
+
+  procedure Queue(RowIndex: Integer; const Value: string; Remove: Boolean);
+  var
+    Update: TNoteMedicationUpdate;
+  begin
+    Update.TableID := Info.ID;
+    Update.RowIndex := RowIndex;
+    Update.Text := Value;
+    Update.RemoveRow := Remove;
+    SetLength(Updates, Length(Updates) + 1);
+    Updates[High(Updates)] := Update;
+  end;
+
+begin
+  TableIENs := TStringList.Create;
+  Desired := TStringList.Create;
+  try
+    for Link in Links do begin
+      if Piece(Link, '^', 4) <> '#@MEDICATIONS' then begin
+        Continue;
+      end;
+      HeadingText := Trim(Piece(Link, '^', 5));
+      if HeadingText = '' then begin
+        HeadingText := Trim(Piece(Link, '^', 2));
+      end;
+      IEN := Piece(Link, '^', 1);
+      for Info in FEditableNoteTables do begin
+        if SameText(Info.Name, HeadingText) and (TableIENs.IndexOf(IEN) < 0) then begin
+          TableIENs.Add(IEN);
+        end;
+      end;
+    end;
+    Result := ListTableMedications(DFN, TableIENs, Medications, Items);
+    if Result <> '1^OK' then begin
+      Exit('Could not refresh linked medications. ' + Copy(Result, Pos('^', Result) + 1, MaxInt));
+    end;
+    Result := '';
+    for I := 0 to High(Items) do begin
+      Item := Items[I];
+      for J := 0 to I - 1 do begin
+        if SameText(Item.Heading, Items[J].Heading) and
+          ((Item.TableIEN <> Items[J].TableIEN) or SameText(Item.DisplayLabel, Items[J].DisplayLabel)) then begin
+          Exit('Ambiguous medication configuration for table "' + Item.Heading + '".');
+        end;
+      end;
+      Prefix := Item.DisplayLabel + '-';
+      Desired.Clear;
+      for Med in Item.Medications do begin
+        Desired.Add(Prefix + IntToStr(Desired.Count + 1) + ' = ' + Med);
+      end;
+      if Item.ShowEmpty then begin
+        Desired.Add(Prefix + IntToStr(Desired.Count + 1) + ' = ');
+      end;
+      for Info in FEditableNoteTables do begin
+        if not SameText(Info.Name, Item.Heading) or SameText(Info.Name, InitialMedicationHeading) or
+          SameText(Info.Name, FinalMedicationHeading) then begin
+          Continue;
+        end;
+        Table := FindEditableNoteTable(Info.ID, Heading);
+        if not Assigned(Table) then begin
+          Continue;
+        end;
+        Rows := (Table as IHTMLElement2).getElementsByTagName('CODE');
+        Next := 0;
+        LastRow := -1;
+        for Index := 0 to Rows.length - 1 do begin
+          Row := Rows.item(Index, EmptyParam) as IHTMLElement;
+          Line := MedicationText(Row.innerText);
+          if not StartsText(Prefix, Line) then begin
+            Continue;
+          end;
+          Separator := Length(Prefix) + 1;
+          while (Separator <= Length(Line)) and CharInSet(Line[Separator], ['0'..'9']) do begin
+            Inc(Separator);
+          end;
+          Suffix := TrimLeft(Copy(Line, Separator, MaxInt));
+          if (Separator = Length(Prefix) + 1) or not (StartsText('=', Suffix) or StartsText(':', Suffix)) then begin
+            Continue;
+          end;
+          LastRow := Index;
+          if Next < Desired.Count then begin
+            if MedicationText(Desired[Next]) <> Line then begin
+              Queue(Index, Desired[Next], False);
+            end;
+            Inc(Next);
+          end else begin
+            Queue(Index, '', True);
+          end;
+        end;
+        while Next < Desired.Count do begin
+          // Negative indices insert after the last matching row, or append when absent.
+          Queue(-2 - LastRow, Desired[Next], False);
+          Inc(Next);
+        end;
+      end;
+    end;
+  finally
+    Desired.Free;
+    TableIENs.Free;
+  end;
+end;
+
 function TfrmNotes.PrepareMedicationUpdates(const SourceID: string; Links: TStrings;
   const Changes: TArray<TNoteMedicationChange>; FinalOnly: Boolean;
   out Updates: TArray<TNoteMedicationUpdate>): string;
@@ -4391,6 +4629,17 @@ begin
   InitialID := FindMedicationTable(False);
   FinalID := FindMedicationTable(True);
   for Change in Changes do begin
+    if Change.BeforeText = '' then begin //kt //codex 12/29/26 -- begin mod --
+      if (SourceID = InitialID) and (FinalID <> '') then begin
+        Update.TableID := FinalID;
+        Update.RowIndex := -1;
+        Update.Text := Change.AfterText;
+        Update.RemoveRow := False;
+        SetLength(Updates, Length(Updates) + 1);
+        Updates[High(Updates)] := Update;
+      end;
+      Continue;
+    end; //kt //codex 12/29/26 -- end mod --
     RemoveRow := Change.AfterText = ''; //kt //codex 12/21/26
     RequiredMatches := 0;
     for Info in FEditableNoteTables do begin
@@ -4406,6 +4655,9 @@ begin
       if FinalOnly and not IsFinal then begin //kt //codex 12/21/26
         Continue;
       end;
+      if (SourceID = InitialID) and not IsPrimary then begin //kt //codex 12/29/26
+        Continue; //kt //codex 12/29/26
+      end; //kt //codex 12/29/26
       if not IsPrimary then begin
         TableIEN := '';
         HasMultipleDefinitions := False;
@@ -4468,7 +4720,9 @@ begin
         if IsPrimary then begin
           Replacement := Change.AfterText;
           TagPosition := MedicationTagPosition(Value);
-          if (TagPosition > 0) and (MedicationTagPosition(Replacement) = 0) then begin
+          // Initial-table corrections supply the complete replacement row. //kt //codex 12/29/26
+          if (SourceID <> InitialID) and (TagPosition > 0) and //kt //codex 12/29/26
+            (MedicationTagPosition(Replacement) = 0) then begin //kt //codex 12/29/26
             Replacement := Replacement + ' ' + TrimLeft(Copy(Value, TagPosition, MaxInt));
           end;
           MatchText := Replacement;
@@ -4565,7 +4819,17 @@ begin
         end else begin
           Markup.Append(string(Row.outerHTML));
         end;
+        for Candidate in Updates do begin //kt //codex 12/29/26 -- begin mod --
+          if (Candidate.TableID = TableID) and (Candidate.RowIndex = -2 - Index) then begin
+            Markup.Append(NoteTableRowMarkup(HTMLEncode(Candidate.Text, Modified), NoteTableRowIndent(Row.outerHTML)));
+          end;
+        end; //kt //codex 12/29/26 -- end mod --
       end;
+      for Candidate in Updates do begin //kt //codex 12/29/26 -- begin mod --
+        if (Candidate.TableID = TableID) and (Candidate.RowIndex = -1) then begin
+          Markup.Append(NoteTableRowMarkup(HTMLEncode(Candidate.Text, Modified)));
+        end;
+      end; //kt //codex 12/29/26 -- end mod --
       Table.innerHTML := Markup.ToString;
       Table.removeAttribute(NoteTableOriginalAttribute, 0);
     end;
@@ -4584,7 +4848,7 @@ var
   Editor: TfrmTopicTableEdit;
   //kt //codex original --> OriginalLines, OriginalRows, EditedLines, Changes, Updates: TStringList; //kt //codex 12/20/26
   //kt //codex original --> OriginalLines, OriginalRows, EditedLines, Updates: TStringList; //kt //codex 12/23/26
-  OriginalLines, OriginalRows, EditedLines, SharedRows, Updates: TStringList; //kt //codex 12/23/26
+  OriginalLines, OriginalRows, EditedLines, SharedRows, SavedIENS, Updates: TStringList; //kt //codex 12/24/26
   UpdatedMarkup: TStringBuilder;
   NoteIEN: Int64;
   Index, OriginalIndex, ScrollPosition: Integer;
@@ -4598,6 +4862,9 @@ var
   //kt //codex original --> Destination: Integer;
   FinalOnly: Boolean; //kt //codex 12/21/26
   Modified, AutoSaveEnabled: Boolean; //kt //codex 12/20/26
+  SharedDataNotice: Boolean; //kt //codex 12/24/26
+  DiscreteEntries: TArray<TTableDiscreteEntry>; //kt //codex 12/24/26
+  DiscreteEntry: TTableDiscreteEntry; //kt //codex 12/24/26
 begin
   try
     Table := FindEditableNoteTable(HeadingID, Heading);
@@ -4625,6 +4892,7 @@ begin
       OriginalRows := TStringList.Create;
       EditedLines := TStringList.Create;
       SharedRows := TStringList.Create; //kt //codex 12/23/26
+      SavedIENS := TStringList.Create; //kt //codex 12/24/26
       //kt //codex original --> Changes := TStringList.Create; //kt //codex 12/20/26
       Updates := TStringList.Create; //kt //codex 12/20/26
       MedicationLinks := TStringList.Create; //kt //codex 12/21/26
@@ -4671,7 +4939,23 @@ begin
         //kt //codex original --> if (ActiveEditIEN <> NoteIEN) or not Assigned(Table) then begin
         //kt //codex original -->   Exit;
         //kt //codex original --> end;
-        Editor := TfrmTopicTableEdit.Create(Self, Name, OriginalLines, True); //kt //codex 12/20/26 -- begin mod --
+        SharedDataNotice := False; //kt //codex 12/24/26 -- begin mod --
+        if not SameText(Name, InitialMedicationHeading) and not SameText(Name, FinalMedicationHeading) and
+          (ListTableDiscreteEntries(DFN, DiscreteEntries) = '1^OK') then begin
+          for DiscreteEntry in DiscreteEntries do begin
+            if SameText(Trim(DiscreteEntry.TableHeading), Trim(Name)) then begin
+              SharedDataNotice := True;
+              Break;
+            end;
+          end;
+        end;
+        //kt //codex 12/29/26 -- begin mod --
+        if SameText(Name, InitialMedicationHeading) then begin
+          BuildMedicationEditorLines(OriginalLines, EditedLines);
+          Editor := TfrmTopicTableEdit.Create(Self, Name, EditedLines, True);
+        end else begin
+          Editor := TfrmTopicTableEdit.Create(Self, Name, OriginalLines, True, SharedDataNotice);
+        end; //kt //codex 12/29/26 -- end mod --
         AutoSaveEnabled := timAutoSave.Enabled;
         timAutoSave.Enabled := False;
         try
@@ -4684,12 +4968,18 @@ begin
               Exit;
             end;
             Editor.CopyEditedLines(EditedLines);
-            if EditedLines.Text = OriginalLines.Text then begin
+            //kt //codex 12/29/26 -- begin mod --
+            if SameText(Name, InitialMedicationHeading) then begin
+              MedicationError := ReadMedicationEditorLines(OriginalLines, EditedLines, MedicationChanges);
+            end else begin
+              MedicationError := CollectMedicationChanges(MedicationLinks, Name, OriginalLines,
+                EditedLines, MedicationChanges);
+            end;
+            if (MedicationError = '') and (EditedLines.Text = OriginalLines.Text) and
+              (Length(MedicationChanges) = 0) then begin
               Exit;
             end;
-            Status := '1^OK'; //kt //codex 12/21/26
-            MedicationError := CollectMedicationChanges(MedicationLinks, Name, OriginalLines, //kt //codex 12/21/26
-              EditedLines, MedicationChanges); //kt //codex 12/21/26
+            Status := '1^OK'; //kt //codex 12/29/26 -- end mod --
             MedicationUpdates := nil; //kt //codex 12/21/26
             if (MedicationError = '') and (Length(MedicationChanges) > 0) then begin //kt //codex 12/21/26
               FinalOnly := False; //kt //codex 12/21/26
@@ -4712,6 +5002,9 @@ begin
               end; //kt //codex 12/21/26
               MedicationError := PrepareMedicationUpdates(HeadingID, MedicationLinks, //kt //codex 12/21/26
                 MedicationChanges, FinalOnly, MedicationUpdates); //kt //codex 12/21/26
+              if (MedicationError = '') and SameText(Name, InitialMedicationHeading) then begin //kt //codex 12/29/26
+                MedicationError := PrepareLinkedMedicationRows(DFN, MedicationLinks, EditedLines, MedicationUpdates); //kt //codex 12/29/26
+              end; //kt //codex 12/29/26
               if (MedicationError = '') and FinalOnly then begin //kt //codex 12/21/26
                 for MedicationChange in MedicationChanges do begin //kt //codex 12/21/26
                   EditedLines[MedicationChange.EditedLine] := OriginalLines[MedicationChange.OriginalLine]; //kt //codex 12/21/26
@@ -4731,7 +5024,7 @@ begin
               //kt //codex original --> //kt //codex original --> Status := PushNoteTableChanges(DFN, Name, NoteIEN, Changes);
               //kt //codex original --> Status := SaveNoteTableRows(DFN, Name, NoteIEN, Changes, Updates); //kt //codex 12/20/26
               //kt //codex original --> Status := SaveNoteTableRows(DFN, Name, NoteIEN, OriginalLines, EditedLines, Updates); //kt //codex 12/23/26
-              Status := SaveNoteTableRows(DFN, Name, NoteIEN, OriginalLines, EditedLines, SharedRows, Updates); //kt //codex 12/23/26
+              Status := SaveNoteTableRows(DFN, Name, NoteIEN, OriginalLines, EditedLines, SharedRows, SavedIENS, Updates); //kt //codex 12/24/26
             end;
             if Status <> '1^OK' then begin
               MessageDlg('Could not update the shared Data table.' + sLineBreak + //kt //codex 12/20/26
@@ -4793,6 +5086,7 @@ begin
         Updates.Free; //kt //codex 12/20/26
         MedicationLinks.Free; //kt //codex 12/21/26
         //kt //codex original --> Changes.Free; //kt //codex 12/20/26
+        SavedIENS.Free; //kt //codex 12/24/26
         SharedRows.Free; //kt //codex 12/23/26
         EditedLines.Free;
         OriginalRows.Free;

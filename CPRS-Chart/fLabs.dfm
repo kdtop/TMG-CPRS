@@ -928,6 +928,7 @@ inherited frmLabs: TfrmLabs
         StyleElements = [seFont, seBorder]
         OnClick = grdLabClick
         OnDrawCell = grdLabDrawCell
+        OnFixedCellClick = grdLabFixedCellClick
         OnMouseDown = grdLabMouseDown
         OnMouseUp = grdLabMouseUp
         OnMouseWheelDown = grdLabMouseWheelDown

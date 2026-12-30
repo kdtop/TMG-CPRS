@@ -23,7 +23,7 @@ object frmViewLabPDF: TfrmViewLabPDF
     Height = 489
     Align = alTop
     Anchors = [akLeft, akTop, akRight, akBottom]
-    Caption = 'pnlTop'
+    ShowCaption = False
     TabOrder = 0
     object Splitter1: TSplitter
       Left = 185
@@ -63,24 +63,19 @@ object frmViewLabPDF: TfrmViewLabPDF
       Align = alClient
       BevelOuter = bvNone
       Color = clSkyBlue
+      ShowCaption = False
       TabOrder = 1
-      object WebBrowser: TWebBrowser
+      object lblPDFViewerError: TLabel
         Left = 0
         Top = 0
         Width = 866
         Height = 487
         Align = alClient
-        TabOrder = 0
-        ExplicitLeft = 160
-        ExplicitTop = 176
-        ExplicitWidth = 300
-        ExplicitHeight = 150
-        ControlData = {
-          4C00000081590000553200000000000000000000000000000000000000000000
-          000000004C000000000000000000000001000000E0D057007335CF11AE690800
-          2B2E126208000000000000004C0000000114020000000000C000000000000046
-          8000000000000000000000000000000000000000000000000000000000000000
-          00000000000000000100000000000000000000000000000000000000}
+        Alignment = taCenter
+        AutoSize = False
+        Layout = tlCenter
+        Visible = False
+        WordWrap = True
       end
     end
   end

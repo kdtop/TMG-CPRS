@@ -27,9 +27,12 @@ type
   end;
   TTopicChanges = TObjectDictionary<string, TTopicChange>; //kt //codex 9/22/26
 
-function TopicList(Dest: TStrings; SDT: TFMDateTime = 0; EDT: TFMDateTime=9999999) : string;
-function Get1Topic(Dest : TStrings; SubIEN : String; SDT: TFMDateTime = 0; EDT: TFMDateTime=9999999) : string;
+//kt //codex original --> function TopicList(Dest: TStrings; SDT: TFMDateTime = 0; EDT: TFMDateTime=9999999) : string;
+function TopicList(Dest: TStrings; SDT: TFMDateTime = 0; EDT: TFMDateTime=9999999; Individual: Boolean = False) : string; //kt //codex 12/30/26
+//kt //codex original --> function Get1Topic(Dest : TStrings; SubIEN : String; SDT: TFMDateTime = 0; EDT: TFMDateTime=9999999) : string;
+function Get1Topic(Dest : TStrings; SubIEN : String; SDT: TFMDateTime = 0; EDT: TFMDateTime=9999999; Individual: Boolean = False) : string; //kt //codex 12/30/26
 function GetCuratedTopic(Dest: TStrings; SubIEN: string): string; //kt //codex 10/25/26
+function UnlinkTopic(const SourceIEN, ExpectedDestination: string): string; //kt //codex 12/30/26
 function SaveTopicDiagnostic(Diagnostic: TStrings; out SnapshotID: string): string; //kt //codex 11/19/26
 function ListTopicTables(Dest: TStrings): string; //kt //codex 9/28/26
 function GetTopicTablesAsData(Dest: TStrings; const TableNames: string): string; //kt //codex 9/28/26
@@ -38,12 +41,16 @@ function SetTopicLinkedTables(SubIEN: string; const TableIENs: string): string; 
 function RenameTopic(SubIEN, TopicName: string): string; //kt //codex 9/24/26
 function AddTopic(TopicName: string): string; //kt //codex 9/28/26
 function DeleteTopic(SubIEN: string): string; //kt //codex 9/25/26
-function Delete1TopicEntry(SubIEN: string; EntryFMDT: TFMDateTime): string; //kt //codex 9/25/26
+//kt //codex original --> function Delete1TopicEntry(SubIEN: string; EntryFMDT: TFMDateTime): string; //kt //codex 9/25/26
+function Delete1TopicEntry(SubIEN: string; EntryFMDT: TFMDateTime; const EntryIEN: string = ''): string; //kt //codex 9/25/26 //kt //codex 12/30/26
 function Add1TopicEntry(SubIEN: string; EntryFMDT: TFMDateTime; Text: TStringList): string; //kt //codex 9/28/26
-function Set1TopicEntryText(SubIEN: string; EntryFMDT: TFMDateTime; Text: TStringList): string; //kt //codex 9/25/26
+//kt //codex original --> function Set1TopicEntryText(SubIEN: string; EntryFMDT: TFMDateTime; Text: TStringList): string; //kt //codex 9/25/26
+function Set1TopicEntryText(SubIEN: string; EntryFMDT: TFMDateTime; Text: TStringList; const EntryIEN: string = ''): string; //kt //codex 9/25/26 //kt //codex 12/30/26
 function SetTopicUserData(SubIEN : String; UserData : TTopicDataString) : string;
-function SetTopicFMDTEntryHidenState(SubIEN : String; EntryFMDT : TFMDateTime; ShouldHide : boolean) : string;
-function SetTopicFMDTEntryUserData(SubIEN : String; EntryFMDT : TFMDateTime; UserData : TTopicDataString) : string;
+//kt //codex original --> function SetTopicFMDTEntryHidenState(SubIEN : String; EntryFMDT : TFMDateTime; ShouldHide : boolean) : string;
+//kt //codex original --> function SetTopicFMDTEntryUserData(SubIEN : String; EntryFMDT : TFMDateTime; UserData : TTopicDataString) : string;
+function SetTopicFMDTEntryHidenState(SubIEN : String; EntryFMDT : TFMDateTime; ShouldHide : boolean; const EntryIEN: string = '') : string; //kt //codex 12/30/26
+function SetTopicFMDTEntryUserData(SubIEN : String; EntryFMDT : TFMDateTime; UserData : TTopicDataString; const EntryIEN: string = '') : string; //kt //codex 12/30/26
 function SaveTopicChanges(Changes: TTopicChanges): string; //kt //codex 9/21/26
 function MergeTopics(SrcSubIEN, DestSubIEN : string) : string;  overload;
 function MergeTopics(SrcSubIENs : TStringList; DestSubIEN : string) : string; overload; //kt //codex 9/23/26
@@ -72,12 +79,18 @@ begin
   inherited;
 end;
 
-function TopicList(Dest: TStrings; SDT: TFMDateTime = 0; EDT: TFMDateTime=9999999) : string;
+//kt //codex original --> function TopicList(Dest: TStrings; SDT: TFMDateTime = 0; EDT: TFMDateTime=9999999) : string;
+function TopicList(Dest: TStrings; SDT: TFMDateTime = 0; EDT: TFMDateTime=9999999; Individual: Boolean = False) : string; //kt //codex 12/30/26
 //Output:  Dest.Strings(#)='<topicSubIEN22719.21>^<LastUsed_FMDT>^<topic name>^<HIDDEN>^<USER DATA>'
 //Result: '1^OK' or '-1^Error Message'
 
 begin
-  Result := TopicCommand(Dest, Patient.DFN, 'LIST', '', nil, SDT,EDT);
+//kt //codex original -->   Result := TopicCommand(Dest, Patient.DFN, 'LIST', '', nil, SDT,EDT);
+  if Individual then begin //kt //codex 12/30/26
+    Result := TopicCommand(Dest, Patient.DFN, 'LIST', 'MEMBERS', nil, SDT, EDT); //kt //codex 12/30/26
+  end else begin //kt //codex 12/30/26
+    Result := TopicCommand(Dest, Patient.DFN, 'LIST', '', nil, SDT, EDT); //kt //codex 12/30/26
+  end; //kt //codex 12/30/26
 end;
 
 function ListTopicTables(Dest: TStrings): string;
@@ -148,14 +161,25 @@ begin
   end;
 end;
 
-function Delete1TopicEntry(SubIEN: string; EntryFMDT: TFMDateTime): string;
+//kt //codex original --> function Delete1TopicEntry(SubIEN: string; EntryFMDT: TFMDateTime): string;
+function EntrySelector(EntryDate: TFMDateTime; const EntryIEN: string): string;
+//kt //codex added entire function 12/30/26
+begin
+  Result := FloatToStr(EntryDate);
+  if EntryIEN <> '' then begin
+    Result := Result + '~' + EntryIEN;
+  end;
+end;
+
+function Delete1TopicEntry(SubIEN: string; EntryFMDT: TFMDateTime; const EntryIEN: string): string;
 //kt //codex added entire function 9/25/26
 var
   TempSL: TStringList;
   Params: string;
 begin
   TempSL := TStringList.Create;
-  Params := SubIEN + '^' + FloatToStr(EntryFMDT);
+//kt //codex original -->   Params := SubIEN + '^' + FloatToStr(EntryFMDT);
+  Params := SubIEN + '^' + EntrySelector(EntryFMDT, EntryIEN); //kt //codex 12/30/26
   try
     Result := TopicCommand(TempSL, Patient.DFN, 'DEL 1 TOPIC ENTRY', Params);
   finally
@@ -255,13 +279,19 @@ begin
     end;
     Params := SubIEN + '^' + FloatToStr(EntryFMDT);
     Result := TopicCommand(ResultSL, Patient.DFN, 'ADD 1 TOPIC ENTRY', Params, WrappedText);
+    if (Result = '1^OK') and (ResultSL.Count > 0) then begin //kt //codex 12/30/26
+      if Piece(ResultSL[0], '^', 1) = 'ENTRY' then begin //kt //codex 12/30/26
+        Result := Result + '^' + Piece(ResultSL[0], '^', 2); //kt //codex 12/30/26
+      end; //kt //codex 12/30/26
+    end; //kt //codex 12/30/26
   finally
     WrappedText.Free;
     ResultSL.Free;
   end;
 end;
 
-function Set1TopicEntryText(SubIEN: string; EntryFMDT: TFMDateTime; Text: TStringList): string;
+//kt //codex original --> function Set1TopicEntryText(SubIEN: string; EntryFMDT: TFMDateTime; Text: TStringList): string;
+function Set1TopicEntryText(SubIEN: string; EntryFMDT: TFMDateTime; Text: TStringList; const EntryIEN: string): string; //kt //codex 12/30/26
 //kt //codex added entire function 9/25/26
 var
   Params: string;
@@ -283,7 +313,8 @@ begin
       Result := '-1^Topic entry text contains an embedded line break.'; //kt //codex 9/27/26
       Exit; //kt //codex 9/27/26
     end; //kt //codex 9/27/26
-    Params := SubIEN + '^' + FloatToStr(EntryFMDT);
+//kt //codex original -->     Params := SubIEN + '^' + FloatToStr(EntryFMDT);
+    Params := SubIEN + '^' + EntrySelector(EntryFMDT, EntryIEN); //kt //codex 12/30/26
     Result := TopicCommand(ResultSL, Patient.DFN, 'SET 1 TOPIC ENTRY TEXT', Params, WrappedText);
   finally
     WrappedText.Free;
@@ -318,7 +349,11 @@ begin
     Params := Params + '^' + SrcSubIENs.Strings[i];
   end;
   try
-    Result := TopicCommand(tempSL, Patient.DFN, 'MERGE TOPICS', Params);
+//kt //codex original -->     Result := TopicCommand(tempSL, Patient.DFN, 'MERGE TOPICS', Params);
+    Result := TopicCommand(tempSL, Patient.DFN, 'LINK TOPICS', Params); //kt //codex 12/30/26
+    if (Result = '1^OK') and (tempSL.IndexOf('LINKS UPDATED') < 0) then begin //kt //codex 12/30/26
+      Result := '-1^The server did not confirm the topic links.'; //kt //codex 12/30/26
+    end; //kt //codex 12/30/26
   finally
     tempSL.free;
   end;
@@ -341,20 +376,43 @@ begin
 
 end;
 
-function Get1Topic(Dest : TStrings; SubIEN : String; SDT: TFMDateTime = 0; EDT: TFMDateTime=9999999) : string;
+//kt //codex original --> function Get1Topic(Dest : TStrings; SubIEN : String; SDT: TFMDateTime = 0; EDT: TFMDateTime=9999999) : string;
+function Get1Topic(Dest : TStrings; SubIEN : String; SDT: TFMDateTime = 0; EDT: TFMDateTime=9999999; Individual: Boolean = False) : string; //kt //codex 12/30/26
 //note: SubIEN is really IEN22719.21
 //Output:  TMGRESULT(#)=0^<TOPIC NAME>^<HIDDEN>^<USER DATA>
 //         TMGRESULT(#)=1^<FMDT>^<IEN8925>^<HIDDEN>^<USER DATA>    <-- '1' indicates start of document text
 //         TMGRESULT(#)=2^<line of text>    <-- '2' (may be multiple) gives lines of text until next '1' node
 //Result: '1^OK' or '-1^Error Message'
 begin
-  Result := TopicCommand(Dest, Patient.DFN, 'GET1', SubIEN, nil, SDT,EDT);
+//kt //codex original -->   Result := TopicCommand(Dest, Patient.DFN, 'GET1', SubIEN, nil, SDT,EDT);
+//kt //codex original -->   Result := TopicCommand(Dest, Patient.DFN, 'GET1', SubIEN + '^GROUP', nil, SDT,EDT); //kt //codex 12/30/26
+  if Individual then begin //kt //codex 12/30/26
+    Result := TopicCommand(Dest, Patient.DFN, 'GET1', SubIEN + '^SINGLE', nil, SDT, EDT); //kt //codex 12/30/26
+  end else begin //kt //codex 12/30/26
+    Result := TopicCommand(Dest, Patient.DFN, 'GET1', SubIEN + '^GROUP', nil, SDT, EDT); //kt //codex 12/30/26
+  end; //kt //codex 12/30/26
 end;
 
 function GetCuratedTopic(Dest: TStrings; SubIEN: string): string;
 //kt //codex added entire function 10/25/26
 begin
   Result := TopicCommand(Dest, Patient.DFN, 'GET CURATED', SubIEN);
+end;
+
+function UnlinkTopic(const SourceIEN, ExpectedDestination: string): string;
+//kt //codex added entire function 12/30/26
+var
+  Reply: TStringList;
+begin
+  Reply := TStringList.Create;
+  try
+    Result := TopicCommand(Reply, Patient.DFN, 'UNLINK TOPIC', SourceIEN + '^' + ExpectedDestination);
+    if (Result = '1^OK') and (Reply.IndexOf('LINKS UPDATED') < 0) then begin
+      Result := '-1^The server did not confirm the unlink.';
+    end;
+  finally
+    Reply.Free;
+  end;
 end;
 
 function SaveTopicDiagnostic(Diagnostic: TStrings; out SnapshotID: string): string;
@@ -451,13 +509,15 @@ begin
   end;
 end;
 
-function SetTopicFMDTEntryHidenState(SubIEN : String; EntryFMDT : TFMDateTime; ShouldHide : boolean) : string;
+//kt //codex original --> function SetTopicFMDTEntryHidenState(SubIEN : String; EntryFMDT : TFMDateTime; ShouldHide : boolean) : string;
+function SetTopicFMDTEntryHidenState(SubIEN : String; EntryFMDT : TFMDateTime; ShouldHide : boolean; const EntryIEN: string) : string; //kt //codex 12/30/26
 //note: SubIEN is really IEN22719.21
 var tempSL : TStringList;
     Params : string;
 begin
   tempSL := TStringList.Create;
-  Params := SubIEN +'^'+ FloatToStr(EntryFMDT) + '^' + BOOL_TO_YN[ShouldHide];
+//kt //codex original -->   Params := SubIEN +'^'+ FloatToStr(EntryFMDT) + '^' + BOOL_TO_YN[ShouldHide];
+  Params := SubIEN +'^'+ EntrySelector(EntryFMDT, EntryIEN) + '^' + BOOL_TO_YN[ShouldHide]; //kt //codex 12/30/26
   try
     Result := TopicCommand(tempSL, Patient.DFN, 'SET TOPIC FMDT ENTRY HIDDEN', Params);
   finally
@@ -466,16 +526,19 @@ begin
 
 end;
 
-function SetTopicFMDTEntryUserData(SubIEN : String; EntryFMDT : TFMDateTime; UserData : TTopicDataString) : string;
+//kt //codex original --> function SetTopicFMDTEntryUserData(SubIEN : String; EntryFMDT : TFMDateTime; UserData : TTopicDataString) : string;
+function SetTopicFMDTEntryUserData(SubIEN : String; EntryFMDT : TFMDateTime; UserData : TTopicDataString; const EntryIEN: string) : string; //kt //codex 12/30/26
 //note: SubIEN is really IEN22719.21
 //Result: '1^OK' or '-1^Error Message'
 var tempSL : TStringList;
     Params : string;
 begin
   tempSL := TStringList.Create;
-  Params := SubIEN +'^'+ FloatToStr(EntryFMDT) + '^' + String(UserData);
+//kt //codex original -->   Params := SubIEN +'^'+ FloatToStr(EntryFMDT) + '^' + String(UserData);
+  Params := SubIEN +'^'+ EntrySelector(EntryFMDT, EntryIEN) + '^' + String(UserData); //kt //codex 12/30/26
   try
-    Result := TopicCommand(tempSL, Patient.DFN, 'SET TOPIC FMDT ENTRY HIDDEN', Params);
+//kt //codex original -->     Result := TopicCommand(tempSL, Patient.DFN, 'SET TOPIC FMDT ENTRY HIDDEN', Params);
+    Result := TopicCommand(tempSL, Patient.DFN, 'SET TOPIC FMDT ENTRY USER DATA', Params); //kt //codex 12/30/26
   finally
     tempSL.free;
   end;

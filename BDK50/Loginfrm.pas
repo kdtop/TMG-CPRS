@@ -28,11 +28,11 @@ uses
   SysUtils, WinTypes, WinProcs, Messages, Classes, Graphics, Controls,
   Forms, Dialogs, StdCtrls, XWBut1, ExtCtrls, Buttons,
   Hash, MFunStr, Trpcb, SgnonCnf, frmSignonMessage, ShellApi,
-   Windows, XWBRich20{, ActiveX}; //, {OleServer;}
+   Windows, XWBRich20, ShDocVw; //kt //codex 12/24/26
 
 { TODO : remove units from directory:  APi, xuesap_TLB, fRPCBTimer, fConfirmMapping,  fESSOConf }
 
-type       
+type
   TfrmSignon = class(TForm)
     Panel1: TPanel;
     Panel7: TPanel;
@@ -43,7 +43,6 @@ type
     accessCode: TEdit;
     btnOk: TBitBtn;
     btnCancel: TBitBtn;
-    Image1: TImage;
     Bevel1: TBevel;
     Bevel2: TBevel;
     Bevel3: TBevel;
@@ -60,6 +59,9 @@ type
     introText: TXWBRichEdit;
     cbxChangeVerifyCode: TCheckBox;
     RpcbiBroker: TRPCBroker;
+    lblSplash: TStaticText;
+    lblVersion: TStaticText;
+    lblTMGCustVer: TLabel;
     procedure btnOkClick(Sender: TObject);
     procedure btnCancelClick(Sender: TObject);
     procedure FormShow(Sender: TObject);
@@ -69,8 +71,16 @@ type
    private
      FChngVerify: Boolean;     // indicates whether user has requested changing verify code
      OrigHelp : String;        //Help filename of calling application.
+     FIntroBrowser: TWebBrowser; //kt //codex 12/24/26
+     FPendingIntroHTML: string; //kt //codex 12/24/26
+     procedure DisplayIntroMessage(Lines: TStrings); //kt //codex 12/24/26
+     procedure IntroBrowserDocumentComplete(ASender: TObject; const pDisp: IDispatch; const URL: OleVariant); //kt //codex 12/24/26
+     procedure IntroBrowserBeforeNavigate2(ASender: TObject; const pDisp: IDispatch; const URL, Flags, //kt //codex 12/24/26
+       TargetFrameName, PostData, Headers: OleVariant; var Cancel: WordBool); //kt //codex 12/24/26
+     procedure IntroBrowserNewWindow2(ASender: TObject; var ppDisp: IDispatch; var Cancel: WordBool); //kt //codex 12/24/26
      function DoVerify: Boolean;
-    procedure WMSysCommand(var Message: TWMSysCommand); message WM_SYSCOMMAND;
+     procedure WMSysCommand(var Message: TWMSysCommand); message WM_SYSCOMMAND;
+     function IsHTML(const Text: string): Boolean; //kt //codex 12/24/26
    public
      DefaultSignonConfiguration: TSignonValues;
 public
@@ -92,7 +102,8 @@ implementation
 
 
 uses
-  RpcSlogin, VCEdit, fRPCBErrMsg, RpcConf1, XlfSid;  // XlfSid added 051219  JLI
+  RpcSlogin, VCEdit, fRPCBErrMsg, RpcConf1, XlfSid, VAUtils, //kt //codex 12/24/26
+  System.RegularExpressions, System.Variants, MSHTML, ActiveX; //kt //codex 12/24/26
 
 var
   SysMenu: HMenu;
@@ -253,9 +264,105 @@ begin
   Close;
 end;
 
+function TfrmSignon.IsHTML(const Text: string): Boolean; //kt //codex 12/24/26
+begin
+  //kt //codex 12/24/26 -- prior code below --
+  //kt //codex original --> Result := not ((Pos('<', Text) = 0) or not TRegEx.IsMatch(Text, ...));
+  if Pos('<', Text) = 0 then begin //kt //codex 12/24/26 -- begin mod --
+    Exit(False);
+  end;
+  Result := TRegEx.IsMatch(Text,
+    '<(?:!doctype\s+html|html|head|body|br|p|div|span|h[1-6]|ul|ol|li|dl|dt|dd|table|tbody|tr|th|td|' +
+    'a|strong|em|b|i|u|img|pre|blockquote|hr|font|center)(?:\s[^<>]*)?/?>', [roIgnoreCase]); //kt //codex 12/24/26 -- end mod --
+end;
+
+procedure TfrmSignon.DisplayIntroMessage(Lines: TStrings);
+//kt //codex added entire procedure 12/24/26
+var
+  HTML: string;
+begin
+  FPendingIntroHTML := '';
+  introText.Lines.Assign(Lines);
+  introText.Visible := True;
+  if Assigned(FIntroBrowser) then begin
+    FIntroBrowser.Visible := False;
+  end;
+
+  HTML := Lines.Text;
+  if not IsHTML(HTML) then Exit;
+
+  try
+    if not Assigned(FIntroBrowser) then begin
+      FIntroBrowser := TWebBrowser.Create(Self);
+      FIntroBrowser.Visible := False;
+      TWinControl(FIntroBrowser).Parent := introText.Parent;
+      FIntroBrowser.Align := alClient;
+      FIntroBrowser.Silent := True;
+      FIntroBrowser.TabStop := False;
+      FIntroBrowser.OnBeforeNavigate2 := IntroBrowserBeforeNavigate2;
+      FIntroBrowser.OnDocumentComplete := IntroBrowserDocumentComplete;
+      FIntroBrowser.OnNewWindow2 := IntroBrowserNewWindow2;
+    end;
+    FPendingIntroHTML := HTML;
+    FIntroBrowser.Navigate('about:blank');
+  except
+    // Keep the RPC text visible if the browser is unavailable.
+    FPendingIntroHTML := '';
+    FreeAndNil(FIntroBrowser);
+  end;
+end;
+
+procedure TfrmSignon.IntroBrowserDocumentComplete(ASender: TObject; const pDisp: IDispatch;
+  const URL: OleVariant);
+//kt //codex added entire procedure 12/24/26
+var
+  Document: IHTMLDocument2;
+  Content: OleVariant;
+begin
+  if (FPendingIntroHTML = '') or (ASender <> FIntroBrowser) or
+    not SameText(VarToStr(URL), 'about:blank') then begin
+    Exit;
+  end;
+  try
+    if not Supports(FIntroBrowser.Document, IHTMLDocument2, Document) then begin
+      FPendingIntroHTML := '';
+      Exit;
+    end;
+    Content := VarArrayCreate([0, 0], varVariant);
+    Content[0] := FPendingIntroHTML;
+    FPendingIntroHTML := '';
+    Document.write(PSafeArray(TVarData(Content).VArray));
+    Document.close;
+    if Assigned(Document.body) then begin
+      Document.body.setAttribute('contentEditable', 'false', 0);
+    end;
+    introText.Visible := False;
+    FIntroBrowser.Visible := True;
+  except
+    FPendingIntroHTML := '';
+    introText.Visible := True;
+    FIntroBrowser.Visible := False;
+  end;
+end;
+
+procedure TfrmSignon.IntroBrowserBeforeNavigate2(ASender: TObject; const pDisp: IDispatch;
+  const URL, Flags, TargetFrameName, PostData, Headers: OleVariant; var Cancel: WordBool);
+//kt //codex added entire procedure 12/24/26
+begin
+  Cancel := (FPendingIntroHTML = '') or not SameText(VarToStr(URL), 'about:blank');
+end;
+
+procedure TfrmSignon.IntroBrowserNewWindow2(ASender: TObject; var ppDisp: IDispatch;
+  var Cancel: WordBool);
+//kt //codex added entire procedure 12/24/26
+begin
+  Cancel := True;
+end;
+
 procedure TfrmSignon.FormShow(Sender: TObject);
 var
   Str: String;
+  IntroLines: TStringList; //kt //codex 12/24/26
 begin
   Str := 'RPCBroker';
   {add Configure... to system menu}
@@ -263,10 +370,19 @@ begin
   AppendMenu(SysMenu, MF_Enabled + MF_String + MF_Unchecked, SC_Configure,
              '&Properties...');
   AppendMenu(SysMenu, MF_Enabled + MF_String + MF_Unchecked, SC_About,PChar('&About '+Str));
-  with LoginfrmSignonBroker do begin
-    RemoteProcedure := 'XUS INTRO MSG';
-    lstCall(introText.Lines);
-  end;
+  //kt //codex 12/24/26 -- prior code below --
+  //kt //codex original --> with LoginfrmSignonBroker do begin
+  //kt //codex original -->   RemoteProcedure := 'XUS INTRO MSG';
+  //kt //codex original -->   lstCall(introText.Lines);
+  //kt //codex original --> end;
+  IntroLines := TStringList.Create; //kt //codex 12/24/26 -- begin mod --
+  try
+    LoginfrmSignonBroker.RemoteProcedure := 'XUS INTRO MSG';
+    LoginfrmSignonBroker.lstCall(IntroLines);
+    DisplayIntroMessage(IntroLines);
+  finally
+    IntroLines.Free;
+  end; //kt //codex 12/24/26 -- end mod --
   OrigHelp := Application.HelpFile;             // Save original helpfile.
   Application.HelpFile := ReadRegData(HKLM, REG_BROKER, 'BrokerDr') +
                            '\clagent.hlp';      // Identify ConnectTo helpfile.
@@ -275,7 +391,11 @@ end;
 procedure TfrmSignon.FormCreate(Sender: TObject);
 var
   SignonConfiguration: TSignonConfiguration;
+  CompileDate: string; //kt //codex 12/24/26
 begin
+  CompileDate := FileVersionValue(Application.ExeName, FILE_VER_FILEDESCRIPTION); //kt //codex 12/24/26
+  lblTMGCustVer.Caption := 'TMG Customization Version -- ' + CompileDate; //kt //codex 12/24/26
+  lblVersion.Caption := 'version ' + FileVersionValue(Application.ExeName, FILE_VER_FILEVERSION); //kt //codex 12/24/26
   if Pos('RPCSharedBrokerSessionMgr',ParamStr(0)) > 0 then
     IsSharedBroker := True;
 
@@ -396,6 +516,7 @@ end;
 
 procedure TfrmSignon.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
+  FPendingIntroHTML := ''; //kt //codex 12/24/26
   if Piece(strSize,U,1) = '2' then begin
     strSize := '2^'+IntToStr(Width)+ U + IntToStr(Height);
     WriteRegData(HKCU, REG_SIGNON, 'SignonSiz', strSize);

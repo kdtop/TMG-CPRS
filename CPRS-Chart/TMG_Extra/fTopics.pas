@@ -211,6 +211,7 @@ type
     FCurrentTopicName: string;
     FCurrentTopicPropertyID: string;
     FEditingTopicEntryFMDate: string;
+    FEditingOwnerName: string;
     FEditingCurated: Boolean;
     FCuratedEdits: TDictionary<string, string>;
     FCuratedMergedEntries: TDictionary<string, string>;
@@ -224,6 +225,7 @@ type
     FTopicListPopupMenu: TPopupMenu;
     FShowOnlySelectedMenuItem: TMenuItem;
     FHideTopicsMenuItem: TMenuItem;
+    FIndividualTopicsMenuItem: TMenuItem;
     FMergeTopicsMenuItem: TMenuItem;
     FRenameTopicMenuItem: TMenuItem;
     FDeleteTopicMenuItem: TMenuItem;
@@ -268,7 +270,7 @@ type
     procedure EditCurrentTopicEntry(const EntryFMDate: string);
     procedure DeleteCurrentTopicEntry(const EntryFMDate: string);
     procedure DeleteSelectedTopic;
-    procedure DeleteTopicDataTable(const TableIEN: string);
+    procedure DeleteTopicDataTable(const TableKey: string);
     procedure EditTopicDataTable(const TableIEN: string);
     procedure InitializeTopicListColumns;
     procedure LoadTopicDataTables(TopicEntries: TStrings);
@@ -295,6 +297,7 @@ type
     procedure SaveTopicListLayout;
     procedure SetTopicEditorFormattingEnabled(Enabled: Boolean);
     procedure SetTopicEditorEditable(Editable: Boolean);
+    procedure ToggleIndividualTopics(Sender: TObject);
     procedure ToggleTopicEntryHidden(const EntryFMDate: string);
     procedure TrackAddedTopicEntry(const PropertyID, TopicName, EntryFMDate, HTMLText: string);
     procedure TrackModifiedTopicEntry(const PropertyID, TopicName, EntryFMDate, HTMLText: string);
@@ -427,6 +430,35 @@ destructor TTopicNotePatch.Destroy;
 begin
   InsertedDates.Free;
   inherited;
+end;
+
+function EntryActionKey(const Row: string): string;
+begin
+  Result := Piece(Row, '^', 2);
+  if Piece(Row, '^', 7) <> '' then begin
+    Result := Result + '~' + Piece(Row, '^', 7) + '~' + Piece(Row, '^', 6);
+  end;
+end;
+
+function MemberName(Rows: TStrings; const Owner: string): string;
+var
+  Index: Integer;
+begin
+  Result := Owner;
+  for Index := 0 to Rows.Count - 1 do begin
+    if (Piece(Rows[Index], '^', 1) = 'MEMBER') and (Piece(Rows[Index], '^', 2) = Owner) then begin
+      Result := Piece(Rows[Index], '^', 4);
+      Exit;
+    end;
+  end;
+end;
+
+function EntryOwner(const Key, DefaultOwner: string): string;
+begin
+  Result := Piece(Key, '~', 3);
+  if Result = '' then begin
+    Result := DefaultOwner;
+  end;
 end;
 
 function TfrmTopics.TopicEntryPushKey(const PropertyID, EntryFMDate: string): string;
@@ -822,7 +854,7 @@ var
     LinkedNames := TStringList.Create;
     try
       LinkedNames.CaseSensitive := False;
-      TableStatus := Get1Topic(TopicInfo, APropertyID, 9999999, 9999999);
+      TableStatus := Get1Topic(TopicInfo, APropertyID, 9999999, 9999999, True);
       if Piece(TableStatus, '^', 1) <> '1' then begin
         ErrorText := 'Unable to retrieve linked tables for "' + ATopicName + '". ' + Piece(TableStatus, '^', 2);
         Exit;
@@ -1028,7 +1060,7 @@ begin
         if EntryList[EntryIndex].PropertyID <> PropertyID then begin
           Continue;
         end;
-        EntryDate := MakeFMDateTime(EntryList[EntryIndex].EntryFMDate);
+        EntryDate := MakeFMDateTime(Piece(EntryList[EntryIndex].EntryFMDate, '~', 1));
         if EntryDate > 0 then begin
           EntryDateText := FormatDateTime('m/d/yy', FMDateTimeToDateTime(EntryDate));
         end else begin
@@ -1413,7 +1445,7 @@ begin
       end;
     end;
     for Pair in FModifiedTopicEntries do begin
-      EntryDate := MakeFMDateTime(Pair.Value.EntryFMDate);
+      EntryDate := MakeFMDateTime(Piece(Pair.Value.EntryFMDate, '~', 1));
       if (SelectedKeys.IndexOf(Pair.Key) >= 0) and (EntryDate > 0) and
         (Trunc(FMDateTimeToDateTime(EntryDate)) = Trunc(FMDateTimeToDateTime(NoteDate))) then begin
         AddOrReplaceEntry(Pair.Value);
@@ -1443,7 +1475,7 @@ begin
         ErrorText := 'A pending topic entry has no text to insert.';
         Exit;
       end;
-      EntryDate := MakeFMDateTime(EntryList[EntryIndex].EntryFMDate);
+      EntryDate := MakeFMDateTime(Piece(EntryList[EntryIndex].EntryFMDate, '~', 1));
       if EntryDate <= 0 then begin
         ErrorText := 'A pending topic entry has an invalid FileMan date.';
         Exit;
@@ -1696,7 +1728,7 @@ begin
   if not FCuratedMergedEntries.TryGetValue(CacheKey, MergedEntries) then begin
     MergedEntries := '';
   end;
-  EntryDate := MakeFMDateTime(Entry.EntryFMDate);
+  EntryDate := MakeFMDateTime(Piece(Entry.EntryFMDate, '~', 1));
   if EntryDate > 0 then begin
     DateText := FormatDateTime('m/d/yy', FMDateTimeToDateTime(EntryDate));
   end else begin
@@ -1830,7 +1862,7 @@ begin
     AffectedPropertyIDs.Sorted := True;
     AffectedPropertyIDs.Duplicates := dupIgnore;
     for Pair in FModifiedTopicEntries do begin
-      EntryDate := MakeFMDateTime(Pair.Value.EntryFMDate);
+      EntryDate := MakeFMDateTime(Piece(Pair.Value.EntryFMDate, '~', 1));
       if (SelectedKeys.IndexOf(Pair.Key) >= 0) and (EntryDate > 0) and
         (Trunc(FMDateTimeToDateTime(EntryDate)) = Trunc(FMDateTimeToDateTime(NoteDate))) then begin
         PushedKeys.Add(Pair.Key);
@@ -1909,7 +1941,7 @@ end;
 
 procedure TfrmTopics.HandlePushSync(ForceDiagnostic: Boolean);
 var
-  ErrorText, TopicHTML, Preview, Key, PropertyID, EntryDateText: string;
+  ErrorText, TopicHTML, Preview, Key, PropertyID, EntryDateText, Owner, OwnerName: string;
   Pair: TPair<string, TTopicEntryPushData>;
   TablePair: TPair<string, TTopicDataTable>;
   Entry: TTopicEntryPushData;
@@ -1995,7 +2027,7 @@ begin
     for TopicIndex := 0 to FTopicListModel.Count - 1 do begin
       TopicData := TTopicListItemData(FTopicListModel.Objects[TopicIndex]);
       TopicLines.Clear;
-      Status := Get1Topic(TopicLines, TopicData.PropertyID, Trunc(NoteDate), Trunc(NoteDate) + 0.99999999);
+      Status := Get1Topic(TopicLines, TopicData.PropertyID, Trunc(NoteDate), Trunc(NoteDate) + 0.99999999, FIndividualTopicsMenuItem.Checked);
       if Piece(Status, '^', 1) <> '1' then begin
         MessageDlg('Could not retrieve saved entries for "' + TopicData.TopicName + '".' + sLineBreak + Piece(Status, '^', 2), mtError, [mbOK], 0);
         Exit;
@@ -2006,8 +2038,13 @@ begin
           Inc(DataIndex);
           Continue;
         end;
-        EntryDateText := Piece(TopicLines[DataIndex], '^', 2);
-        EntryDate := MakeFMDateTime(EntryDateText);
+        EntryDateText := EntryActionKey(TopicLines[DataIndex]);
+        Owner := EntryOwner(EntryDateText, TopicData.PropertyID);
+        OwnerName := Piece(TopicLines[DataIndex], '^', 8);
+        if OwnerName = '' then begin
+          OwnerName := TopicData.TopicName;
+        end;
+        EntryDate := MakeFMDateTime(Piece(EntryDateText, '~', 1));
         EntryLines.Clear;
         Inc(DataIndex);
         while (DataIndex < TopicLines.Count) and (Piece(TopicLines[DataIndex], '^', 1) = '2') do begin
@@ -2019,16 +2056,16 @@ begin
         end;
         SameEntry := False;
         for Pair in FPendingTopicEntries do begin
-          if (Pair.Value.PropertyID = TopicData.PropertyID) and
-             (MakeFMDateTime(Pair.Value.EntryFMDate) = EntryDate) then begin
+          if (Pair.Value.PropertyID = Owner) and
+             (Pair.Value.EntryFMDate = EntryDateText) then begin
             SameEntry := True;
             Break;
           end;
         end;
         if (FPushSyncMode = psmCurrentNote) and not SameEntry then begin
           for Pair in FModifiedTopicEntries do begin
-            if (Pair.Value.PropertyID = TopicData.PropertyID) and
-               (MakeFMDateTime(Pair.Value.EntryFMDate) = EntryDate) then begin
+            if (Pair.Value.PropertyID = Owner) and
+               (Pair.Value.EntryFMDate = EntryDateText) then begin
               SameEntry := True;
               Break;
             end;
@@ -2037,14 +2074,14 @@ begin
         if SameEntry then begin
           Continue;
         end;
-        SavedKey := TopicEntryPushKey(TopicData.PropertyID, EntryDateText);
+        SavedKey := TopicEntryPushKey(Owner, EntryDateText);
         if SavedEntries.ContainsKey(SavedKey) then begin
           MessageDlg('Multiple saved entries have the same topic and exact date/time. They cannot be distinguished for syncing.', mtError, [mbOK], 0);
           Exit;
         end;
         SavedEntry := TTopicEntryPushData.Create;
-        SavedEntry.PropertyID := TopicData.PropertyID;
-        SavedEntry.TopicName := TopicData.TopicName;
+        SavedEntry.PropertyID := Owner;
+        SavedEntry.TopicName := OwnerName;
         SavedEntry.EntryFMDate := EntryDateText;
         SavedEntry.Sequence := Sequence;
         Inc(Sequence);
@@ -2061,7 +2098,7 @@ begin
     end;
     if FPushSyncMode = psmCurrentNote then begin
       for Pair in FModifiedTopicEntries do begin
-        EntryDate := MakeFMDateTime(Pair.Value.EntryFMDate);
+        EntryDate := MakeFMDateTime(Piece(Pair.Value.EntryFMDate, '~', 1));
         if (NoteDate > 0) and (EntryDate > 0) and
            (Trunc(FMDateTimeToDateTime(EntryDate)) = Trunc(FMDateTimeToDateTime(NoteDate))) then begin
           AddEntryRow(Pair.Key, Pair.Value);
@@ -2317,8 +2354,12 @@ begin
   FHideTopicsMenuItem := TMenuItem.Create(FTopicListPopupMenu);
   FHideTopicsMenuItem.OnClick := HideTopicsMenuItemClick;
   FTopicListPopupMenu.Items.Add(FHideTopicsMenuItem);
+  FIndividualTopicsMenuItem := TMenuItem.Create(FTopicListPopupMenu);
+  FIndividualTopicsMenuItem.Caption := 'Show topics individually';
+  FIndividualTopicsMenuItem.OnClick := ToggleIndividualTopics;
+  FTopicListPopupMenu.Items.Add(FIndividualTopicsMenuItem);
   FMergeTopicsMenuItem := TMenuItem.Create(FTopicListPopupMenu);
-  FMergeTopicsMenuItem.Caption := 'Merge Topics';
+  FMergeTopicsMenuItem.Caption := 'Link Topics';
   FMergeTopicsMenuItem.OnClick := MergeTopicsMenuItemClick;
   FTopicListPopupMenu.Items.Add(FMergeTopicsMenuItem);
   timTopicFilter := TTimer.Create(Self);
@@ -3116,10 +3157,15 @@ var
   Status: string;
   TopicData: TTopicListItemData;
 begin
+  if TopicEditorActive then begin
+    if not SaveTopicEntry(True) then begin
+      Exit;
+    end;
+  end;
   Dialog := TForm.Create(Self);
   try
     Dialog.BorderStyle := bsDialog;
-    Dialog.Caption := 'Merge Topics';
+    Dialog.Caption := 'Link Topics';
     Dialog.ClientHeight := 275;
     Dialog.ClientWidth := 420;
     Dialog.Position := poOwnerFormCenter;
@@ -3128,7 +3174,7 @@ begin
     PromptLabel.Parent := Dialog;
     PromptLabel.AutoSize := False;
     PromptLabel.SetBounds(12, 12, 396, 38);
-    PromptLabel.Caption := 'Select the destination topic. The other selected topics will be merged into it.';
+    PromptLabel.Caption := 'Select the destination topic. The other selected topics will link to it.';
     PromptLabel.WordWrap := True;
 
     ListBox := TListBox.Create(Dialog);
@@ -3183,7 +3229,7 @@ begin
       if SourcePropertyIDs.Count = 0 then begin
         Exit;
       end;
-      if MessageDlg(Format('Merge %d record(s) into record ''%s''?' + sLineBreak + sLineBreak + 'NOTE: This cannot be undone!',
+      if MessageDlg(Format('Link %d topic(s) to ''%s''?',
         [SourcePropertyIDs.Count, DestinationTopicData.TopicName]), mtWarning, [mbOK, mbCancel], 0) <> mrOK then begin
         Exit;
       end;
@@ -3214,6 +3260,17 @@ begin
   finally
     Dialog.Free;
   end;
+end;
+
+procedure TfrmTopics.ToggleIndividualTopics(Sender: TObject);
+begin
+  if TopicEditorActive then begin
+    if not SaveTopicEntry(True) then begin
+      Exit;
+    end;
+  end;
+  FIndividualTopicsMenuItem.Checked := not FIndividualTopicsMenuItem.Checked;
+  RefreshTopicList;
 end;
 
 procedure TfrmTopics.TopicListPopupMenuPopup(Sender: TObject);
@@ -3298,7 +3355,7 @@ begin
 
   TopicListData := TStringList.Create;
   try
-    Status := TopicList(TopicListData);
+    Status := TopicList(TopicListData, 0, 9999999, FIndividualTopicsMenuItem.Checked);
     if Piece(Status, '^', 1) <> '1' then begin
       Exit;
     end;
@@ -3755,7 +3812,7 @@ begin
     Exit;
   end;
   for Index := 0 to FCurrentTopicEntries.Count - 1 do begin
-    if (Piece(FCurrentTopicEntries[Index], '^', 1) = '1') and (Piece(FCurrentTopicEntries[Index], '^', 2) = EntryFMDate) then begin
+    if (Piece(FCurrentTopicEntries[Index], '^', 1) = '1') and (EntryActionKey(FCurrentTopicEntries[Index]) = EntryFMDate) then begin
       EntryHidden := Piece(FCurrentTopicEntries[Index], '^', 4);
       if EntryHidden <> '' then begin
         EntryHidden := ''
@@ -3765,7 +3822,7 @@ begin
       temp := FCurrentTopicEntries[Index];
       SetPiece(temp, '^', 4, EntryHidden);
       FCurrentTopicEntries[Index] := temp;
-      QueueTopicEntryChange(FCurrentTopicPropertyID, EntryFMDate, EntryHidden, Piece(FCurrentTopicEntries[Index], '^', 5), True, False);
+      QueueTopicEntryChange(EntryOwner(EntryFMDate, FCurrentTopicPropertyID), Pieces(EntryFMDate, '~', 1, 2), EntryHidden, Piece(FCurrentTopicEntries[Index], '^', 5), True, False);
       DisplayTopicHTML(BuildTopicHTML(FCurrentTopicEntries, FCurrentTopicName));
       Exit;
     end;
@@ -3837,7 +3894,7 @@ begin
   end;
   EntryStartIndex := -1;
   for Index := 0 to FCurrentTopicEntries.Count - 1 do begin
-    if (Piece(FCurrentTopicEntries[Index], '^', 1) = '1') and (Piece(FCurrentTopicEntries[Index], '^', 2) = EntryFMDate) then begin
+    if (Piece(FCurrentTopicEntries[Index], '^', 1) = '1') and (EntryActionKey(FCurrentTopicEntries[Index]) = EntryFMDate) then begin
       EntryStartIndex := Index;
       Break;
     end;
@@ -3862,6 +3919,10 @@ begin
     end;
     SetTopicEditorEditable(True);
     FEditingTopicEntryFMDate := EntryFMDate;
+    FEditingOwnerName := Piece(FCurrentTopicEntries[EntryStartIndex], '^', 8);
+    if FEditingOwnerName = '' then begin
+      FEditingOwnerName := FCurrentTopicName;
+    end;
     FNewTopicEntry := False;
     UpdatePushSyncButton;
     btnCancel.Enabled := True;
@@ -3918,6 +3979,7 @@ begin
   end;
   for Index := 0 to FCurrentTopicEntries.Count - 1 do begin
     if (Piece(FCurrentTopicEntries[Index], '^', 1) = '1') and
+       (EntryOwner(EntryActionKey(FCurrentTopicEntries[Index]), FCurrentTopicPropertyID) = FCurrentTopicPropertyID) and
        (MakeFMDateTime(Piece(FCurrentTopicEntries[Index], '^', 2)) = EntryDate) then begin
       MessageDlg('This topic already has an entry at the selected date and time.', mtError, [mbOK], 0);
       Exit;
@@ -4048,7 +4110,7 @@ begin
      (MessageDlg('Overwrite the existing topic entry text?', mtConfirmation, [mbYes, mbNo], 0) <> mrYes) then begin
     Exit;
   end;
-  EntryDate := MakeFMDateTime(FEditingTopicEntryFMDate);
+  EntryDate := MakeFMDateTime(Piece(FEditingTopicEntryFMDate, '~', 1));
   if EntryDate <= 0 then begin
     MessageDlg('The topic entry has an invalid FileMan date and cannot be saved.', mtError, [mbOK], 0);
     Exit;
@@ -4062,7 +4124,7 @@ begin
     if WasNewEntry then begin
       Status := Add1TopicEntry(FCurrentTopicPropertyID, EntryDate, EntryText);
     end else begin
-      Status := Set1TopicEntryText(FCurrentTopicPropertyID, EntryDate, EntryText);
+      Status := Set1TopicEntryText(EntryOwner(FEditingTopicEntryFMDate, FCurrentTopicPropertyID), EntryDate, EntryText, Piece(FEditingTopicEntryFMDate, '~', 2));
     end;
   finally
     EntryText.Free;
@@ -4072,10 +4134,13 @@ begin
     Exit;
   end;
   if WasNewEntry then begin
+    if StrToIntDef(Piece(Status, '^', 3), 0) > 0 then begin
+      FEditingTopicEntryFMDate := FEditingTopicEntryFMDate + '~' + Piece(Status, '^', 3) + '~' + FCurrentTopicPropertyID;
+    end;
     TrackAddedTopicEntry(FCurrentTopicPropertyID, FCurrentTopicName,
       FEditingTopicEntryFMDate, EntryHTML);
   end else begin
-    TrackModifiedTopicEntry(FCurrentTopicPropertyID, FCurrentTopicName,
+    TrackModifiedTopicEntry(EntryOwner(FEditingTopicEntryFMDate, FCurrentTopicPropertyID), FEditingOwnerName,
       FEditingTopicEntryFMDate, EntryHTML);
   end;
   ClearTopicEntryEditor;
@@ -4085,6 +4150,7 @@ end;
 
 procedure TfrmTopics.DeleteCurrentTopicEntry(const EntryFMDate: string);
 var
+  Owner: string;
   EntryDate: TFMDateTime;
   EntryStartIndex: Integer;
   Index: Integer;
@@ -4099,7 +4165,7 @@ begin
   end;
   EntryStartIndex := -1;
   for Index := 0 to FCurrentTopicEntries.Count - 1 do begin
-    if (Piece(FCurrentTopicEntries[Index], '^', 1) = '1') and (Piece(FCurrentTopicEntries[Index], '^', 2) = EntryFMDate) then begin
+    if (Piece(FCurrentTopicEntries[Index], '^', 1) = '1') and (EntryActionKey(FCurrentTopicEntries[Index]) = EntryFMDate) then begin
       EntryStartIndex := Index;
       Break;
     end;
@@ -4110,42 +4176,43 @@ begin
   if MessageDlg('Delete this topic entry?' + sLineBreak + sLineBreak + 'This cannot be undone!', mtWarning, [mbYes, mbNo], 0) <> mrYes then begin
     Exit;
   end;
-  EntryDate := MakeFMDateTime(EntryFMDate);
+  EntryDate := MakeFMDateTime(Piece(EntryFMDate, '~', 1));
   if EntryDate <= 0 then begin
     MessageDlg('The topic entry has an invalid FileMan date and cannot be deleted.', mtError, [mbOK], 0);
     Exit;
   end;
-  Status := Delete1TopicEntry(FCurrentTopicPropertyID, EntryDate);
+  Owner := EntryOwner(EntryFMDate, FCurrentTopicPropertyID);
+  Status := Delete1TopicEntry(Owner, EntryDate, Piece(EntryFMDate, '~', 2));
   if Piece(Status, '^', 1) <> '1' then begin
     MessageDlg('The topic entry could not be deleted.' + sLineBreak + Piece(Status, '^', 2), mtError, [mbOK], 0);
     Exit;
   end;
-  RemoveAddedTopicEntry(FCurrentTopicPropertyID, EntryFMDate);
-  FModifiedTopicEntries.Remove(TopicEntryPushKey(FCurrentTopicPropertyID, EntryFMDate));
-  FPushedTopicEntries.Remove(TopicEntryPushKey(FCurrentTopicPropertyID, EntryFMDate));
+  RemoveAddedTopicEntry(Owner, EntryFMDate);
+  FModifiedTopicEntries.Remove(TopicEntryPushKey(Owner, EntryFMDate));
+  FPushedTopicEntries.Remove(TopicEntryPushKey(Owner, EntryFMDate));
   HasRemainingModifiedEntry := False;
   for Pair in FModifiedTopicEntries do begin
-    if Pair.Value.PropertyID = FCurrentTopicPropertyID then begin
+    if Pair.Value.PropertyID = Owner then begin
       HasRemainingModifiedEntry := True;
       Break;
     end;
   end;
   if not HasRemainingModifiedEntry and
-     FPendingTopicNoteChanges.TryGetValue(FCurrentTopicPropertyID, PendingChanges) then begin
+     FPendingTopicNoteChanges.TryGetValue(Owner, PendingChanges) then begin
     Exclude(PendingChanges, ptncExistingEntry);
     if PendingChanges = [] then begin
-      FPendingTopicNoteChanges.Remove(FCurrentTopicPropertyID);
+      FPendingTopicNoteChanges.Remove(Owner);
     end else begin
-      FPendingTopicNoteChanges[FCurrentTopicPropertyID] := PendingChanges;
+      FPendingTopicNoteChanges[Owner] := PendingChanges;
     end;
-    UpdateTopicPendingNoteChanges(FCurrentTopicPropertyID);
+    UpdateTopicPendingNoteChanges(Owner);
   end;
   RebuildTopicList;
   UpdatePushSyncButton;
-  if FTopicChanges.TryGetValue(FCurrentTopicPropertyID, TopicChange) then begin
-    TopicChange.EntryChanges.Remove(EntryFMDate);
+  if FTopicChanges.TryGetValue(Owner, TopicChange) then begin
+    TopicChange.EntryChanges.Remove(Pieces(EntryFMDate, '~', 1, 2));
     if (not TopicChange.HiddenChanged) and (not TopicChange.UserDataChanged) and (TopicChange.EntryChanges.Count = 0) then begin
-      FTopicChanges.Remove(FCurrentTopicPropertyID);
+      FTopicChanges.Remove(Owner);
     end;
   end;
   Index := EntryStartIndex + 1;
@@ -4296,6 +4363,13 @@ begin
     HTMLLines.Add('.empty { color: #666666; font-style: italic; }');
     HTMLLines.Add('.topic-bottom-spacer { height: 48px; }');
     HTMLLines.Add('</style></head><body><div class="topic-header"><a class="topic-delete" href="about:TopicDelete">Delete Entire Topic</a><h1>' + HTMLEncode(TopicName, Modified) + '</h1></div><div class="topic-content">');
+    for Index := 0 to TopicData.Count - 1 do begin
+      if (Piece(TopicData[Index], '^', 1) = 'MEMBER') and (Piece(TopicData[Index], '^', 3) <> '') then begin
+        HTMLLines.Add('<div>' + HTMLEncode(Piece(TopicData[Index], '^', 4), Modified) +
+          ' <a href="about:TopicUnlink^' + Piece(TopicData[Index], '^', 2) + '~' +
+          Piece(TopicData[Index], '^', 3) + '">Unlink</a></div>');
+      end;
+    end;
     TOCLines.Add('<div class="topic-toc"><div class="toc-title">Entries</div>');
     if TopicUserData <> '' then begin
       HTMLLines.Add('<div class="topic-meta">');
@@ -4315,8 +4389,8 @@ begin
           end;
           HTMLLines.Add('</div>');
         end;
-        EntryFMDate := Piece(TopicData[Index], '^', 2);
-        EntryDate := MakeFMDateTime(EntryFMDate);
+        EntryFMDate := EntryActionKey(TopicData[Index]);
+        EntryDate := MakeFMDateTime(Piece(EntryFMDate, '~', 1));
         if EntryDate > 0 then begin
           DateText := FormatDateTime('mmmm d, yyyy h:nn am/pm', FMDateTimeToDateTime(EntryDate));
         end else begin
@@ -4338,6 +4412,9 @@ begin
           HTMLLines.Add('<a class="document-link" href="about:TopicDocument^' + HTMLEncode(EntryIEN, Modified) + '">' + HTMLEncode(DateText, Modified) + '</a>');
         end else begin
           HTMLLines.Add(HTMLEncode(DateText, Modified));
+        end;
+        if (Piece(TopicData[Index], '^', 8) <> '') and (Piece(TopicData[Index], '^', 6) <> FCurrentTopicPropertyID) then begin
+          HTMLLines.Add(' (' + HTMLEncode(Piece(TopicData[Index], '^', 8), Modified) + ')');
         end;
         if EntryHidden <> '' then begin
           EntryToggleText := 'Show'
@@ -4430,6 +4507,9 @@ var
   Modified: Boolean;
   TopicName: string;
   HasText: Boolean;
+  MemberIndex, LineIndex: Integer;
+  Owner, MemberText, SourceDate, SourceNote, Status: string;
+  MemberData: TStringList;
 begin
   TopicName := DefaultTopicName;
   CuratedDateText := '';
@@ -4475,6 +4555,49 @@ begin
     if (CuratedDateText <> '') and
        not FCuratedEdits.ContainsKey(Patient.DFN + '^' + FCurrentTopicPropertyID) then begin
       HTMLLines.Add('<div class="curated-meta">Curated from the progress note dated ' + HTMLEncode(CuratedDateText, Modified) + '.</div>');
+    end;
+    MemberData := TStringList.Create;
+    try
+      for MemberIndex := 0 to FCurrentTopicEntries.Count - 1 do begin
+        if Piece(FCurrentTopicEntries[MemberIndex], '^', 1) <> 'MEMBER' then begin
+          Continue;
+        end;
+        Owner := Piece(FCurrentTopicEntries[MemberIndex], '^', 2);
+        if Owner = FCurrentTopicPropertyID then begin
+          Continue;
+        end;
+        HTMLLines.Add('<h4>' + HTMLEncode(MemberName(FCurrentTopicEntries, Owner), Modified) + '</h4>');
+        MemberData.Clear;
+        Status := GetCuratedTopic(MemberData, Owner);
+        if Piece(Status, '^', 1) <> '1' then begin
+          HTMLLines.Add('<p>' + HTMLEncode(Piece(Status, '^', 2), Modified) + '</p>');
+          Continue;
+        end;
+        MemberText := '';
+        SourceDate := '';
+        SourceNote := '';
+        for LineIndex := 0 to MemberData.Count - 1 do begin
+          if Piece(MemberData[LineIndex], '^', 1) = '0' then begin
+            SourceNote := Piece(MemberData[LineIndex], '^', 3);
+            SourceDate := Piece(MemberData[LineIndex], '^', 4);
+          end else if Piece(MemberData[LineIndex], '^', 1) = '2' then begin
+            MemberText := MemberText + ' ' + Copy(MemberData[LineIndex], 3, MaxInt);
+          end;
+        end;
+        if FCuratedEdits.ContainsKey(Patient.DFN + '^' + Owner) then begin
+          MemberText := FCuratedEdits[Patient.DFN + '^' + Owner];
+        end else if MakeFMDateTime(SourceDate) > 0 then begin
+          HTMLLines.Add('<div class="curated-meta">' + FormatFMDateTime('mm/dd/yy', MakeFMDateTime(SourceDate)) +
+            ' (TIU ' + HTMLEncode(SourceNote, Modified) + ')</div>');
+        end;
+        if Trim(MemberText) = '' then begin
+          HTMLLines.Add('<p class="empty">No cached curated text.</p>');
+        end else begin
+          HTMLLines.Add('<div class="curated-text">' + RemoveCuratedNoteTables(MemberText) + '</div>');
+        end;
+      end;
+    finally
+      MemberData.Free;
     end;
     HTMLLines.Add('</body></html>');
     Result := HTMLLines.Text;
@@ -4765,6 +4888,9 @@ end;
 
 function TfrmTopics.BuildTopicDataHTML: string;
 var
+  Row, Part: Integer;
+  Spec, Owner, LabelText: string;
+  HasOwner: Boolean;
   HTMLLines: TStringList;
   Index: Integer;
   LineIndex: Integer;
@@ -4795,7 +4921,32 @@ begin
         HTMLLines.Add(HTMLEncode(TableData.TableName, Modified));
         if TableData.TableIEN <> '' then begin
           HTMLLines.Add('<a class="table-edit" href="about:TopicTableEdit^' + HTMLEncode(TableData.TableIEN, Modified) + '">Edit</a>');
-          HTMLLines.Add('<a class="table-delete" href="about:TopicTableDelete^' + HTMLEncode(TableData.TableIEN, Modified) + '">Remove</a>');
+          HasOwner := False;
+          for Row := 0 to FCurrentTopicEntries.Count - 1 do begin
+            if Piece(FCurrentTopicEntries[Row], '^', 1) <> '0.5' then begin
+              Continue;
+            end;
+            for Part := 2 to NumPieces(FCurrentTopicEntries[Row], '^') do begin
+              Spec := Piece(FCurrentTopicEntries[Row], '^', Part);
+              if Piece(Spec, ';', 1) <> TableData.TableIEN then begin
+                Continue;
+              end;
+              Owner := Piece(Spec, ';', 3);
+              if Owner = '' then begin
+                Owner := FCurrentTopicPropertyID;
+              end;
+              LabelText := 'Remove';
+              if Owner <> FCurrentTopicPropertyID then begin
+                LabelText := 'Remove from ' + MemberName(FCurrentTopicEntries, Owner);
+              end;
+              HTMLLines.Add('<a class="table-delete" href="about:TopicTableDelete^' + TableData.TableIEN + '~' + Owner + '">' +
+                HTMLEncode(LabelText, Modified) + '</a>');
+              HasOwner := True;
+            end;
+          end;
+          if not HasOwner then begin
+            HTMLLines.Add('<a class="table-delete" href="about:TopicTableDelete^' + TableData.TableIEN + '">Remove</a>');
+          end;
         end;
         HTMLLines.Add('</th></tr></thead><tbody>');
         if TableData.Lines.Count = 0 then begin
@@ -4875,19 +5026,24 @@ begin
   end;
 end;
 
-procedure TfrmTopics.DeleteTopicDataTable(const TableIEN: string);
+procedure TfrmTopics.DeleteTopicDataTable(const TableKey: string);
 var
-  ErrorText: string;
-  Index: Integer;
+  TableIEN, Owner, ErrorText: string;
+  Reply: TStringList;
   Status: string;
 begin
+  TableIEN := Piece(TableKey, '~', 1);
+  Owner := Piece(TableKey, '~', 2);
+  if Owner = '' then begin
+    Owner := FCurrentTopicPropertyID;
+  end;
   if (FCurrentTopicPropertyID = '') or (TableIEN = '') then begin
     Exit;
   end;
-  if MessageDlg('Remove associated table from this topic?', mtConfirmation, [mbYes, mbNo], 0) <> mrYes then begin
+  if MessageDlg('Remove associated table from ' + MemberName(FCurrentTopicEntries, Owner) + '?', mtConfirmation, [mbYes, mbNo], 0) <> mrYes then begin
     Exit;
   end;
-  Status := SetTopicLinkedTables(FCurrentTopicPropertyID, '@' + TableIEN);
+  Status := SetTopicLinkedTables(Owner, '@' + TableIEN);
   if Piece(Status, '^', 1) <> '1' then begin
     ErrorText := Piece(Status, '^', 2);
     if ErrorText = '' then begin
@@ -4896,14 +5052,21 @@ begin
     MessageDlg(ErrorText, mtError, [mbOK], 0);
     Exit;
   end;
-  for Index := FTopicDataTables.Count - 1 downto 0 do begin
-    if FTopicDataTables[Index].TableIEN = TableIEN then begin
-      FTopicDataTables.Delete(Index);
-      Break;
+  Reply := TStringList.Create;
+  try
+    Status := Get1Topic(Reply, FCurrentTopicPropertyID, 0, 9999999, FIndividualTopicsMenuItem.Checked);
+    if Piece(Status, '^', 1) <> '1' then begin
+      MessageDlg('Table link removed. Refresh to reload the topic.', mtWarning, [mbOK], 0);
+      Exit;
     end;
+    FCurrentTopicEntries.Assign(Reply);
+    LoadTopicDataTables(Reply);
+    if FindTopicDataTableByIEN(TableIEN) = nil then begin
+      RemoveTopicTableChange(TableIEN);
+    end;
+  finally
+    Reply.Free;
   end;
-  RemoveTopicTableChange(TableIEN);
-  DisplayTopicDataHTML;
 end;
 
 procedure TfrmTopics.EditTopicDataTable(const TableIEN: string);
@@ -5089,6 +5252,9 @@ begin
       Exit;
     end;
 
+    if FCurrentTopicEntries.IndexOf('0.5^' + SelectedTableIEN + ';' + SelectedTable + ';' + FCurrentTopicPropertyID) < 0 then begin
+      FCurrentTopicEntries.Add('0.5^' + SelectedTableIEN + ';' + SelectedTable + ';' + FCurrentTopicPropertyID);
+    end;
     TableData := TStringList.Create;
     try
       Status := GetTopicTablesAsData(TableData, SelectedTable);
@@ -5286,7 +5452,7 @@ begin
   FPendingTopicEntryID := '';
   btnNewFMDTEntry.Enabled := False;
   btnAddAssocTable.Enabled := False;
-  Status := Get1Topic(FCurrentTopicEntries, TopicData.PropertyID);
+  Status := Get1Topic(FCurrentTopicEntries, TopicData.PropertyID, 0, 9999999, FIndividualTopicsMenuItem.Checked);
   if Piece(Status, '^', 1) = '1' then begin
     FCurrentTopicName := TopicData.TopicName;
     FCurrentTopicPropertyID := TopicData.PropertyID;
@@ -5347,6 +5513,23 @@ begin
   ActionURL := StringReplace(ActionURL, '%5E', '^', [rfReplaceAll, rfIgnoreCase]);
   ActionName := Piece(Piece(ActionURL, '^', 1), ':', 2);
   ActionParam := Piece(ActionURL, '^', 2);
+  if ActionName = 'TopicUnlink' then begin
+    Cancel := True;
+    if MessageDlg('Unlink this topic from its destination?', mtConfirmation, [mbYes, mbNo], 0) = mrYes then begin
+      if TopicEditorActive then begin
+        if not SaveTopicEntry(True) then begin
+          Exit;
+        end;
+      end;
+      ActionURL := UnlinkTopic(Piece(ActionParam, '~', 1), Piece(ActionParam, '~', 2));
+      if Piece(ActionURL, '^', 1) = '1' then begin
+        RefreshTopicList;
+      end else begin
+        MessageDlg(Piece(ActionURL, '^', 2), mtError, [mbOK], 0);
+      end;
+    end;
+    Exit;
+  end;
   if ActionName = 'TopicDocument' then begin
     Cancel := True;
     NavigateToDocument(ActionParam);

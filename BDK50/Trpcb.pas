@@ -337,7 +337,9 @@ protected
   procedure CCOWsetUser(Uname, token, Domain, Vpid: string; Contextor:
     TContextorControl);
   function  GetCCOWduz( Contextor: TContextorControl): string;
+  procedure ReadShowCertDialog(Reader: TReader); //kt //codex 12/24/26
 protected
+  procedure DefineProperties(Filer: TFiler); override; //kt //codex 12/24/26
   procedure   SetClearParameters(Value: Boolean); virtual;
   procedure   SetClearResults(Value: Boolean); virtual;
   procedure   SetConnected(Value: Boolean); virtual;
@@ -776,6 +778,22 @@ begin
        FParameters.Add(nil);                     {setup place holders}
   if FParameters.Items[Index] = nil then         {if just a place holder,}
      FParameters.Items[Index] := Parameter;      {point it to passed parameter}
+end;
+
+procedure TRPCBroker.DefineProperties(Filer: TFiler);
+//kt //codex added entire procedure 12/24/26
+begin
+  inherited DefineProperties(Filer);
+  // Some installed Broker designers stream this default into the DFM.
+  Filer.DefineProperty('ShowCertDialog', ReadShowCertDialog, nil, False);
+end;
+
+procedure TRPCBroker.ReadShowCertDialog(Reader: TReader);
+//kt //codex added entire procedure 12/24/26
+begin
+  if Reader.ReadBoolean then begin
+    raise EReadError.Create('This Broker build does not support ShowCertDialog=True.');
+  end;
 end;
 
 {------------------------ TRPCBroker.Create -----------------------

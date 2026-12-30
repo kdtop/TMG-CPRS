@@ -358,6 +358,9 @@ begin
   FImagingMode := True;
   PageID := CT_IMAGING;
   Caption := 'Imaging Page';
+  lvReports.MultiSelect := False; //kt //codex 12/27/26
+  SelectAll1.Visible := False; //kt //codex 12/27/26
+  SelectAll1.ShortCut := 0; //kt //codex 12/27/26
   pnlLeft.Visible := False;
   sptHorz.Visible := False;
 end;
@@ -1756,8 +1759,15 @@ begin //ProcessNotifications;
     Application.ProcessMessages;
     for j := 0 to lvReports.Items.Count - 1 do begin
       ListItem := lvReports.Items[j];
+      if IDColumn >= ListItem.SubItems.Count then begin //kt //codex 12/27/26
+        Continue; //kt //codex 12/27/26
+      end; //kt //codex 12/27/26
       if ListItem.Subitems[IDColumn] = SelectID then begin
-        lvReports.Selected := lvReports.Items[j];
+        //kt //codex original --> lvReports.Selected := lvReports.Items[j];
+        lvReports.ClearSelection; //kt //codex 12/27/26
+        lvReports.Selected := ListItem; //kt //codex 12/27/26
+        lvReports.ItemFocused := ListItem; //kt //codex 12/27/26
+        ListItem.MakeVisible(False); //kt //codex 12/27/26
         break;
       end;
     end;
@@ -3624,6 +3634,9 @@ var
   i: integer;
 begin
   inherited;
+  if not lvReports.MultiSelect then begin //kt //codex 12/27/26
+    Exit; //kt //codex 12/27/26
+  end; //kt //codex 12/27/26
   for i := 0 to lvReports.Items.Count - 1 do begin
     lvReports.Items[i].Selected := true;
   end;

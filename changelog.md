@@ -4,6 +4,14 @@ Dated status updates, milestones, compile history, and local checkpoints belong 
 
 Build version: 12/24/2026
 
+## 2026-12-30 — Link Topics reversibly and show combined topic histories
+
+- Added patient-specific MERGED INTO links with chain resolution, cycle rejection, and CPRS link and unlink actions. The user compiled TMGTOPIC with ZLINK and reports that the feature appears to work in CPRS.
+- LIST groups linked topics under the terminal destination. GET1 combines dated entries while returning each entry’s owning topic and entry IEN, so same-date entries remain independently addressable.
+- Added an individual-topic view, source-specific table removal, and curated text display for linked topics. Destructive merge remains available for unlinked topics and is guarded when links are involved.
+- The Delphi build and detailed edge-case verification remain pending.
+
+
 ## 2026-12-27 — Sort lab results by column
 
 - In the Labs grid, click a sortable column header to cycle through ascending, descending, and the original lab order. An up or down triangle marks the active sort and clears when the original order returns.

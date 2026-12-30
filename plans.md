@@ -4,7 +4,7 @@
 # Topics push and carry-forward plan
 
 
-## Deferred: reversible topic linking
+## Implemented: reversible topic linking
 
 Similar topics can accumulate for one patient, for example “cough variant
 asthma” and “asthma.” The existing Merge Topics action moves entries into a
@@ -19,8 +19,8 @@ the combined view would include the source topic's entries, with their original
 topic names and record identities available. Linking and unlinking should not
 move or rewrite historical entries. New entries could default to the primary
 topic. Use terminology such as **Link topics** to distinguish this operation
-from the existing destructive merge. This is a proposal for later discussion,
-not an instruction to implement it now.
+from the existing destructive merge. The user compiled TMGTOPIC with ZLINK and reported that the feature appears to
+work in CPRS.
 
 Points to resolve before implementation:
 
@@ -28,24 +28,22 @@ Points to resolve before implementation:
   sub-IEN. Chains are permitted. MRGLAST^TMGTOPIC follows the links within
   one patient to the terminal topic and stops on a repeated or missing IEN.
   MRGIN seeds the visited set with the source before accepting a link.
-- Keep note parsing and storage faithful to the original topic name, then
-  combine related topics on read. Existing `FILE1B^TMGTIUT5` finds or creates
-  a patient topic by the name parsed from the note.
-- Ensure each displayed entry retains its source topic and entry identity, so
-  editing or deleting it affects the correct original record even when two
-  topics have entries with the same date and time.
+- Note parsing and storage continue to use the original topic name. LIST
+  groups topics by the terminal link destination. GET1 combines linked
+  histories while preserving each owning topic and entry IEN for edits.
+- Combined entries retain source topic and entry identity, including when
+  different topics have entries at the same date and time.
 - Define how linked topics' associated tables, curated text, group labels,
   hidden status, and last-used dates appear in the combined view. Do not
   silently discard conflicting or distinct data.
-- Allow users to see and remove links. Validate the patient and target, reject
-  self-links and cycles, and define what happens when a linked topic is
-  renamed or deleted.
-- Update current-note sync and carry-forward as needed to recognize the
-  original topic names as well as the primary name. A note may still contain
-  the source heading instead of the displayed primary heading.
-- Review `TOPICLST`, `GET1`, curated-text retrieval, reports, and other topic
-  readers before choosing a shared resolution strategy. Existing retrieval
-  paths generally address one topic at a time.
+- CPRS exposes unlink actions. The server validates patient-local topic IENs,
+  rejects self-links and cycles, and blocks deleting linked topics until they
+  are unlinked.
+- Current-note sync and carry-forward continue to use each entry’s original
+  topic name and identity.
+- LIST, grouped GET1, curated retrieval, and source-specific entry edits now
+  support the combined view. Other reports still need review if they must
+  aggregate linked topics.
 
 Verify linking, unlinking, same-date entries, edits and deletes of source
 entries, reparsing/rebuild behavior, and notes containing either topic name.

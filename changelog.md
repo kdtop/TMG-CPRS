@@ -2,6 +2,18 @@
 
 Dated status updates, milestones, compile history, and local checkpoints belong here. Keep [HANDOFF.md](HANDOFF.md) focused on current context and standing instructions. Add new dated entries at the top. See [changelog_older.md](changelog_older.md) for the original handoff notes through August 2026.
 
+Build version: 12/29/2026
+
+## 2026-12-31 — Keep chart tab colors consistent and highlight the tab under the pointer
+
+- Moved Data to the third position, after Dashboard and Cover Sheet. Each tab now has a fixed color identified by its page, so changing the tab order or pane does not shift colors. The custom tab-color controls are hidden in Other Parameters.
+- Hovering over an inactive tab brightens it to its full color; the selected tab remains bold. The fixed palette was seen in CPRS; the hover change still needs a Delphi build and runtime check.
+
+## 2026-12-31 — Keep patient selection visible and hide the in-depth lookup controls
+
+- Hid the Specific In-Depth Lookup radio group and prevented startup code from showing it again. Restored the patient-selection form and panel visibility settings after an accidental designer change.
+- The user confirmed that patient selection works after rebuilding.
+
 Build version: 12/24/2026
 
 ## 2026-12-30 — Link Topics reversibly and show combined topic histories

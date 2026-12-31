@@ -209,6 +209,7 @@ inherited frmPtSel: TfrmPtSel
         '&PHONE NUMBER [RESIDENCE]'
         '&DATE OF BIRTH')
       TabOrder = 4
+      Visible = False
       OnClick = onclick1
     end
     object chkInactivePatients: TCheckBox

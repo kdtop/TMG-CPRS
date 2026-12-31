@@ -164,13 +164,13 @@ var
   //CheckSSN : boolean;
   values, tab: string;
 begin
-  cboTabColors.Items.Assign(frmFrame.tabPage.Tabs);  //kt 9/11
+  //kt //codex original --> cboTabColors.Items.Assign(frmFrame.tabPage.Tabs);  //kt 9/11
   //cboTabColors.Items.Assign(TabColorsList);        //kt 9/11
-  cboTabColors.ItemIndex := 0;                       //kt 9/11
+  //kt //codex original --> cboTabColors.ItemIndex := 0;                       //kt 9/11
   //kt //codex original --> cboTab.Items.Assign(rpcGetOtherTabs);              //kt 9/11
   rpcGetOtherTabs(cboTab.Items); //kt //codex 11/27/26
-  cboTabColorsChange(nil);                           //kt 9/11
-  cbEnableTabColors.Checked := TabColorsEnabled;     //kt 9/11
+  //kt //codex original --> cboTabColorsChange(nil);                           //kt 9/11
+  //kt //codex original --> cbEnableTabColors.Checked := TabColorsEnabled;     //kt 9/11
   OK2Closed := True;
   //kt //codex original --> FastAssign(rpcGetOtherTabs, cboTab.Items);
   rpcGetOtherTabs(cboTab.Items); //kt //codex 11/27/26
@@ -287,7 +287,7 @@ end;
 
 procedure TfrmOptionsOther.FormCreate(Sender: TObject);
 begin
-  cbEnableTabColors.checked := TabColorsEnabled;  //kt 9/11
+  //kt //codex original --> cbEnableTabColors.checked := TabColorsEnabled;  //kt 9/11
   FStartDT  := 0;
   FStopDT   := 0;
 end;

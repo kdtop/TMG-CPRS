@@ -7,7 +7,6 @@ inherited frmPtSelOptns: TfrmPtSelOptns
   ClientWidth = 190
   DefaultMonitor = dmDesktop
   Position = poDesigned
-  StyleElements = [seFont, seClient, seBorder]
   OnCreate = FormCreate
   ExplicitWidth = 190
   ExplicitHeight = 269
@@ -77,7 +76,7 @@ inherited frmPtSelOptns: TfrmPtSelOptns
         Tag = 14
         Left = 1
         Top = 58
-        Width = 115
+        Width = 97
         Height = 17
         Caption = '&Specialties'
         TabOrder = 3
@@ -87,7 +86,7 @@ inherited frmPtSelOptns: TfrmPtSelOptns
         Tag = 13
         Left = 1
         Top = 39
-        Width = 116
+        Width = 97
         Height = 17
         Caption = '&Team/Personal'
         TabOrder = 2

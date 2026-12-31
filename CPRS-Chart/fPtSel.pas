@@ -1121,7 +1121,7 @@ begin
   begin
       parent := pnlPtSel;
       TabOrder  := cmdCancel.TabOrder + 2;
-      Show;
+      //kt //codex original --> Show;
   end;
   //end vwpt enhancements
   frmPtSelOptns := TfrmPtSelOptns.Create(Self);  // Was application - kcm

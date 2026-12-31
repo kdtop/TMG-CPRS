@@ -469,6 +469,7 @@ type
     TMGInitialFontSize : integer;                         //kt 4/28/21
     FfrmPagesList : TStringList;                          //kt-tabs 11/26/22  //doesn't own objects
     FTabPages : array[tpsLeft..tpsRight] of TTabControl;  //kt-tabs 11/26/22
+    FHoveredTab: array[tpsLeft..tpsRight] of Integer; //kt //codex 12/31/26 -- tab index plus one, or zero
     //kt original --> uTabList: TStringList;              //kt doc:  used as uTabList[TabIndex] = '<PageID>'  e.g. uTabList.IndexOf(CT_COVER) --> 0 (PageControl tab index 0 is CT_COVER)
     FTabList: array[tpsLeft..tpsRight] of TStringList;    //kt doc:  used as FTabList[ASide].string[] = <PageID>, and object FTabList[ASide].objects[] = <TabIndex>  e.g. FTabList[ASide].IndexOf(CT_NOTES) --> E.g. 5, FTabList[ASide].objects[5] is tab index of CT_NOTES)
     PnlPages : array[tpsLeft..tpsRight] of TPanel;        //kt-tabs 11/26/22
@@ -476,6 +477,8 @@ type
     FNextTabR, FLastTabR, FChangingTabR: Integer;         //kt-tabs 11/26/22
     FTabPageOpenMode : TTabPageOpenMode;                  //kt-tabs 11/26/22
     CPRSVer, TMGCustVer : string;                      //kt 12/7/26
+    procedure TabHoverMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer); //kt //codex 12/31/26
+    procedure TabHoverMouseLeave(Sender: TObject); //kt //codex 12/31/26
     procedure TabMoveOtherPaneClick(Sender: TObject); //kt //codex 11/20/26
     procedure CloseNoteSnapshot(Sender: TObject); //kt //codex 11/20/26
 //kt //codex original -->     procedure RemoveNoteSnapshot(Page: TfrmNoteSnapshot; SelectReplacement: Boolean); //kt //codex 11/20/26
@@ -502,7 +505,8 @@ type
     procedure ChangeFont(NewFontSize: Integer);
     procedure LoadTabColors(ColorsList : TStringList);  //kt 9/11
     procedure SaveTabColors(ColorsList : TStringList);  //kt 9/11
-    procedure CreateTab(ASide: TTabPageSide; APageID: integer; ALabel: string; visible : boolean = true); //kt-tabs
+    //kt //codex original --> procedure CreateTab(ASide: TTabPageSide; APageID: integer; ALabel: string; visible : boolean = true); //kt-tabs
+    procedure CreateTab(ASide: TTabPageSide; APageID: integer; ALabel: string; AColor: TColor; visible : boolean = true); //kt //codex 12/31/26
     procedure tabPagesChange(ASide: TTabPageSide);                                        //kt-tabs
     procedure DetermineNextTab(ASide: TTabPageSide = tpsLeft);                            //kt-tabs
     function  GetLastTabs(Index : TTabPageSide) : integer;                                //kt-tabs
@@ -722,6 +726,24 @@ var                                 //  RV 05/11/04
   GraphFloat: TfrmGraphs;
 
 const
+  // TColor values use $00BBGGRR; comments show web-style RGB. //kt //codex 12/31/26
+  TAB_COLOR_DASHBOARD = $00E8C99B; // #9BC9E8 //kt //codex 12/31/26
+  TAB_COLOR_COVER     = $00B5DAB7; // #B7DAB5 //kt //codex 12/31/26
+  TAB_COLOR_DATA      = $00DDC3D7; // #D7C3DD //kt //codex 12/31/26
+  TAB_COLOR_ORDERS    = $00A8CFF1; // #F1CFA8 //kt //codex 12/31/26
+  TAB_COLOR_MEDS      = $00B2B8EB; // #EBB8B2 //kt //codex 12/31/26
+  TAB_COLOR_RXHISTORY = $00B1D7E4; // #E4D7B1 //kt //codex 12/31/26
+  TAB_COLOR_NOTES     = $00E8D3A9; // #A9D3E8 //kt //codex 12/31/26
+  TAB_COLOR_CONSULTS  = $00C3D8D7; // #D7D8C3 //kt //codex 12/31/26
+  TAB_COLOR_SURGERY   = $00C3B2E1; // #E1B2C3 //kt //codex 12/31/26
+  TAB_COLOR_LABS      = $00D3DDA8; // #A8DDD3 //kt //codex 12/31/26
+  TAB_COLOR_IMAGING   = $00D8B8BD; // #BDB8D8 //kt //codex 12/31/26
+  TAB_COLOR_REPORTS   = $00A9DBD8; // #D8DBA9 //kt //codex 12/31/26
+  TAB_COLOR_TOPICS    = $00BBCEBE; // #BECEBB //kt //codex 12/31/26
+  TAB_COLOR_PICS      = $00C9BEE8; // #E8BEC9 //kt //codex 12/31/26
+  TAB_COLOR_POPHEALTH = $00CAAFC6; // #C6AFCA //kt //codex 12/31/26
+  TAB_COLOR_SNAPSHOT  = $00DCBFAE; // #AEBFDC //kt //codex 12/31/26
+
   FCP_UPDATE  = 10;                             // form create about to check auto-update
   FCP_SETHOOK = 20;                             // form create about to set timeout hooks
   FCP_SERVER  = 30;                             // form create about to connect to server
@@ -1979,39 +2001,59 @@ begin
   FCreateProgress := FCP_FORMS;
   FTabPages[tpsLeft] := tabPageL;   //kt-tabs
   FTabPages[tpsRight]:= tabPageR;   //kt-tabs
+  tabPageL.OnMouseMove := TabHoverMouseMove; //kt //codex 12/31/26
+  tabPageR.OnMouseMove := TabHoverMouseMove; //kt //codex 12/31/26
+  TControlCracker(tabPageL).OnMouseLeave := TabHoverMouseLeave; //kt //codex 12/31/26
+  TControlCracker(tabPageR).OnMouseLeave := TabHoverMouseLeave; //kt //codex 12/31/26
   PnlPages[tpsLeft]  := pnlPageL;   //kt-tabs
   PnlPages[tpsRight] := pnlPageR;   //kt-tabs
   FfrmPagesList := nil;             //kt-tabs
   ImagesEnabled := uTMGOptions.ReadBool('EnableImages',false);           //kt 9/11
 
-  CreateTab(tpsLeft, CT_DASHBOARD,'Dashboard');  //tmg 4/19/24
-  CreateTab(tpsLeft, CT_COVER,    'Cover Sheet');
+  //kt //codex original --> CreateTab(tpsLeft, CT_DASHBOARD,'Dashboard');  //tmg 4/19/24
+  CreateTab(tpsLeft, CT_DASHBOARD,'Dashboard', TAB_COLOR_DASHBOARD); //kt //codex 12/31/26
+  //kt //codex original --> CreateTab(tpsLeft, CT_COVER,    'Cover Sheet');
+  CreateTab(tpsLeft, CT_COVER,    'Cover Sheet', TAB_COLOR_COVER); //kt //codex 12/31/26
+  //kt //codex original --> CreateTab(tpsLeft, CT_TABLEDATA, 'Data'); //kt //codex 12/31/26
+  CreateTab(tpsLeft, CT_TABLEDATA, 'PMH Data', TAB_COLOR_DATA); //kt //codex 12/31/26
   //kt //codex original --> CreateTab(tpsLeft, CT_PROBLEMS, 'Problems');
   { //kt removing 8/24/26 since we don't use
   CreateTab(tpsLeft, CT_MEDS,     'Meds');
   }
-  CreateTab(tpsLeft, CT_ORDERS,   'Orders');
-  CreateTab(tpsLeft, CT_NOTEMEDS, 'Meds'); //kt //codex 12/21/26
-  CreateTab(tpsLeft, CT_RXHISTORY, 'Rx History'); //kt //codex 11/19/26
-  CreateTab(tpsLeft, CT_NOTES,    'Notes');
-  CreateTab(tpsLeft, CT_CONSULTS, 'Consults');
-  CreateTab(tpsLeft, CT_SURGERY,  'Surgery');
+  //kt //codex original --> CreateTab(tpsLeft, CT_ORDERS,   'Orders');
+  CreateTab(tpsLeft, CT_ORDERS,   'Orders', TAB_COLOR_ORDERS); //kt //codex 12/31/26
+  //kt //codex original --> CreateTab(tpsLeft, CT_NOTEMEDS, 'Meds'); //kt //codex 12/21/26
+  CreateTab(tpsLeft, CT_NOTEMEDS, 'Meds', TAB_COLOR_MEDS); //kt //codex 12/31/26
+  //kt //codex original --> CreateTab(tpsLeft, CT_RXHISTORY, 'Rx History'); //kt //codex 11/19/26
+  CreateTab(tpsLeft, CT_RXHISTORY, 'Rx History', TAB_COLOR_RXHISTORY); //kt //codex 12/31/26
+  //kt //codex original --> CreateTab(tpsLeft, CT_NOTES,    'Notes');
+  CreateTab(tpsLeft, CT_NOTES,    'Notes', TAB_COLOR_NOTES); //kt //codex 12/31/26
+  //kt //codex original --> CreateTab(tpsLeft, CT_CONSULTS, 'Consults');
+  CreateTab(tpsLeft, CT_CONSULTS, 'Consults', TAB_COLOR_CONSULTS); //kt //codex 12/31/26
+  //kt //codex original --> CreateTab(tpsLeft, CT_SURGERY,  'Surgery');
+  CreateTab(tpsLeft, CT_SURGERY,  'Surgery', TAB_COLOR_SURGERY); //kt //codex 12/31/26
   { //kt removing 8/24/26 since we don't use
   CreateTab(tpsLeft, CT_DCSUMM,   'D/C Summ');
   }
-  CreateTab(tpsLeft, CT_LABS,     'Labs');
+  //kt //codex original --> CreateTab(tpsLeft, CT_LABS,     'Labs');
+  CreateTab(tpsLeft, CT_LABS,     'Labs', TAB_COLOR_LABS); //kt //codex 12/31/26
   //kt //codex original --> CreateTab(tpsLeft, CT_REPORTS,  'Reports');
   //kt //codex original --> CreateTab(tpsLeft, CT_IMAGING, 'Imaging'); //kt //codex 11/17/26
-  CreateTab(tpsLeft, CT_IMAGING, 'Imaging'); //kt //codex 11/17/26
-  CreateTab(tpsLeft, CT_REPORTS,  'Reports'); //kt //codex 11/17/26
-  CreateTab(tpsLeft, CT_TOPICS,   'Topics'); //kt //codex 11/19/26
-  CreateTab(tpsLeft, CT_TABLEDATA, 'Data'); //kt //codex 12/20/26
+  //kt //codex original --> CreateTab(tpsLeft, CT_IMAGING, 'Imaging'); //kt //codex 11/17/26
+  CreateTab(tpsLeft, CT_IMAGING, 'Imaging', TAB_COLOR_IMAGING); //kt //codex 12/31/26
+  //kt //codex original --> CreateTab(tpsLeft, CT_REPORTS,  'Reports'); //kt //codex 11/17/26
+  CreateTab(tpsLeft, CT_REPORTS,  'Reports', TAB_COLOR_REPORTS); //kt //codex 12/31/26
+  //kt //codex original --> CreateTab(tpsLeft, CT_TOPICS,   'Topics'); //kt //codex 11/19/26
+  CreateTab(tpsLeft, CT_TOPICS,   'Topics', TAB_COLOR_TOPICS); //kt //codex 12/31/26
+  //kt //codex original --> CreateTab(tpsLeft, CT_TABLEDATA, 'Data'); //kt //codex 12/20/26
   //kt //codex original --> CreateTab(tpsLeft, CT_NOTEMEDS, 'Meds'); //kt //codex 12/21/26
-  CreateTab(tpsLeft, CT_IMAGES,   'Pics', ImagesEnabled);  //kt 9/11  //kt changed 'Images' -> 'Pics' 8/24/26
+  //kt //codex original --> CreateTab(tpsLeft, CT_IMAGES,   'Pics', ImagesEnabled);  //kt 9/11  //kt changed 'Images' -> 'Pics' 8/24/26
+  CreateTab(tpsLeft, CT_IMAGES,   'Pics', TAB_COLOR_PICS, ImagesEnabled); //kt //codex 12/31/26
   { //kt removing 8/26/26 since we don't use
   CreateTab(tpsLeft, CT_MAILBOX,  'Mailbox');  //kt 9/11
   }
-  CreateTab(tpsLeft, CT_POPHEALTH,'Pop. Health');  //kt 9/11
+  //kt //codex original --> CreateTab(tpsLeft, CT_POPHEALTH,'Pop. Health');  //kt 9/11
+  CreateTab(tpsLeft, CT_POPHEALTH,'Pop. Health', TAB_COLOR_POPHEALTH); //kt //codex 12/31/26
   //kt //codex original --> CreateTab(tpsLeft, CT_TOPICS,   'Topics');       //kt //codex 9/14/26
   //kt //codex original --> CreateTab(tpsLeft, CT_RXHISTORY, 'Rx History');  //kt //codex 11/2/26
 
@@ -2020,7 +2062,8 @@ begin
     CreateTab(tpsLeft, APageID, 'WebTab ' + IntToStr(integer(APageID)-CT_WEBTAB1+1), false);  //Hide until activated by RPC     //kt 9/11
   end;
   }
-  LoadTabColors(TabColorsList);                                          //kt 9/11
+  //kt //codex original --> LoadTabColors(TabColorsList); //kt 9/11
+  TabColorsEnabled := True; //kt //codex 12/31/26
   for ASide := tpsLeft to tpsRight do FTabPages[ASide].OwnerDraw := TabColorsEnabled;  //kt 9/11  //kt-tabs
 
   ShowHideChartTabMenus(mnuViewChart);
@@ -5685,7 +5728,8 @@ begin
 end;
 
 
-procedure TfrmFrame.CreateTab(ASide: TTabPageSide; APageID: integer; ALabel: string; visible : boolean = true);  //kt-tabs
+//kt //codex original --> procedure TfrmFrame.CreateTab(ASide: TTabPageSide; APageID: integer; ALabel: string; visible : boolean = true);  //kt-tabs
+procedure TfrmFrame.CreateTab(ASide: TTabPageSide; APageID: integer; ALabel: string; AColor: TColor; visible : boolean = true); //kt //codex 12/31/26
 //note: This is overloaded version of code below. Later combine to avoid duplicate code
 var HolderPanel : TPanel;        //kt-tabs
     ATabPage : TTabControl;      //kt-tabs
@@ -5860,7 +5904,8 @@ begin
     ATabPage.Tabs.Add(ALabel);
     ATabPage.TabIndex := 0;
   end;
-  TabColorsList.Add(IntToStr(APageID));  //will put colors in later...  //kt 9/11
+  //kt //codex original --> TabColorsList.Add(IntToStr(APageID)); //kt 9/11
+  TabColorsList.AddObject(IntToStr(APageID), TObject(NativeInt(AColor))); //kt //codex 12/31/26
 end;
 
 
@@ -7615,21 +7660,67 @@ begin
   if EditResult <> mrCancel then mnuFileRefreshClick(Sender);
 end;
 
+procedure TfrmFrame.TabHoverMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+//kt //codex added entire procedure 12/31/26
+var
+  TabControl: TTabControl;
+  Side: TTabPageSide;
+  I, Hovered: Integer;
+begin
+  TabControl := TTabControl(Sender);
+  Side := TabSide(TabControl);
+  Hovered := 0;
+  for I := 0 to TabControl.Tabs.Count - 1 do begin
+    if PtInRect(TabControl.TabRect(I), Point(X, Y)) then begin
+      Hovered := I + 1;
+      Break;
+    end;
+  end;
+  if FHoveredTab[Side] <> Hovered then begin
+    FHoveredTab[Side] := Hovered;
+    TabControl.Invalidate;
+  end;
+end;
+
+procedure TfrmFrame.TabHoverMouseLeave(Sender: TObject);
+//kt //codex added entire procedure 12/31/26
+var
+  TabControl: TTabControl;
+  Side: TTabPageSide;
+begin
+  TabControl := TTabControl(Sender);
+  Side := TabSide(TabControl);
+  if FHoveredTab[Side] <> 0 then begin
+    FHoveredTab[Side] := 0;
+    TabControl.Invalidate;
+  end;
+end;
+
 procedure TfrmFrame.tabPageDrawTab(Control: TCustomTabControl; TabIndex: Integer; const Rect: TRect; Active: Boolean);
 //kt 9/11 added.  OnDrawTab Event handler for TTabControl
 var ALabel : string;
     color : TColor;
+    ColorIndex: Integer; //kt //codex 12/31/26
 begin
   if TabColorsEnabled then begin
     ALabel := TTabControl(Control).Tabs[TabIndex];
     //kt //codex original --> color := TColor(TabColorsList.Objects[TabIndex]);
     if Assigned(FNoteSnapshots) and (FNoteSnapshots.IndexOf(IntToStr(TabIndexToPageID(TabSide(TTabControl(Control)), TabIndex))) >= 0) then begin //kt //codex 11/20/26
-      color := clNavy; //kt //codex 11/20/26
-    end else if TabIndex < TabColorsList.Count then begin //kt //codex 11/20/26
-      color := TColor(TabColorsList.Objects[TabIndex]); //kt //codex 11/20/26
-    end else begin //kt //codex 11/20/26
-      color := clNavy; //kt //codex 11/20/26
-    end; //kt //codex 11/20/26
+      //kt //codex original --> color := clNavy; //kt //codex 11/20/26
+      color := TAB_COLOR_SNAPSHOT; //kt //codex 12/31/26
+    //kt //codex original --> end else if TabIndex < TabColorsList.Count then begin //kt //codex 11/20/26
+    //kt //codex original -->   color := TColor(TabColorsList.Objects[TabIndex]); //kt //codex 11/20/26
+    //kt //codex original --> end else begin //kt //codex 11/20/26
+    //kt //codex original -->   color := clNavy; //kt //codex 11/20/26
+    //kt //codex original --> end; //kt //codex 11/20/26
+    end else begin //kt //codex 12/31/26
+      ColorIndex := TabColorsList.IndexOf(IntToStr(TabIndexToPageID(TabSide(TTabControl(Control)), TabIndex))); //kt //codex 12/31/26
+      if ColorIndex >= 0 then begin //kt //codex 12/31/26
+        color := TColor(NativeInt(TabColorsList.Objects[ColorIndex])); //kt //codex 12/31/26
+      end else begin //kt //codex 12/31/26
+        color := TAB_COLOR_SNAPSHOT; //kt //codex 12/31/26
+      end; //kt //codex 12/31/26
+    end; //kt //codex 12/31/26
     DrawTab(Control,TabIndex,Rect,color,Active);
   end else begin
     //this isn't working... This is not what I want.  Fix later...
@@ -7653,12 +7744,14 @@ procedure TfrmFrame.DrawTab(Control: TCustomTabControl; TabIndex: Integer;
     tf            : TFont;
     Degrees       : integer;
     inactiveColor : TColor;
+    Hovered: Boolean; //kt //codex 12/31/26
 
   begin
     oRect    := Rect;
     inactiveColor := Darken(Color,75);  //75%
 
     TabControl := TTabControl(Control);
+    Hovered := FHoveredTab[TabSide(TabControl)] = TabIndex + 1; //kt //codex 12/31/26
     if TabControl.Tabs.Count=0 then exit;
     sCaption := TabControl.Tabs.Strings[TabIndex];
     for i := 1 to length(temp) do begin
@@ -7671,7 +7764,12 @@ procedure TfrmFrame.DrawTab(Control: TCustomTabControl; TabIndex: Integer;
       Control.Canvas.Font.Color := clBlack
     end else begin
       Control.Canvas.Font.Style := Control.Canvas.Font.Style - [fsBold];
-      Control.Canvas.Font.Color := clWhite;
+      //kt //codex original --> Control.Canvas.Font.Color := clWhite;
+      if Hovered then begin //kt //codex 12/31/26
+        Control.Canvas.Font.Color := clBlack; //kt //codex 12/31/26
+      end else begin //kt //codex 12/31/26
+        Control.Canvas.Font.Color := clWhite; //kt //codex 12/31/26
+      end; //kt //codex 12/31/26
     end;
 
     if (TabControl.TabPosition = tpLeft) or (TabControl.TabPosition = tpRight) then begin
@@ -7708,7 +7806,8 @@ procedure TfrmFrame.DrawTab(Control: TCustomTabControl; TabIndex: Integer;
       iTop := iTop - 2;
     end;
 
-    if Active then begin
+    //kt //codex original --> if Active then begin
+    if Active or Hovered then begin //kt //codex 12/31/26
       Control.Canvas.Brush.Color := Color;  //Test2
     end else begin
       Control.Canvas.Brush.Color := inactiveColor;  //Test2

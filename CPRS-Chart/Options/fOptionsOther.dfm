@@ -83,6 +83,7 @@ inherited frmOptionsOther: TfrmOptionsOther
     Width = 83
     Height = 13
     Caption = 'Adjust Tab Colors'
+    Visible = False
   end
   object lblEditTabColor: TLabel [8]
     Left = 232
@@ -90,6 +91,7 @@ inherited frmOptionsOther: TfrmOptionsOther
     Width = 138
     Height = 13
     Caption = '(Click box below to edit color)'
+    Visible = False
   end
   object Bevel3: TBevel [9]
     Left = -6
@@ -369,6 +371,7 @@ inherited frmOptionsOther: TfrmOptionsOther
     BevelInner = bvLowered
     TabOrder = 24
     OnClick = pnlShowColorClick
+    Visible = False
   end
   object cboTabColors: TComboBox [31]
     Left = 8
@@ -382,6 +385,7 @@ inherited frmOptionsOther: TfrmOptionsOther
     OnChange = cboTabColorsChange
     Items.Strings = (
       ' ')
+    Visible = False
   end
   object cbEnableTabColors: TCheckBox [32]
     Left = 8
@@ -393,6 +397,7 @@ inherited frmOptionsOther: TfrmOptionsOther
     State = cbChecked
     TabOrder = 26
     OnClick = cbEnableTabColorsClick
+    Visible = False
   end
   object cmbSSN_ID: TComboBox [33]
     Left = 257
